@@ -29,7 +29,7 @@ import type { QuoteView, ShopApi } from '../../vendor/shop-engine/shop-engine.js
    Telegram – аккаунт бренда с сайта, MAX – общий адрес; ссылки менеджера владелец даст до боя (docs/ТЕХДОЛГ.md).
    Telegram и MAX не принимают текст в ссылке – кнопка сама копирует заказ, покупатель вставляет его в чат. */
 export const ORDER_CHANNELS = [
-  { label: 'Telegram', href: 'https://t.me/Alex_Krown', test: false },
+  { label: 'Telegram', href: 'https://t.me/AlexKrown2021', test: false },
   // MAX: на живом alex-krown.com (28.10.2026) ссылки на MAX нет – кнопка вернётся, когда владелец даст адрес
 ];
 const ORDER_PHONE = { href: 'tel:+79830055859', text: '+7 983-005-58-59' };

@@ -45,7 +45,7 @@ export const EMAIL = 'alex.crown2021@gmail.com';
 export const ADDRESS = 'Новосибирск, Красный проспект 161';
 /* Instagram не размещаем (владелец 17.11.2026: Meta признана в РФ экстремистской, ссылки на её сети на российском сайте – риск) */
 export const SOCIAL = [
-  ['Telegram', 'https://t.me/Alex_Krown'],
+  ['Telegram', 'https://t.me/AlexKrown2021'],
   ['VK', 'https://vk.com/alex_krown'],
 ] as const;
 
@@ -74,6 +74,16 @@ const productUrls = new Map<string, string>();
 export const pagePath = (path: string) => productUrls.get(trimPath(path)) ?? sectionUrl(path);
 /** Старые адреса товаров (Тильда) → новые – для перенаправлений 301 */
 export const productRedirects = () => [...productUrls].map(([from, to]) => [from, to] as const);
+/** Старые адреса служебных страниц (транслит Тильды) → английские (правило 28.10.2026) */
+export const infoRedirects: [string, string][] = [
+  ['payment_and_delivery', 'payment-and-delivery'],
+  ['size_chart', 'size-chart'],
+  ['recomendation', 'care'],
+  ['privatepolicy', 'privacy-policy'],
+  ['processing_of_personal_data', 'personal-data-consent'],
+  ['offer_agreement', 'offer'],
+  ['return', 'returns'],
+];
 /** Адрес страницы магазина: путь из данных → /<base>/<v1>/<путь на сайте>/ */
 export const v1 = (path = '') => {
   const p = pagePath(path);
@@ -146,13 +156,13 @@ export const MENU_PHOTO: Record<string, string> = {
   socks: '989932552462-1', sale: '797620854102-1',
 };
 export const MENU_INFO = [
-  ['О бренде', 'about'], ['Доставка и оплата', 'payment_and_delivery'], ['Контакты', 'contacts'],
-  ['Рекомендации по уходу', 'recomendation'], ['Размерная сетка', 'size_chart'], ['Обмен и возврат', 'return'],
+  ['О бренде', 'about'], ['Доставка и оплата', 'payment-and-delivery'], ['Контакты', 'contacts'],
+  ['Рекомендации по уходу', 'care'], ['Размерная сетка', 'size-chart'], ['Обмен и возврат', 'returns'],
 ] as const;
 export const FOOTER = [
   /* колонка разделов каталога (владелец 17.11.2026: «добавить разделы каталога в подвал») */
   ['Каталог', [['Мужская одежда', 'catalog/man'], ['Женская одежда', 'catalog/woman'], ['Мужская обувь', 'menshoes'], ['Женская обувь', 'womenshoes'], ['Аксессуары', 'accessories'], ['Парфюм', 'perfume'], ['Наборы со скидкой', 'sale'], ['Бонусная программа', 'bonus-program']]],
-  ['Подробнее', [['О бренде', 'about'], ['Доставка и оплата', 'payment_and_delivery'], ['Контакты', 'contacts']]],
-  ['Данные', [['Согласие на обработку персональных данных', 'processing_of_personal_data'], ['Политика конфиденциальности', 'privatepolicy'], ['Договор оферты', 'offer_agreement']]],
-  ['Помощь', [['Связаться с нами', 'contacts'], ['Рекомендации по уходу', 'recomendation'], ['Размерная сетка', 'size_chart'], ['Обмен и возврат', 'return']]],
+  ['Подробнее', [['О бренде', 'about'], ['Доставка и оплата', 'payment-and-delivery'], ['Контакты', 'contacts']]],
+  ['Данные', [['Согласие на обработку персональных данных', 'personal-data-consent'], ['Политика конфиденциальности', 'privacy-policy'], ['Договор оферты', 'offer']]],
+  ['Помощь', [['Связаться с нами', 'contacts'], ['Рекомендации по уходу', 'care'], ['Размерная сетка', 'size-chart'], ['Обмен и возврат', 'returns']]],
 ] as const;

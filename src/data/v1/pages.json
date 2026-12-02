@@ -44,7 +44,7 @@
   ]
  },
  {
-  "path": "payment_and_delivery",
+  "path": "payment-and-delivery",
   "title": "Доставка и оплата ALEX KROWN",
   "description": "Условия доставки и оплаты заказов ALEX KROWN. Информация о способах оплаты и доставке заказов по России.",
   "h1": "Доставка и оплата ALEX KROWN",
@@ -59,7 +59,7 @@
   ]
  },
  {
-  "path": "return",
+  "path": "returns",
   "title": "Обмен и возврат товаров ALEX KROWN",
   "description": "Условия обмена и возврата товаров интернет-магазина ALEX KROWN. Сроки, требования и порядок оформления возврата.",
   "h1": "Обмен и возврат товаров ALEX KROWN",
@@ -79,7 +79,7 @@
   ]
  },
  {
-  "path": "size_chart",
+  "path": "size-chart",
   "title": "Размерная сетка одежды ALEX KROWN",
   "description": "Таблица размеров мужской, женской и унисекс одежды ALEX KROWN. Рекомендации по выбору подходящего размера.",
   "h1": "Размерная сетка ALEX KROWN",
@@ -161,7 +161,7 @@
   ]
  },
  {
-  "path": "recomendation",
+  "path": "care",
   "title": "Рекомендации по уходу за одеждой ALEX KROWN",
   "description": "Рекомендации по стирке, глажке и уходу за одеждой ALEX KROWN, чтобы изделия дольше сохраняли внешний вид.",
   "h1": "Рекомендации по уходу за одеждой ALEX KROWN",
@@ -179,7 +179,7 @@
   ]
  },
  {
-  "path": "privatepolicy",
+  "path": "privacy-policy",
   "title": "Политика конфиденциальности",
   "description": "",
   "h1": "",
@@ -192,7 +192,7 @@
   ]
  },
  {
-  "path": "processing_of_personal_data",
+  "path": "personal-data-consent",
   "title": "Согласие Пользователя на обработку персональных данных",
   "description": "",
   "h1": "",
@@ -205,7 +205,7 @@
   ]
  },
  {
-  "path": "offer_agreement",
+  "path": "offer",
   "title": "Договор оферты",
   "description": "",
   "h1": "",

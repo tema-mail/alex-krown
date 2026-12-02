@@ -81,7 +81,9 @@ const org = {
         }
       } catch {}
     </script>
-    <link rel="icon" href={asset('concepts/img/logo.svg')} type="image/svg+xml" />
+    <link rel="icon" href={asset('v1/favicon.png')} type="image/png" />
+    <link rel="icon" href={asset('v1/favicon.ico')} sizes="32x32" />
+    <link rel="apple-touch-icon" href={asset('v1/favicon.png')} />
     {hero && <link rel="preload" href={pfLatin} as="font" type="font/woff2" crossorigin />}
     {lcp && <link rel="preload" as="image" href={lcp.href} imagesrcset={lcp.srcset} imagesizes={lcp.sizes} fetchpriority="high" />}
     <script type="application/ld+json" set:html={JSON.stringify(path === '' ? [org, ...ld] : ld)} />
@@ -190,7 +192,7 @@ const org = {
     </script>
 
     <Sheets client:idle catalogHref={v1('catalog')} orderHref={v1('checkout')} favHref={v1('favorites')} />
-    {metrika > 0 && <CookieBanner client:idle policyHref={v1('privatepolicy')} />}
+    {metrika > 0 && <CookieBanner client:idle policyHref={v1('privacy-policy')} />}
     <script>
       import '../v1/client';
     </script>

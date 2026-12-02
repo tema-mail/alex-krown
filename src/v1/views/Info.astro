@@ -17,7 +17,7 @@ const JUNK = /^(Программа лояльности|Наборы со ски
 const paras = pg.paras.filter((t) => !JUNK.test(t));
 const h1 = pg.h1 || pg.title.replace(/\s*[|–-].*$/, '') || 'ALEX KROWN';
 /* свои вёрстки вместо текста Тильды подряд */
-const custom = ['size_chart', 'recomendation', 'contacts', 'return'].includes(pg.path);
+const custom = ['size-chart', 'care', 'contacts', 'returns'].includes(pg.path);
 const ld = [
   {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
@@ -35,13 +35,13 @@ const ld = [
       <h1>{h1}</h1>
       {
         custom ? null : (
-          <>{pg.path === 'payment_and_delivery' && <p><strong>{FREE_DELIVERY_RULE}</strong></p>}{paras.map((t) => <p>{t}</p>)}{pg.path === 'offer_agreement' && <BonusRules />}</>
+          <>{pg.path === 'payment-and-delivery' && <p><strong>{FREE_DELIVERY_RULE}</strong></p>}{paras.map((t) => <p>{t}</p>)}{pg.path === 'offer' && <BonusRules />}</>
         )
       }
     </article>
-    {pg.path === 'size_chart' && <SizeChart />}
-    {pg.path === 'recomendation' && <Care />}
+    {pg.path === 'size-chart' && <SizeChart />}
+    {pg.path === 'care' && <Care />}
     {pg.path === 'contacts' && <Contacts />}
-    {pg.path === 'return' && <Returns />}
+    {pg.path === 'returns' && <Returns />}
   </main>
 </V1>

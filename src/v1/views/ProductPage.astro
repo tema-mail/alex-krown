@@ -15,8 +15,8 @@ const home = homeSection(p);
 const parent = home && home.path.split('/').length > 2 ? sections.find((x) => x.path === home.path.split('/').slice(0, 2).join('/')) : undefined;
 const crumbs: [string, string][] = [['Главная', ''], ['Каталог', 'catalog'], ...(parent ? ([[sectionName(parent), parent.path]] as [string, string][]) : []), ...(home ? ([[sectionName(home), home.path]] as [string, string][]) : []), [p.title, p.path]];
 const related = (home ? home.uids : []).filter((u) => u !== p.uid).map((u) => byUid.get(u)!).filter(Boolean).slice(0, 8);
-const delivery = [FREE_DELIVERY_RULE, ...(infoPages.find((x) => x.path === 'payment_and_delivery')?.paras.slice(0, 2) ?? [])].join('\n\n');
-const care = infoPages.find((x) => x.path === 'recomendation')?.paras.slice(1, 5).join('\n') ?? '';
+const delivery = [FREE_DELIVERY_RULE, ...(infoPages.find((x) => x.path === 'payment-and-delivery')?.paras.slice(0, 2) ?? [])].join('\n\n');
+const care = infoPages.find((x) => x.path === 'care')?.paras.slice(1, 5).join('\n') ?? '';
 const off = p.priceOld && p.priceOld > p.price ? p.priceOld : null;
 /* другие цвета этой модели (владелец 28.10.2026: цвета – отдельные страницы с переключателем) */
 const colors = p.group ? [...byUid.values()].filter((x) => x.group === p.group && !x.hidden).sort((a, b) => (a.color || '').localeCompare(b.color || '', 'ru')) : [];
@@ -102,9 +102,9 @@ const first = p.photos[0];
               <div class="acc__body"><img data-src={img(p.sizeChart.name)} width={p.sizeChart.w} height={p.sizeChart.h} alt={`Таблица размеров: ${p.title}`} loading="lazy" /></div>
             </details>
           )}
-          {delivery && <details><summary>Доставка и оплата</summary><div class="acc__body">{delivery}{'\n'}<a href={v1('payment_and_delivery')}>Подробнее о доставке</a></div></details>}
+          {delivery && <details><summary>Доставка и оплата</summary><div class="acc__body">{delivery}{'\n'}<a href={v1('payment-and-delivery')}>Подробнее о доставке</a></div></details>}
           <details><summary>Баллы за покупку</summary><div class="acc__body">{`${BASE_RATE}% от покупки возвращаем баллами, в статусах выше – до ${PROGRAM.levels.at(-1)!.percent}%. За регистрацию в кабинете – ${PROGRAM.signupBonus} баллов. 1 балл = 1 ₽, баллами можно оплатить до ${PROGRAM.maxRedeemPercent}% следующего заказа.`}{'\n'}<a href={v1('bonus-program')}>Правила бонусной программы</a></div></details>
-          {care && <details><summary>Уход</summary><div class="acc__body">{care}{'\n'}<a href={v1('recomendation')}>Все рекомендации</a></div></details>}
+          {care && <details><summary>Уход</summary><div class="acc__body">{care}{'\n'}<a href={v1('care')}>Все рекомендации</a></div></details>}
         </div>
       </div>
     </div>
