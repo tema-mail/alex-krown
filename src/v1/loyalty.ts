@@ -35,13 +35,15 @@ const isBrowser = typeof window !== 'undefined';
 export const BASE_RATE = PROGRAM.levels[0]!.percent;
 
 const BASE = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+/* подпапка магазина – как в site.ts (SHOP); здесь своя копия, чтобы не тянуть в острова данные каталога */
+const SHOP = import.meta.env.PUBLIC_SHOP_ROOT === '1' ? '' : '/v1';
 /**
  * Адрес страницы магазина – то же, что v1() из site.ts, но без его импорта: site.ts тянет в остров JSON товаров,
  * разделов и страниц (~370 КБ), а островам кабинета и баллов нужен только адрес.
  */
 export const v1url = (path = '') => {
   const p = sectionUrl(path);
-  return `${BASE}/v1/${p}${p ? '/' : ''}`.replace(/\/{2,}/g, '/');
+  return `${BASE}${SHOP}/${p}${p ? '/' : ''}`.replace(/\/{2,}/g, '/');
 };
 
 /**

@@ -50,6 +50,10 @@ export const SOCIAL = [
 ] as const;
 
 const BASE = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+/* Подпапка магазина. Показ (GitHub Pages) и стенд отдают его из /v1/; боевая сборка на домене бренда –
+   из корня: PUBLIC_SHOP_ROOT=1 убирает /v1 из всех адресов, а scripts/dist-root.mjs переносит сами файлы. */
+export const SHOP = import.meta.env.PUBLIC_SHOP_ROOT === '1' ? '' : '/v1';
+
 /* Адрес товара «каталог/раздел/подраздел/товар» (владелец 17.11.2026): в данных путь как на Тильде
    (catalog/man/tproduct/<номер>-<название>), на сайте – самый узкий раздел товара + название без номера:
    /catalog/man/t-shirts/futbolka-black-cross/. Совпадение названий в одном разделе – суффикс -2, -3. */
@@ -70,10 +74,10 @@ const productUrls = new Map<string, string>();
 export const pagePath = (path: string) => productUrls.get(trimPath(path)) ?? sectionUrl(path);
 /** Старые адреса товаров (Тильда) → новые – для перенаправлений 301 */
 export const productRedirects = () => [...productUrls].map(([from, to]) => [from, to] as const);
-/** Адрес страницы магазина: путь из данных → /<base>/v1/<путь на сайте>/ */
+/** Адрес страницы магазина: путь из данных → /<base>/<v1>/<путь на сайте>/ */
 export const v1 = (path = '') => {
   const p = pagePath(path);
-  return `${BASE}/v1/${p}${p ? '/' : ''}`.replace(/\/{2,}/g, '/');
+  return `${BASE}${SHOP}/${p}${p ? '/' : ''}`.replace(/\/{2,}/g, '/');
 };
 /** Адрес файла из public/ с учётом подпапки */
 export const asset = (p: string) => `${BASE}/${p.replace(/^\//, '')}`;
