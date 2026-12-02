@@ -229,21 +229,21 @@
    1400,
    1117
   ],
-  "sub-robes-n": [
-   538,
-   900
+  "sub-robes": [
+   700,
+   967
   ],
-  "sub-tshirts-n": [
-   406,
-   900
+  "sub-tshirts": [
+   646,
+   720
   ],
-  "sub-tops-n": [
-   479,
-   900
+  "sub-tops": [
+   556,
+   736
   ],
-  "sub-sweatshirts-n": [
-   377,
-   900
+  "sub-sweatshirts": [
+   524,
+   684
   ],
   "cap-1": [
    1100,
@@ -376,42 +376,58 @@
   "cardiogram-hoodie-photo": [
    480,
    854
+  ],
+  "sub-hoodie-n": [
+   599,
+   900
+  ],
+  "sub-hoodie-p": [
+   800,
+   1066
+  ],
+  "sub-robes-n": [
+   538,
+   900
+  ],
+  "sub-shirts-n": [
+   372,
+   900
+  ],
+  "sub-shirts-p": [
+   800,
+   1422
+  ],
+  "sub-sweatshirts-n": [
+   377,
+   900
+  ],
+  "sub-tops-n": [
+   479,
+   900
+  ],
+  "sub-tops2-n": [
+   423,
+   900
+  ],
+  "sub-tops2-p": [
+   800,
+   1422
+  ],
+  "sub-trousers-n": [
+   409,
+   900
+  ],
+  "sub-trousers-p": [
+   800,
+   1422
+  ],
+  "sub-tshirts-n": [
+   406,
+   900
+  ],
+  "sub-tshirts-p": [
+   800,
+   1422
   ]
- },
- "sub-shirts-n": [
-  372,
-  900
- ],
- "sub-tops2-n": [
-  423,
-  900
- ],
- "sub-hoodie-n": [
-  599,
-  900
- ],
- "sub-trousers-n": [
-  409,
-  900
- ],
- "sub-shirts-p": [
-  800,
-  1422
- ],
- "sub-tshirts-p": [
-  800,
-  1422
- ],
- "sub-tops2-p": [
-  800,
-  1422
- ],
- "sub-hoodie-p": [
-  800,
-  1066
- ],
- "sub-trousers-p": [
-  800,
-  1422
- ]
+ }
 }
