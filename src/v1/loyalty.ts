@@ -25,6 +25,9 @@ export const PROGRAM: LoyaltyProgram = program;
 export const API_MODE = import.meta.env.PUBLIC_LOYALTY === 'api';
 /** Тестовый стенд (PUBLIC_STAND=1 при сборке выкладки): плашка «Тестовый стенд» в кабинете, письма – в перехватчик. */
 export const STAND = import.meta.env.PUBLIC_STAND === '1';
+/** Скрыть кабинет покупателя (PUBLIC_HIDE_LK=1): убирает «Войти», баллы на карточках и страницы кабинета.
+ *  Магазин работает как обычно, но без бонусной программы – включить когда клиент решит. */
+export const HIDE_LK = import.meta.env.PUBLIC_HIDE_LK === '1';
 
 /** Ключи движка – свой префикс: сброс кабинета не тронет корзину и избранное (ak_v1_cart, ak_v1_fav). */
 const ENGINE_PREFIX = 'aklk:';

@@ -4,7 +4,7 @@
     не расходились. Страница индексируется (по правилам сайта: PUBLIC_INDEX=1 на боевом домене) и есть в /v1/sitemap.xml. */
 import V1 from '../../layouts/V1.astro';
 import { IconCrown } from '../../v1/islands/LkHome';
-import { API_MODE, PROGRAM } from '../../v1/loyalty';
+import { API_MODE, HIDE_LK, PROGRAM } from '../../v1/loyalty';
 import { v1, BRAND } from '../../v1/site';
 import '../../styles/lk.css';
 
@@ -25,6 +25,9 @@ const ld = [
 ];
 ---
 
+{HIDE_LK ? (
+<html><head><meta http-equiv="refresh" content={`0;url=${v1('')}`} /><link rel="canonical" href={v1('')} /></head><body /></html>
+) : (
 <V1 title={title} description={description} path="bonus-program" ld={ld}>
   <main class="page lk-page">
     <nav aria-label="Хлебные крошки"><ol class="crumbs"><li><a href={v1('')}>Главная</a></li><li><span aria-current="page">Бонусная программа</span></li></ol></nav>
@@ -77,6 +80,7 @@ const ld = [
     <p class="lk-muted" style="margin-top:24px">Полные правила программы – в <a href={`${v1('offer')}#bonus-rules`}>договоре оферты, раздел 11</a>.</p>
   </main>
 </V1>
+)}
 
 <style>
   .bp-btns { display: flex; flex-wrap: wrap; gap: 10px; }

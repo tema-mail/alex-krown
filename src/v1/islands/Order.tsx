@@ -9,7 +9,7 @@ function orderAttribution() {
   const { 'Источник': source, 'Страница заявки': page, 'Страница входа': landing, ...marks } = leadFields();
   return { source, page, landing, marks };
 }
-import { API_MODE, earnFor, getShop, lineId, pointsWord, PROGRAM, snap, v1url } from '../loyalty';
+import { API_MODE, HIDE_LK, earnFor, getShop, lineId, pointsWord, PROGRAM, snap, v1url } from '../loyalty';
 import type { QuoteView, ShopApi } from '../../vendor/shop-engine/shop-engine.js';
 
 /* Оформление заказа магазина «Вариант 1». Своего сервера у сайта нет, поэтому заказ собирается
@@ -600,7 +600,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
             <div><dt>{API_MODE ? 'К оплате' : 'С баллами (демо)'}</dt><dd>{fmt(q.payRub)}</dd></div>
           </dl>
         )}
-        {earn > 0 && (
+        {!HIDE_LK && earn > 0 && (
           <p class="order__earn">
             <Crown />
             <span>

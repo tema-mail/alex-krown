@@ -3,9 +3,13 @@
 import V1 from '../../../layouts/V1.astro';
 import { LkPoints } from '../../../v1/islands/LkOrders';
 import { v1 } from '../../../v1/site';
+import { HIDE_LK } from '../../../v1/loyalty';
 import '../../../styles/lk.css';
 ---
 
+{HIDE_LK ? (
+<html><head><meta http-equiv="refresh" content={`0;url=${v1('')}`} /><link rel="canonical" href={v1('')} /></head><body /></html>
+) : (
 <V1 title="Мои баллы | ALEX KROWN" description="Баллы покупателя ALEX KROWN: баланс, статус и история начислений." path="account/points">
   <main class="page lk-page">
     <nav aria-label="Хлебные крошки"><ol class="crumbs"><li><a href={v1('')}>Главная</a></li><li><a href={v1('account')}>Личный кабинет</a></li><li><span aria-current="page">Мои баллы</span></li></ol></nav>
@@ -13,3 +17,4 @@ import '../../../styles/lk.css';
     <LkPoints client:only="preact" />
   </main>
 </V1>
+)}

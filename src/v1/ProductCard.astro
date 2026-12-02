@@ -4,7 +4,7 @@
     (docs/ПЛАН-ЛК.md, решение 3: в HTML – по проценту гостя, вошедшему client.ts пересчитывает по data-pts).
     eager – для карточек первого экрана; остальные картинки ставит скрипт за 600 px до появления. */
 import { v1, img, srcset, rub, minPrice, priceVaries, type Product } from './site';
-import { BASE_RATE, earnFor, pointsWord } from './loyalty';
+import { BASE_RATE, HIDE_LK, earnFor, pointsWord } from './loyalty';
 
 interface Props {
   p: Product;
@@ -46,7 +46,7 @@ const attrs = (ph: typeof a) =>
       {priceVaries(p) ? `от ${rub(minPrice(p))}` : rub(p.price)}
       {off > 0 && <s>{rub(p.priceOld!)}</s>}
     </p>
-    {ptsN > 0 && (
+    {!HIDE_LK && ptsN > 0 && (
       <p class="prod__pts" data-pts={ptsPrice} data-pts-from={priceVaries(p) ? '' : undefined} title="Баллы за покупку: 1 балл = 1 ₽ на следующий заказ">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 7.5 7.5 12 12 4l4.5 8 5-4.5L19.5 18h-15z" /><rect x="4.5" y="19.3" width="15" height="1.9" rx=".4" /></svg>
         <span>{priceVaries(p) ? 'от ' : ''}+{ptsN.toLocaleString('ru-RU')} {pointsWord(ptsN)}</span>
