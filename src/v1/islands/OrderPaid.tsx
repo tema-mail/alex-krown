@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { API_MODE, getShop } from '../loyalty';
-import { ORDER_CHANNELS } from './Order';
 
 /* Итог оплаты картой (план shop-modules ПЛАН-ОПЛАТА-ЮKASSA, P9): ЮKassa возвращает покупателя сюда с ?order=<номер
    заказа на сервере>. Итог – только от сервера магазина (он сам спрашивает ЮKassa): «оплачен», «проверяем – не платите
@@ -28,8 +27,7 @@ export default function OrderPaid({ catalogHref, ordersHref, accountHref }: { ca
   const [polling, setPolling] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [last, setLast] = useState<{ no: string; text: string } | null>(null);
+  const [last, setLast] = useState<{ no: string } | null>(null);
   const live = useRef(true);
   /* номер цикла опроса: новый цикл («Проверить ещё раз») гасит старый – одновременно идёт не больше одного */
   const gen = useRef(0);
@@ -77,7 +75,7 @@ export default function OrderPaid({ catalogHref, ordersHref, accountHref }: { ca
     setOrderId(id);
     try {
       const l = JSON.parse(sessionStorage.getItem(LAST) || 'null');
-      if (l?.payOrderId === id && typeof l.text === 'string') setLast({ no: String(l.no), text: l.text });
+      if (l?.payOrderId === id) setLast({ no: String(l.no) });
     } catch {}
     poll(id);
     return () => {
@@ -100,7 +98,6 @@ export default function OrderPaid({ catalogHref, ordersHref, accountHref }: { ca
       setBusy(false);
     }
   };
-  const copy = () => last && navigator.clipboard?.writeText(last.text).then(() => setCopied(true)).catch(() => {});
 
   if (view.s === 'loading') return <p class="pp__hint">Проверяем оплату…</p>;
   if (view.s === 'bad')
@@ -122,16 +119,10 @@ export default function OrderPaid({ catalogHref, ordersHref, accountHref }: { ca
     <div class="done" aria-live="polite">
       {view.s === 'paid' && (
         <>
-          <h2 class="h2">{last ? `Заказ ${last.no} оплачен` : 'Заказ оплачен'}</h2>
-          <p>Картой оплачены товары. Доставку менеджер посчитает отдельно – отправьте ему заказ{last ? ': по кнопке текст скопируется сам, вставьте его в чат.' : ' (номер – в личном кабинете).'}</p>
-          <p class="done__send">
-            {ORDER_CHANNELS.map((c) => (
-              <a class="btn btn--solid" href={c.href} target="_blank" rel="noopener" onClick={() => void copy()}>
-                Отправить в {c.label}
-              </a>
-            ))}
-          </p>
-          {copied && <p class="pp__hint">Текст заказа скопирован – вставьте его в чат с менеджером.</p>}
+          <h2 class="h2">Спасибо за заказ!</h2>
+          {/* менеджер получает заказ от магазина – покупателю ничего копировать и отправлять не нужно */}
+          <p>{last ? <>Заказ <b>{last.no}</b> оплачен.</> : 'Заказ оплачен.'} Менеджер свяжется с вами, подтвердит детали и доставку.</p>
+          <p><a class="btn btn--solid" href={catalogHref}>Вернуться в каталог</a></p>
           <p><a href={ordersHref}>Мои заказы</a></p>
         </>
       )}
