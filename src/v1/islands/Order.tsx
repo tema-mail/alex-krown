@@ -576,7 +576,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
         <ul class="dr__list">
           {items.map((i) => (
             <li class="dr__item" key={i.id}>
-              <a href={i.path} class="dr__img"><img src={i.img} alt="" width="72" height="96" loading="lazy" /></a>
+              <a href={i.path} class="dr__img"><img src={i.img} alt={i.title} width="72" height="96" loading="lazy" /></a>
               <div class="dr__info">
                 <a href={i.path} class="dr__name">{i.title}</a>
                 {i.size && <span class="dr__size">Размер {i.size}</span>}

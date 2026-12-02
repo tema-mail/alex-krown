@@ -153,7 +153,7 @@ const reel = [
                 <h3>{t}</h3>
                 <p>{d}</p>
                 <span class="btn">Смотреть</span>
-                <img class="bw" {...pic(im, '(max-width: 760px) 46vw, 28vw')} alt="" />
+                <img class="bw" {...pic(im, '(max-width: 760px) 46vw, 28vw')} alt={t} />
               </a>
             ))
           }
@@ -184,7 +184,7 @@ const reel = [
             subs.map(([t, h, im]) => (
               <a class="sub" href={link(h)} data-reveal>
                 <div class="sub__img">
-                  <img class="bw" {...pic(im, '(max-width: 900px) 46vw, 19vw')} alt="" />
+                  <img class="bw" {...pic(im, '(max-width: 900px) 46vw, 19vw')} alt={t} />
                 </div>
                 <span>{t}</span>
               </a>
