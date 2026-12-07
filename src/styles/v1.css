@@ -106,15 +106,18 @@
   border-radius: 999px;
   padding: 8px 14px;
 }
+/* подразделы видны все сразу, переносом строк – без прокрутки вбок (владелец 18.11.2026) */
 .chips--scroll {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 calc(-1 * var(--gut));
-  padding: 0 var(--gut) 4px;
+  flex-wrap: wrap;
 }
-.chips--scroll::-webkit-scrollbar {
-  display: none;
+@media (width <= 760px) {
+  .chips--scroll {
+    gap: 6px;
+  }
+  .chips--scroll .chip {
+    padding: 7px 12px;
+    font-size: 11px;
+  }
 }
 .prod__badge {
   position: absolute;
@@ -395,7 +398,7 @@
 }
 /* бесплатная доставка набрана – не серым, а цветом текста */
 .dr__note.dr__free {
-  color: var(--ink);
+  color: var(--paper);
   font-weight: 600;
 }
 .dr__cta {
@@ -596,6 +599,10 @@
     flex: 0 0 82%;
     scroll-snap-align: center;
   }
+  /* одно фото у товара – на всю ширину, без «подглядывания» следующего (владелец 17.11.2026) */
+  .pp__gallery figure:only-child {
+    flex-basis: 100%;
+  }
   .pp__info,
   .summary {
     position: static;
@@ -733,4 +740,505 @@
   font: inherit;
   font-size: 13px;
   cursor: pointer;
+}
+
+/* ссылка на текст согласия ПДн в подписи галочки – видно, что это ссылка */
+.consent-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* «В корзину» в избранном (islands/FavBuy.tsx) */
+.fb {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.fb__sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fb__chip {
+  min-width: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  transition: border-color 0.2s;
+}
+.fb__chip:hover {
+  border-color: var(--paper);
+}
+.fb__chip.is-on {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+.fb__err {
+  color: var(--err);
+  font-size: 12px;
+}
+.fb__btn {
+  width: 100%;
+  padding: 11px 16px;
+  font-size: 11px;
+}
+.fb--c .fb__btn {
+  justify-self: start;
+  width: auto;
+}
+
+/* размерная сетка: вкладки Мужское/Женское/Унисекс/Обувь (views/SizeChart.astro, 17.11.2026) – радиокнопки + CSS */
+.sc {
+  margin-top: 28px;
+}
+.sc__radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.sc__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.sc__tab {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 20px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+.sc__tab:hover {
+  border-color: var(--paper);
+}
+#sc-t0:checked ~ .sc__tabs .sc__tab--0,
+#sc-t1:checked ~ .sc__tabs .sc__tab--1,
+#sc-t2:checked ~ .sc__tabs .sc__tab--2,
+#sc-t3:checked ~ .sc__tabs .sc__tab--3 {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+#sc-t0:focus-visible ~ .sc__tabs .sc__tab--0,
+#sc-t1:focus-visible ~ .sc__tabs .sc__tab--1,
+#sc-t2:focus-visible ~ .sc__tabs .sc__tab--2,
+#sc-t3:focus-visible ~ .sc__tabs .sc__tab--3 {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}
+.sc__panel {
+  display: none;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 32%);
+  gap: 16px;
+  align-items: stretch;
+}
+#sc-t0:checked ~ .sc__panel--0,
+#sc-t1:checked ~ .sc__panel--1,
+#sc-t2:checked ~ .sc__panel--2,
+#sc-t3:checked ~ .sc__panel--3 {
+  display: grid;
+}
+.sc__main {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(16px, 2.4vw, 28px);
+}
+/* подпись раздела внутри карточки (владелец 17.11.2026) */
+.sc .sc__title {
+  font: 400 clamp(24px, 2.6vw, 36px) / 1.1 var(--serif);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sc__scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.sc__table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: center;
+}
+.sc__table th,
+.sc__table td {
+  padding: 16px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.sc__table tbody tr:last-child th,
+.sc__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.sc__table thead th {
+  vertical-align: bottom;
+  font-weight: 500;
+}
+.sc__table thead th:first-child,
+.sc__table tbody th {
+  text-align: left;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.sc__size {
+  display: block;
+  font: 400 26px/1.1 var(--serif);
+}
+.sc__ru {
+  display: block;
+  margin-top: 6px;
+  color: var(--mute);
+  font-size: 12px;
+}
+.sc__table td,
+.sc__table thead th {
+  color: var(--soft);
+  white-space: nowrap;
+}
+.sc__legend {
+  color: var(--mute);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.sc__legend b {
+  color: var(--paper);
+  font-weight: 600;
+}
+.sc__fig {
+  display: grid;
+  place-items: end center;
+  min-height: 320px;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 16px 16px 0;
+}
+.sc__fig img {
+  width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+  object-position: bottom;
+}
+.sc__fig--insole {
+  place-items: center;
+  background: #fff;
+  padding: 24px;
+}
+.sc__fig--insole img {
+  max-height: 340px;
+}
+.sc__table--shoes {
+  min-width: 720px;
+}
+.sc__how h2 {
+  font: 400 clamp(20px, 2.2vw, 28px) / 1.2 var(--serif);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.sc__how ol {
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+/* все вкладки одной высоты, фото – во всю карточку (17.11.2026) */
+@media (width > 760px) {
+  .sc__panel {
+    height: 460px;
+  }
+  .sc__main {
+    align-content: center;
+  }
+  .sc__fig {
+    position: relative;
+    min-height: 0;
+    padding: 0;
+  }
+  .sc__fig img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: cover;
+    object-position: center 20%;
+  }
+  .sc__fig--insole {
+    padding: 0;
+  }
+  .sc__fig--insole img {
+    inset: 32px;
+    width: calc(100% - 64px);
+    height: calc(100% - 64px);
+    object-fit: contain;
+    object-position: center;
+  }
+}
+@media (width <= 760px) {
+  .sc__panel {
+    grid-template-columns: 1fr;
+  }
+  .sc__fig {
+    min-height: 0;
+    padding: 0;
+    aspect-ratio: 4 / 5;
+  }
+  .sc__fig img {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: cover;
+    object-position: center 20%;
+  }
+  .sc__fig--insole {
+    aspect-ratio: auto;
+    padding: 24px;
+  }
+  .sc__fig--insole img {
+    max-height: 300px;
+    object-fit: contain;
+  }
+  .sc__tab {
+    flex: none;
+    padding: 9px 14px;
+  }
+  .sc__tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 calc(-1 * var(--gut)) 20px;
+    padding: 0 var(--gut);
+  }
+  .sc__table {
+    min-width: 520px;
+    font-size: 13px;
+  }
+  .sc__table tbody th {
+    white-space: normal;
+    min-width: 96px;
+    font-size: 11px;
+  }
+}
+
+/* рекомендации по уходу (views/Care.astro, 17.11.2026) */
+.care {
+  margin-top: 8px;
+}
+.care__lead {
+  max-width: 70ch;
+  color: var(--mute);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.care__cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 28px;
+}
+.care__card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(20px, 3vw, 32px);
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.care__card h2 {
+  font: 400 clamp(22px, 2.4vw, 30px) / 1.1 var(--serif);
+  text-transform: uppercase;
+  color: var(--paper);
+}
+.care__key {
+  color: var(--paper);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+@media (width <= 760px) {
+  .care__cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* контакты (views/Contacts.astro, 17.11.2026) */
+.ct {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 28px;
+}
+.ct__card,
+.rt__card {
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(20px, 3vw, 32px);
+}
+.ct__row + .ct__row {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 20px;
+}
+.ct__row h2 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.ct__row p {
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.ct__row a:hover {
+  color: var(--paper);
+}
+.ct__row .ft__social {
+  margin-top: 0;
+}
+.ct__legal {
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 1.6;
+  margin-top: 24px;
+}
+.ct__map {
+  position: relative;
+  display: block;
+  min-height: 320px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.ct__map img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* карта в чб, как фото бренда (владелец 17.11.2026) */
+  filter: grayscale(1) contrast(1.05);
+}
+/* метка магазина – центр снимка (снимок собран вокруг адреса); своя, в цветах сайта */
+.ct__map::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: #0d0d0d;
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 6px rgba(13, 13, 13, 0.25), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.ct__map-btn {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+/* обмен и возврат (views/Returns.astro, 17.11.2026) */
+.rt {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 28px;
+}
+.rt__card h2 {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.rt__card h2 strong {
+  font-weight: 700;
+}
+.rt__card p {
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.7;
+}
+@media (width <= 760px) {
+  .ct,
+  .rt {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* плавающий виджет слева внизу: «Наверх» и тема (18.11.2026) */
+.fl {
+  position: fixed;
+  left: var(--gut);
+  bottom: 20px;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fl__btn,
+.fl .hd__theme {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--paper);
+  background: var(--hd-bg);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.2s, opacity 0.3s, transform 0.3s;
+}
+.fl__btn:hover {
+  border-color: var(--paper);
+}
+.fl__up {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+.fl__up.is-on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.fl.is-lift {
+  flex-direction: row-reverse;
 }

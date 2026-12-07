@@ -9,7 +9,7 @@ function orderAttribution() {
   const { 'Источник': source, 'Страница заявки': page, 'Страница входа': landing, ...marks } = leadFields();
   return { source, page, landing, marks };
 }
-import { API_MODE, earnFor, getShop, lineId, pointsWord, PROGRAM, snap, v1url } from '../loyalty';
+import { API_MODE, HIDE_LK, earnFor, getShop, lineId, pointsWord, PROGRAM, snap, v1url } from '../loyalty';
 import type { QuoteView, ShopApi } from '../../vendor/shop-engine/shop-engine.js';
 
 /* Оформление заказа магазина «Вариант 1». Своего сервера у сайта нет, поэтому заказ собирается
@@ -29,7 +29,7 @@ import type { QuoteView, ShopApi } from '../../vendor/shop-engine/shop-engine.js
    Telegram – аккаунт бренда с сайта, MAX – общий адрес; ссылки менеджера владелец даст до боя (docs/ТЕХДОЛГ.md).
    Telegram и MAX не принимают текст в ссылке – кнопка сама копирует заказ, покупатель вставляет его в чат. */
 export const ORDER_CHANNELS = [
-  { label: 'Telegram', href: 'https://t.me/Alex_Krown', test: false },
+  { label: 'Telegram', href: 'https://t.me/AlexKrown2021', test: false },
   // MAX: на живом alex-krown.com (28.10.2026) ссылки на MAX нет – кнопка вернётся, когда владелец даст адрес
 ];
 const ORDER_PHONE = { href: 'tel:+79830055859', text: '+7 983-005-58-59' };
@@ -88,6 +88,17 @@ const recipientOf = (f: Form) => {
 /* обрыв связи до ответа сервера (ShopApiError code 'network') – заказ мог и записаться: повтор с тем же ключом */
 const isNetwork = (e: unknown) => (e as { code?: unknown } | null)?.code === 'network';
 
+/* номер заказа: с секундами – два заказа в одну минуту получают разные номера */
+function orderNo(d = new Date()): string {
+  const z = (n: number) => String(n).padStart(2, '0');
+  return `AK-${String(d.getFullYear()).slice(2)}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
+}
+/* Попытка оформления (стенд 25.11.2026, перенесено в исходники 02.12.2026): номер и случайный хвост ключа живут,
+   пока покупатель не изменил состав заказа, получателя или баллы. Повтор после сбоя идёт с тем же ключом –
+   сервер вернёт уже созданный заказ, а не второй. 4xx (кроме 429) – попытка негодная, ключ сбрасывается. */
+const attempt: { v: { sig: string; no: string; rnd: string } | null } = { v: null };
+const rndHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+
 const Crown = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 7.5 7.5 12 12 4l4.5 8 5-4.5L19.5 18h-15z" /><rect x="4.5" y="19.3" width="15" height="1.9" rx=".4" /></svg>
 );
@@ -98,7 +109,8 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   const [f, setF] = useState<Form>({ name: '', phone: '', email: '', city: '', address: '', delivery: 'cdek', payment: 'card', comment: '', agree: false });
   const [tried, setTried] = useState(false);
   /* payOrderId – заказ на сервере, который платится картой; payError – оплата не открылась (заказ записан) */
-  const [done, setDone] = useState<{ no: string; text: string; freeDelivery?: boolean; lk?: boolean; pointsLost?: boolean; payOrderId?: string; payError?: string; cardLost?: boolean } | null>(null);
+  /* sent – заказ принят сервером магазина (режим API): менеджеру он уходит сам, текст копировать не нужно */
+  const [done, setDone] = useState<{ no: string; text?: string; sent?: boolean; total?: number; freeDelivery?: boolean; lk?: boolean; pointsLost?: boolean; payOrderId?: string; payError?: string; cardLost?: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [usePoints, setUsePoints] = useState(false);
@@ -106,6 +118,8 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   const [pointsReq, setPointsReq] = useState<number | null>(null);
   const [q, setQ] = useState<QuoteView | null>(null);
   const [lkError, setLkError] = useState('');
+  /* заказ не ушёл на сервер – текст под кнопкой, корзина остаётся полной */
+  const [sendError, setSendError] = useState('');
   /* оформленный заказ переживает обновление страницы – но только пока покупатель не положил в корзину новое:
      иначе вместо формы нового заказа снова показывался бы старый «Заказ оформлен» (баг 22.10.2026) */
   useEffect(() => {
@@ -139,7 +153,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   /* есть ли оплата картой онлайн: только вошедшему в режиме API (заказ на сервере требует входа) */
   const [card, setCard] = useState(false);
   useEffect(() => {
-    if (!API_MODE || !loggedIn) return setCard(false);
+    if (!API_MODE) return setCard(false); // гостю тоже: заказ без входа пишется на сервере (docs/server/README.md)
     let live = true;
     getShop()
       .then((shop) => shop.payments?.available() ?? { card: false })
@@ -188,8 +202,49 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
 
   if (!ready) return <p class="pp__hint">Загружаем корзину…</p>;
 
+  /* Заказ принят сервером: менеджеру он уходит сам (уведомление магазина), покупателю – благодарность.
+     Текст заказа и кнопки «Отправить в Telegram» нужны только демо-сборке без сервера. */
+  if (done?.sent) {
+    return (
+      <div class="done" aria-live="polite">
+        <h2 class="h2">Спасибо за заказ!</h2>
+        <p>
+          Заказ <b>{done.no}</b> принят
+          {done.total ? <> на сумму <b>{fmt(done.total)}</b>{done.freeDelivery ? '' : ' без доставки'}</> : ''}.
+        </p>
+        {done.payOrderId && (
+          <div class="order__pay">
+            {done.payError && <p class="field__err" role="alert">Оплата картой не открылась: {done.payError}</p>}
+            <p>
+              <button
+                type="button"
+                class="btn btn--solid"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  const err = await payNow(done.payOrderId!);
+                  if (err !== null) (setDone({ ...done, payError: err }), setBusy(false));
+                }}
+              >
+                {busy ? 'Открываем оплату…' : 'Оплатить картой'}
+              </button>
+            </p>
+            <p class="pp__hint">{onlineNote(!!done.freeDelivery)}.</p>
+          </div>
+        )}
+        <p>
+          Менеджер свяжется с вами, подтвердит наличие размеров, {done.freeDelivery ? 'оформит бесплатную доставку' : 'посчитает доставку'}
+          {done.payOrderId ? '.' : ' и пришлёт ссылку на оплату.'}
+        </p>
+        {done.lk && <p class="pp__hint">Заказ и баллы за него видны в <a class="order__lk" href={v1url('account/orders')}>личном кабинете</a>.</p>}
+        <p><a class="btn" href={catalogHref}>Вернуться в каталог</a></p>
+        <p class="pp__hint">Вопросы по заказу: <a href={ORDER_PHONE.href}>{ORDER_PHONE.text}</a>.</p>
+      </div>
+    );
+  }
+
   if (done) {
-    const copyText = () => navigator.clipboard?.writeText(done.text).then(() => setCopied(true)).catch(() => {});
+    const copyText = () => navigator.clipboard?.writeText(done.text ?? '').then(() => setCopied(true)).catch(() => {});
     return (
       <div class="done">
         <h2 class="h2">Заказ {done.no} оформлен</h2>
@@ -233,7 +288,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
         {done.lk && <p class="pp__hint">Заказ и баллы за него видны в <a class="order__lk" href={v1url('account/orders')}>личном кабинете</a>{API_MODE ? '' : ' (демо)'}.</p>}
         <pre>{done.text}</pre>
         <p>
-          <button type="button" class="btn" onClick={() => navigator.clipboard?.writeText(done.text).then(() => (setCopied(true), sent())).catch(() => {})}>
+          <button type="button" class="btn" onClick={() => navigator.clipboard?.writeText(done.text ?? '').then(() => (setCopied(true), sent())).catch(() => {})}>
             {copied ? 'Скопировано' : 'Скопировать текст заказа'}
           </button>
         </p>
@@ -263,6 +318,89 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
     e.preventDefault();
     setTried(true);
     if (bad || busy) return;
+    /* Режим API (стенд и бой): заказ пишется в базу магазина и уходит менеджеру сам – уведомлением магазина.
+       Вошедший идёт через движок кабинета (баллы), гость – через /api/guest-orders (docs/server/README.md).
+       Копировать текст менеджеру не нужно: это осталось только демо-сборке без сервера (ниже). */
+    if (API_MODE) {
+      const sig = JSON.stringify([lkLines(), recipientOf(f), usePoints, pointsReq]);
+      const a = attempt.v?.sig === sig ? attempt.v : (attempt.v = { sig, no: orderNo(), rnd: rndHex() });
+      const no = a.no;
+      let payRub = cartTotal.value;
+      let payOrderId: string | undefined;
+      setBusy(true);
+      setSendError('');
+      try {
+        if (loggedIn) {
+          const shop = await getShop();
+          const input: Parameters<ShopApi['placeOrder']>[0] & { idempotencyKey?: string } = {
+            lines: lkLines(),
+            usePoints,
+            points: pointsReq ?? undefined,
+            meta: { externalNum: no, attribution: orderAttribution() } as { externalNum: string },
+            idempotencyKey: `ak:${no}:${a.rnd}`,
+            recipient: recipientOf(f),
+          };
+          let placed;
+          try {
+            placed = await shop.placeOrder(input);
+          } catch (e) {
+            if (!isNetwork(e)) throw e;
+            placed = await shop.placeOrder(input); // один повтор при обрыве – тот же ключ
+          }
+          payRub = placed.payRub;
+          if (online) payOrderId = placed.orderId;
+        } else {
+          const r = await fetch('/api/guest-orders', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json', 'idempotency-key': `guest:${no}:${a.rnd}` },
+            body: JSON.stringify({
+              lines: lkLines(),
+              meta: { externalNum: no, attribution: orderAttribution() },
+              recipient: recipientOf(f),
+              consent: { pdn: true },
+            }),
+          });
+          const body = (await r.json().catch(() => null)) as { orderId?: string; payRub?: number; message?: string } | null;
+          if (!r.ok || !body?.orderId) {
+            /* 4xx кроме 429 – эти данные сервер не примет и при повторе: следующая отправка берёт новый номер */
+            if (r.status >= 400 && r.status < 500 && r.status !== 429) attempt.v = null;
+            throw new Error(r.status === 429 ? 'Слишком много попыток – подождите минуту' : (r.status < 500 && body?.message) || '');
+          }
+          payRub = body.payRub ?? cartTotal.value;
+          if (online) payOrderId = body.orderId;
+        }
+      } catch (e) {
+        /* ключ попытки держим: повтор вернёт тот же заказ, а не второй */
+        setSendError(e instanceof Error && e.message && !isNetwork(e) ? e.message : 'Не удалось отправить заказ – попробуйте ещё раз. Товары в корзине сохранены.');
+        setBusy(false);
+        return;
+      }
+      setBusy(false);
+      attempt.v = null;
+      const freeDelivery = isFreeDelivery(payRub);
+      const order = { no, sent: true, total: payRub, freeDelivery, lk: loggedIn, ...(payOrderId ? { payOrderId } : {}) };
+      /* заказ отправлен – «покупка» в Метрике (оплата у ALEX KROWN – после, у менеджера или картой) */
+      ecPurchase(no, items.map((i) => ({ uid: i.uid, title: i.title, price: i.price, size: i.size, qty: i.qty })), cartTotal.value);
+      try {
+        sessionStorage.setItem(LAST, JSON.stringify(order));
+      } catch {}
+      clearCart();
+      setDone(order);
+      scrollTo({ top: 0, behavior: 'smooth' });
+      if (payOrderId) {
+        setBusy(true);
+        const err = await payNow(payOrderId);
+        if (err === null) return;
+        setBusy(false);
+        const failed = { ...order, payError: err };
+        setDone(failed);
+        try {
+          sessionStorage.setItem(LAST, JSON.stringify(failed));
+        } catch {}
+      }
+      return;
+    }
     const d = new Date();
     const no = `AK-${d.getFullYear().toString().slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`; // с секундами: два заказа в одну минуту – разные номера
     /* заказ в кабинете – до текста менеджеру; любой сбой кабинета – заказ уходит без баллов (полная сумма) */
@@ -420,14 +558,16 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
           <input type="checkbox" checked={f.agree} onChange={set('agree')} />
           <span>
             {/* 152-ФЗ ст. 9 (с 01.09.2025): согласие на обработку ПДн – отдельно от других документов */}
-            Даю <a href={consentHref} target="_blank" rel="noopener">согласие на обработку персональных данных</a>
+            {/* 17.11.2026: текст – часть подписи галочки (клик ставит галочку), ссылка на текст согласия – отдельно и подчёркнута */}
+            Даю согласие на обработку персональных данных (<a href={consentHref} target="_blank" rel="noopener" class="consent-link" onClick={(e) => e.stopPropagation()}>текст согласия</a>)
             {err('agree') && <> {err('agree')}</>}
           </span>
         </label>
-        {/* стандарт форм: без галочки согласия кнопка неактивна (галочка по умолчанию пустая) */}
-        <button type="submit" class="btn btn--solid" disabled={busy || !f.agree}>{online ? 'Оплатить картой' : 'Оформить заказ'}</button>
+        {/* кнопка активна всегда: нажатие без галочки и полей показывает, что заполнить (17.11.2026) */}
+        <button type="submit" class="btn btn--solid" disabled={busy}>{busy ? 'Отправляем заказ…' : online ? 'Оплатить картой' : 'Оформить заказ'}</button>
         {online && <p class="pp__hint">{onlineNote(freeNow)}.</p>}
         {tried && bad && <p class="field__err" role="alert">Проверьте отмеченные поля</p>}
+        {sendError && <p class="field__err" role="alert">{sendError} Или позвоните: <a href={ORDER_PHONE.href}>{ORDER_PHONE.text}</a>.</p>}
         <p class="pp__hint">Нажимая «{online ? 'Оплатить картой' : 'Оформить заказ'}», вы принимаете условия <a href={offerHref} target="_blank" rel="noopener">договора оферты</a> и <a href={policyHref} target="_blank" rel="noopener">политики конфиденциальности</a>.</p>
       </form>
 
@@ -436,7 +576,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
         <ul class="dr__list">
           {items.map((i) => (
             <li class="dr__item" key={i.id}>
-              <a href={i.path} class="dr__img"><img src={i.img} alt="" width="72" height="96" loading="lazy" /></a>
+              <a href={i.path} class="dr__img"><img src={i.img} alt={i.title} width="72" height="96" loading="lazy" /></a>
               <div class="dr__info">
                 <a href={i.path} class="dr__name">{i.title}</a>
                 {i.size && <span class="dr__size">Размер {i.size}</span>}
@@ -460,7 +600,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
             <div><dt>{API_MODE ? 'К оплате' : 'С баллами (демо)'}</dt><dd>{fmt(q.payRub)}</dd></div>
           </dl>
         )}
-        {earn > 0 && (
+        {!HIDE_LK && earn > 0 && (
           <p class="order__earn">
             <Crown />
             <span>

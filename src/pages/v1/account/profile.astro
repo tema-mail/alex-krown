@@ -3,9 +3,13 @@
 import V1 from '../../../layouts/V1.astro';
 import LkProfile from '../../../v1/islands/LkProfile';
 import { v1 } from '../../../v1/site';
+import { HIDE_LK } from '../../../v1/loyalty';
 import '../../../styles/lk.css';
 ---
 
+{HIDE_LK ? (
+<html><head><meta http-equiv="refresh" content={`0;url=${v1('')}`} /><link rel="canonical" href={v1('')} /></head><body /></html>
+) : (
 <V1 title="Профиль | ALEX KROWN" description="Профиль покупателя ALEX KROWN." path="account/profile">
   <main class="page lk-page">
     <nav aria-label="Хлебные крошки"><ol class="crumbs"><li><a href={v1('')}>Главная</a></li><li><a href={v1('account')}>Личный кабинет</a></li><li><span aria-current="page">Профиль</span></li></ol></nav>
@@ -13,3 +17,4 @@ import '../../../styles/lk.css';
     <LkProfile client:only="preact" />
   </main>
 </V1>
+)}

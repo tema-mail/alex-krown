@@ -4,11 +4,12 @@
 import productsJson from '../data/v1/products.json';
 import sectionsJson from '../data/v1/sections.json';
 import pagesJson from '../data/v1/pages.json';
+import { productSlug, sectionUrl, trimPath } from './urls';
 
 export interface Photo { name: string; w: number; h: number }
 export interface Size { size: string; price: number; priceOld: number | null }
 export interface Product {
-  uid: string; path: string; title: string; price: number; priceOld: number | null; sizes: Size[];
+  uid: string; path: string; title: string; price: number; priceOld: number | null; sizes: Size[]; optLabel?: string;
   kind: string; color: string; descr: string; composition: string; sizeChart: Photo | null;
   parts: string[]; sort: number; photos: Photo[];
   /** видео товара (админка, как в TEYES): файл в public/v1/video/p, превью – фото в public/v1/img */
@@ -44,15 +45,52 @@ export const PHONE = '+7 983-005-58-59';
 export const PHONE_DIGITS = '79830055859';
 export const EMAIL = 'alex.crown2021@gmail.com';
 export const ADDRESS = 'Новосибирск, Красный проспект 161';
+/* Instagram не размещаем (владелец 17.11.2026: Meta признана в РФ экстремистской, ссылки на её сети на российском сайте – риск) */
 export const SOCIAL = [
-  ['Instagram', 'https://instagram.com/alex_krown_'],
-  ['Telegram', 'https://t.me/Alex_Krown'],
+  ['Telegram', 'https://t.me/AlexKrown2021'],
   ['VK', 'https://vk.com/alex_krown'],
 ] as const;
 
 const BASE = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
-/** Адрес страницы магазина: путь как на оригинале → /<base>/v1/<путь>/ */
-export const v1 = (path = '') => `${BASE}/v1/${path.replace(/^\/|\/$/g, '')}${path ? '/' : ''}`.replace(/\/{2,}/g, '/');
+/* Подпапка магазина. Показ (GitHub Pages) и стенд отдают его из /v1/; боевая сборка на домене бренда –
+   из корня: PUBLIC_SHOP_ROOT=1 убирает /v1 из всех адресов, а scripts/dist-root.mjs переносит сами файлы. */
+export const SHOP = import.meta.env.PUBLIC_SHOP_ROOT === '1' ? '' : '/v1';
+
+/* Адрес товара «каталог/раздел/подраздел/товар» (владелец 17.11.2026): в данных путь как на Тильде
+   (catalog/man/tproduct/<номер>-<название>), на сайте – самый узкий раздел товара + название без номера:
+   /catalog/man/t-shirts/futbolka-black-cross/. Совпадение названий в одном разделе – суффикс -2, -3. */
+const productUrls = new Map<string, string>();
+{
+  const used = new Set(sections.map((s) => sectionUrl(s.path)));
+  for (const p of allProducts) {
+    const home = p.hidden ? undefined : homeSection(p);
+    const base = home ? sectionUrl(home.path) : sectionUrl(p.path.split('/tproduct/')[0]);
+    const slug = productSlug(p.path);
+    let url = `${base}/${slug}`;
+    for (let k = 2; used.has(url); k++) url = `${base}/${slug}-${k}`;
+    used.add(url);
+    productUrls.set(trimPath(p.path), url);
+  }
+}
+/** Путь страницы на сайте: товар – по таблице выше, раздел – внутри каталога, остальное как есть */
+export const pagePath = (path: string) => productUrls.get(trimPath(path)) ?? sectionUrl(path);
+/** Старые адреса товаров (Тильда) → новые – для перенаправлений 301 */
+export const productRedirects = () => [...productUrls].map(([from, to]) => [from, to] as const);
+/** Старые адреса служебных страниц (транслит Тильды) → английские (правило 28.10.2026) */
+export const infoRedirects: [string, string][] = [
+  ['payment_and_delivery', 'payment-and-delivery'],
+  ['size_chart', 'size-chart'],
+  ['recomendation', 'care'],
+  ['privatepolicy', 'privacy-policy'],
+  ['processing_of_personal_data', 'personal-data-consent'],
+  ['offer_agreement', 'offer'],
+  ['return', 'returns'],
+];
+/** Адрес страницы магазина: путь из данных → /<base>/<v1>/<путь на сайте>/ */
+export const v1 = (path = '') => {
+  const p = pagePath(path);
+  return `${BASE}${SHOP}/${p}${p ? '/' : ''}`.replace(/\/{2,}/g, '/');
+};
 /** Адрес файла из public/ с учётом подпапки */
 export const asset = (p: string) => `${BASE}/${p.replace(/^\//, '')}`;
 export const img = (name: string) => asset(`v1/img/${name}.webp`);
@@ -65,7 +103,12 @@ export const section = (path: string) => sections.find((s) => s.path === path);
 export const subsOf = (path: string) => sections.filter((s) => s.path.startsWith(path + '/') && !s.path.slice(path.length + 1).includes('/') && s.uids.length);
 /** Самый узкий раздел товара – для хлебных крошек и «похожих» */
 export function homeSection(p: Product): Section | undefined {
-  const own = sections.filter((s) => s.uids.includes(p.uid) && s.path !== 'catalog' && s.path !== 'sale');
+  /* сначала – раздел, где товар лежит в данных (hats, catalog/man…), и его подразделы: бейсболка из «Головных уборов»
+     не уезжает в «Мужскую одежду» (17.11.2026, адрес «каталог/раздел/подраздел/товар»); нет таких – любой раздел */
+  const origin = p.path.split('/tproduct/')[0];
+  const all = sections.filter((s) => s.uids.includes(p.uid) && s.path !== 'catalog' && s.path !== 'sale');
+  const mine = all.filter((s) => s.path === origin || s.path.startsWith(origin + '/'));
+  const own = mine.length ? mine : all;
   return own.sort((a, b) => b.path.split('/').length - a.path.split('/').length || a.uids.length - b.uids.length)[0];
 }
 /** Короткое имя раздела для меню и крошек */
@@ -107,8 +150,21 @@ export const MENU = [
   ['Носки', 'socks'],
   ['Наборы со скидкой', 'sale'],
 ] as const;
+/** Меню: фото раздела при наведении (владелец 17.11.2026 выбрал вариант «фото раздела при наведении», фото – из товаров
+    раздела, не вырезки); MENU_INFO – справа под фото (юридические ссылки – только в подвале). */
+export const MENU_PHOTO: Record<string, string> = {
+  'catalog/man': '894573673672-1', 'catalog/woman': '698296891903-1', menshoes: 'menu-menshoes', womenshoes: 'menu-womenshoes',
+  firmware: '580390081822-1', accessories: '249480458932-1', hats: '296025952292-1', perfume: '719239199112-1',
+  socks: '989932552462-1', sale: '797620854102-1',
+};
+export const MENU_INFO = [
+  ['О бренде', 'about'], ['Доставка и оплата', 'payment-and-delivery'], ['Контакты', 'contacts'],
+  ['Рекомендации по уходу', 'care'], ['Размерная сетка', 'size-chart'], ['Обмен и возврат', 'returns'],
+] as const;
 export const FOOTER = [
-  ['Подробнее', [['О бренде', 'about'], ['Доставка и оплата', 'payment_and_delivery'], ['Контакты', 'contacts']]],
-  ['Данные', [['Согласие на обработку персональных данных', 'processing_of_personal_data'], ['Политика конфиденциальности', 'privatepolicy'], ['Договор оферты', 'offer_agreement']]],
-  ['Помощь', [['Связаться с нами', 'contacts'], ['Рекомендации по уходу', 'recomendation'], ['Размерная сетка', 'size_chart'], ['Обмен и возврат', 'return']]],
+  /* колонка разделов каталога (владелец 17.11.2026: «добавить разделы каталога в подвал») */
+  ['Каталог', [['Мужская одежда', 'catalog/man'], ['Женская одежда', 'catalog/woman'], ['Мужская обувь', 'menshoes'], ['Женская обувь', 'womenshoes'], ['Аксессуары', 'accessories'], ['Парфюм', 'perfume'], ['Наборы со скидкой', 'sale'], ['Бонусная программа', 'bonus-program']]],
+  ['Подробнее', [['О бренде', 'about'], ['Доставка и оплата', 'payment-and-delivery'], ['Контакты', 'contacts']]],
+  ['Данные', [['Согласие на обработку персональных данных', 'personal-data-consent'], ['Политика конфиденциальности', 'privacy-policy'], ['Договор оферты', 'offer']]],
+  ['Помощь', [['Связаться с нами', 'contacts'], ['Рекомендации по уходу', 'care'], ['Размерная сетка', 'size-chart'], ['Обмен и возврат', 'returns']]],
 ] as const;

@@ -1,10 +1,14 @@
 ---
 /** Текстовые страницы (о бренде, контакты, доставка, возврат, уход, размеры, документы): текст оригинала.
-    Контакты – из констант сайта ссылками; размерная сетка – таблицы размеров товаров картинками. */
+    Размерная сетка, уход, контакты и возврат – своей вёрсткой (SizeChart, Care, Contacts, Returns – 17.11.2026). */
 import V1 from '../../layouts/V1.astro';
 import BonusRules from './BonusRules.astro';
+import SizeChart from './SizeChart.astro';
+import Care from './Care.astro';
+import Contacts from './Contacts.astro';
+import Returns from './Returns.astro';
 import { FREE_DELIVERY_RULE } from '../delivery';
-import { v1, img, products, PHONE, PHONE_DIGITS, EMAIL, ADDRESS, SOCIAL, type InfoPage, type Photo } from '../site';
+import { v1, type InfoPage } from '../site';
 
 interface Props { pg: InfoPage }
 const { pg } = Astro.props;
@@ -12,7 +16,8 @@ const { pg } = Astro.props;
 const JUNK = /^(Программа лояльности|Наборы со скидкой|подарочные сертификаты|Бонусы|Мы в соцсетях|ALEX KROWN)$/i;
 const paras = pg.paras.filter((t) => !JUNK.test(t));
 const h1 = pg.h1 || pg.title.replace(/\s*[|–-].*$/, '') || 'ALEX KROWN';
-const charts: Photo[] = pg.path === 'size_chart' ? [...new Map(products.filter((p) => p.sizeChart).map((p) => [p.sizeChart!.name, p.sizeChart!])).values()] : [];
+/* свои вёрстки вместо текста Тильды подряд */
+const custom = ['size-chart', 'care', 'contacts', 'returns'].includes(pg.path);
 const ld = [
   {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
@@ -29,20 +34,14 @@ const ld = [
     <article class="prose">
       <h1>{h1}</h1>
       {
-        pg.path === 'contacts' ? (
-          <>
-            <p>Мы находимся по адресу: {ADDRESS}</p>
-            <p>Для вопросов и предложений: <a href={`tel:+${PHONE_DIGITS}`}>{PHONE}</a>, <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
-            <p>{SOCIAL.map(([t, h], i) => <>{i > 0 && ' · '}<a href={h} target="_blank" rel="noopener">{t}</a></>)}</p>
-            {/* реквизиты продавца – ЗоЗПП ст. 9, ст. 26.1; из договора оферты бренда, раздел 9 */}
-            <p>Индивидуальный предприниматель Жоркин Алексей Сергеевич, ИНН 540538457234, ОГРНИП 320547600079460</p>
-          </>
-        ) : charts.length ? (
-          charts.map((c) => <img data-src={img(c.name)} width={c.w} height={c.h} alt="Таблица размеров ALEX KROWN" loading="lazy" />)
-        ) : (
-          <>{pg.path === 'payment_and_delivery' && <p><strong>{FREE_DELIVERY_RULE}</strong></p>}{paras.map((t) => <p>{t}</p>)}{pg.path === 'offer_agreement' && <BonusRules />}</>
+        custom ? null : (
+          <>{pg.path === 'payment-and-delivery' && <p><strong>{FREE_DELIVERY_RULE}</strong></p>}{paras.map((t) => <p>{t}</p>)}{pg.path === 'offer' && <BonusRules />}</>
         )
       }
     </article>
+    {pg.path === 'size-chart' && <SizeChart />}
+    {pg.path === 'care' && <Care />}
+    {pg.path === 'contacts' && <Contacts />}
+    {pg.path === 'returns' && <Returns />}
   </main>
 </V1>

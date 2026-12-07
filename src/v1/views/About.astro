@@ -147,7 +147,7 @@ const ld = [
           videos.map(([id, t, src]) => (
             <a class="clip clip--video" href={yt(id)} target="_blank" rel="noopener">
               <span class="clip__thumb">
-                <img data-src={a('yt-' + id)} width="480" height="360" alt="" />
+                <img data-src={a('yt-' + id)} width="480" height="360" alt={t} />
                 <span class="clip__play" aria-hidden="true">▶</span>
               </span>
               <span class="clip__title">{t}</span>

@@ -4,19 +4,21 @@ import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = ({ site }) => {
   const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+  /* магазин в корне домена (PUBLIC_SHOP_ROOT=1) или в подпапке /v1/ – как в site.ts */
+  const shop = import.meta.env.PUBLIC_SHOP_ROOT === '1' ? '' : '/v1';
   const body =
     import.meta.env.PUBLIC_INDEX === '1'
       ? [
           'User-agent: *',
-          `Disallow: ${base}/v1/admin/`,
-          `Disallow: ${base}/v1/account/`,
-          `Disallow: ${base}/v1/checkout/`,
-          `Disallow: ${base}/v1/checkout-paid/`,
-          `Disallow: ${base}/v1/favorites/`,
+          `Disallow: ${base}${shop}/admin/`,
+          `Disallow: ${base}${shop}/account/`,
+          `Disallow: ${base}${shop}/checkout/`,
+          `Disallow: ${base}${shop}/checkout-paid/`,
+          `Disallow: ${base}${shop}/favorites/`,
           `Disallow: ${base}/concepts/`,
           `Disallow: ${base}/new/`,
           '',
-          `Sitemap: ${new URL(`${base}/v1/sitemap.xml`, site).href}`,
+          `Sitemap: ${new URL(`${base}${shop}/sitemap.xml`, site).href}`,
           '',
         ].join('\n')
       : 'User-agent: *\nDisallow: /\n';

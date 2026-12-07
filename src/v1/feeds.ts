@@ -3,6 +3,7 @@
     размере (id = <uid>-<размер>), размеры одного товара и цвета одной модели (Product.group) связаны общим item_group_id / group_id.
     Цена со скидкой: Google – price (старая) + sale_price, Яндекс – price + oldprice. */
 import { products, sections, infoPages, homeSection, sectionName, gender, metaDescription, adSafe, v1, img, BRAND, type Product } from './site';
+import { HIDE_LK } from './loyalty';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const cdata = (s: string) => `<![CDATA[${s.replace(/]]>/g, ']]&gt;')}]]>`;
@@ -136,10 +137,11 @@ ${offers.join('\n')}
 
 export function sitemap(site: URL) {
   /* bonus-program – правила программы лояльности (docs/ПЛАН-ЛК.md, решение 6); кабинет /v1/account/* в карту не входит */
-  const paths = ['', ...sections.map((s) => s.path), ...products.map((p) => p.path), ...infoPages.map((pg) => pg.path), 'bonus-program'];
+  const today = new Date().toISOString().slice(0, 10);
+  const paths = ['', ...sections.map((s) => s.path), ...products.map((p) => p.path), ...infoPages.map((pg) => pg.path), ...(HIDE_LK ? [] : ['bonus-program'])];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${paths.map((p) => `<url><loc>${esc(new URL(v1(p), site).href)}</loc></url>`).join('\n')}
+${paths.map((p) => `<url><loc>${esc(new URL(v1(p), site).href)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}
 </urlset>
 `;
 }

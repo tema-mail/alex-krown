@@ -202,28 +202,28 @@
    960
   ],
   "cat-man": [
-   768,
-   816
+   718,
+   793
   ],
   "cat-woman": [
-   864,
+   794,
    770
   ],
   "cat-menshoes": [
-   709,
-   483
+   840,
+   783
   ],
   "cat-womenshoes": [
-   502,
-   499
+   682,
+   572
   ],
   "cat-firmware": [
-   684,
-   876
+   574,
+   847
   ],
   "cat-perfume": [
-   1000,
-   687
+   863,
+   630
   ],
   "promo-couple": [
    1400,
@@ -303,7 +303,7 @@
   ],
   "bonus-loyal-card": [
    486,
-   375
+   300
   ],
   "gal-1": [
    1400,
@@ -376,6 +376,58 @@
   "cardiogram-hoodie-photo": [
    480,
    854
+  ],
+  "sub-hoodie-n": [
+   599,
+   900
+  ],
+  "sub-hoodie-p": [
+   800,
+   1066
+  ],
+  "sub-robes-n": [
+   538,
+   900
+  ],
+  "sub-shirts-n": [
+   372,
+   900
+  ],
+  "sub-shirts-p": [
+   800,
+   1422
+  ],
+  "sub-sweatshirts-n": [
+   377,
+   900
+  ],
+  "sub-tops-n": [
+   479,
+   900
+  ],
+  "sub-tops2-n": [
+   423,
+   900
+  ],
+  "sub-tops2-p": [
+   800,
+   1422
+  ],
+  "sub-trousers-n": [
+   409,
+   900
+  ],
+  "sub-trousers-p": [
+   800,
+   1422
+  ],
+  "sub-tshirts-n": [
+   406,
+   900
+  ],
+  "sub-tshirts-p": [
+   800,
+   1422
   ]
  }
 }

@@ -10,7 +10,7 @@
  *    берутся из public/_t/ и сжимаются в public/home/img/<имя>.webp.
  * Итог – src/data/home.json (товары). Тексты блоков – в самой странице.
  */
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -117,6 +117,14 @@ for (const [i, file] of GALLERY.entries()) await save(join(T, file), `gal-${i + 
    (public/home/video/cardiogram-hoodie.webp, scripts/collection-media.mjs) */
 await save(join(T, 'stor6365-3235-4837-a533-646466323365/c0bc16a7a684351843826f7d4ca5e08c.jpg'), 'cardiogram-joggers-photo', 720);
 await save(join(ROOT, 'public/home/video/cardiogram-hoodie.webp'), 'cardiogram-hoodie-photo', 480);
+
+/* Вырезанные фото подразделов главной (sub-*.webp) готовятся вне генератора – им нужны
+   только размеры для width/height и srcset, пережимать нечего. */
+for (const f of readdirSync(OUT).filter((f) => /^sub-.+\.webp$/.test(f) && !/-s\.webp$/.test(f))) {
+  const name = f.replace(/\.webp$/, '');
+  const { width: w, height: h } = await sharp(join(OUT, f)).metadata();
+  sizes[name] = [w, h];
+}
 
 writeFileSync(join(ROOT, 'src/data/home.json'), JSON.stringify({ products, gallery: GALLERY.length, sizes }, null, 1));
 console.log(`товаров: ${products.length}, картинок блоков: ${Object.keys(STATIC).length}, галерея: ${GALLERY.length}`);

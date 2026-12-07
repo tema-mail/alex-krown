@@ -44,7 +44,7 @@
 /* подкатегории */
 .subs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
   margin-top: 12px;
 }
@@ -59,10 +59,16 @@
   align-items: flex-end;
 }
 .sub__img img {
-  height: 92%;
-  width: auto;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
+/* кадрирование фото целиком (27.11.2026) */
+.sub:nth-child(1) img { object-position: 50% 75%; }
+.sub:nth-child(2) img { object-position: 50% 25%; }
+.sub:nth-child(3) img { object-position: 50% 15%; }
+.sub:nth-child(4) img { object-position: 50% 0; }
+.sub:nth-child(5) img { object-position: 50% 70%; }
 .sub:hover img {
   filter: grayscale(0);
   transform: scale(1.04);
@@ -89,9 +95,11 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border-top: 1px solid var(--line);
+  /* полоса закрыта снизу – иначе разделители обрываются под текстом (владелец 17.11.2026) */
+  border-bottom: 1px solid var(--line);
 }
 .perk {
-  padding: 28px 16px 0;
+  padding: 28px 16px;
   text-align: center;
   font-size: 12px;
   font-weight: 500;
@@ -192,6 +200,14 @@
   max-height: 86%;
   width: auto;
 }
+/* фото, обрезанное снизу (наборы), – стоит на нижней кромке карточки и крупнее (владелец 17.11.2026) */
+.bonus__img--bottom {
+  align-items: flex-end;
+}
+.bonus__img--bottom img {
+  max-height: 96%;
+  transform-origin: bottom center;
+}
 .bonus__card:hover img {
   filter: grayscale(0);
   transform: scale(1.04);
@@ -213,10 +229,7 @@
 .loyal img {
   width: 58%;
   margin: 0 auto;
-  /* в картинке под картой – своя бледная шкала, показываем только карту */
-  aspect-ratio: 486 / 250;
-  object-fit: cover;
-  object-position: top;
+  /* картинка обрезана по карте (17.11.2026) – своя бледная шкала под картой убрана из файла, карта видна целиком */
 }
 .loyal__scale {
   display: flex;
@@ -276,6 +289,7 @@
 
 /* ---------- подвал ---------- */
 .ft {
+  container-type: inline-size;
   margin-top: clamp(72px, 10vw, 140px);
   border-top: 1px solid var(--line);
   padding: 56px var(--gut) 0;
@@ -283,7 +297,9 @@
 }
 .ft__top {
   display: grid;
-  grid-template-columns: 1.2fr repeat(3, 1fr);
+  /* логотип прижат влево, последняя колонка – вправо, промежутки равные (владелец 17.11.2026: «не выровнен») */
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
   gap: 32px;
   padding-bottom: 48px;
 }
@@ -311,6 +327,15 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+.ft__contacts {
+  display: grid;
+  gap: 6px;
+  margin-top: 24px;
+  font-size: 14px;
+}
+.ft__contacts a:hover {
+  color: var(--mute);
+}
 .ft__h {
   font-size: 12px;
   font-weight: 600;
@@ -333,7 +358,9 @@
 }
 .ft__word {
   border-top: 1px solid var(--line);
-  font: 400 clamp(64px, 15.6vw, 280px) / 1 var(--serif);
+  /* слово ровно по ширине подвала (от края до края сетки): единицы контейнера .ft, запасной вариант – vw */
+  font: 400 15.2vw / 1 var(--serif);
+  font-size: 16cqw;
   white-space: nowrap;
   text-align: center;
   letter-spacing: -0.01em;
@@ -431,6 +458,12 @@
   .subs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* пятая карточка – по центру, как остальные */
+  .sub:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(50% - 6px);
+  }
   .promo {
     grid-template-columns: 1fr;
   }
@@ -438,7 +471,10 @@
     max-height: 340px;
   }
   .ft__top {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ft__top > div:first-child {
+    grid-column: 1 / -1;
   }
   .menu {
     grid-template-columns: 1fr;
@@ -480,12 +516,29 @@
     max-width: 52%;
     font-size: 12px;
   }
+  /* картинки категорий обрезаны по предмету (17.11.2026) – на телефоне шире, чтобы обувь и парфюм не мельчили */
   .cat img {
-    width: 46%;
-    height: 92%;
+    width: 56%;
+    height: 80%;
   }
-  .brand__word,
-  .ft__word {
+  /* точная подгонка фото по карточкам (владелец 17.11.2026) */
+  .cat--man img {
+    width: 58%;
+    height: 86%;
+    right: 4%;
+  }
+  .cat--menshoes img {
+    width: 48%;
+    height: 76%;
+    right: 3%;
+    bottom: 12%;
+  }
+  .cat--firmware img {
+    width: 60%;
+    height: 94%;
+    right: 5%;
+  }
+  .brand__word {
     font-size: 14.2vw;
   }
   .hero__word {
@@ -510,6 +563,56 @@
     flex-basis: 86vw;
   }
   .ft__top {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px 20px;
+  }
+  .ft__top > div:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* шапка: на телефоне значки с цифрами вместо слов (17.11.2026) */
+.hd__ib {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hd__ico {
+  display: none;
+}
+@media (max-width: 760px) {
+  .hd__txt {
+    display: none;
+  }
+  .hd__ico {
+    display: block;
+  }
+  .hd .hd__right {
+    gap: 18px;
+  }
+  .hd .hd__ib {
+    gap: 4px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+  .hd .hd__lk .hd__crown {
+    display: inline;
+    width: 17px;
+    height: 17px;
+  }
+  .hd .hd__lk .hd__lk-word,
+  .hd .hd__lk .hd__demo {
+    display: none;
+  }
+}
+
+/* ботинок без штанины – по центру правой части карточки (владелец 24.11.2026) */
+.cat--menshoes img {
+  object-position: center;
+}
+@media (min-width: 761px) {
+  .cat--menshoes img {
+    height: 80%;
+    bottom: 10%;
   }
 }

@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import type { LoyaltyProgram, ShopApi } from '../vendor/shop-engine/shop-engine.js';
 import program from '../data/v1/loyalty.json';
+import { sectionUrl } from './urls';
 
 // Бонусная программа ALEX KROWN и связь магазина «Вариант 1» с кабинетом покупателя (docs/ПЛАН-ЛК.md, решения 2–3).
 // Перенос milovini-samara/src/lib/loyalty.ts: по умолчанию (Pages) кабинет – демо в браузере покупателя (localStorage,
@@ -24,6 +25,9 @@ export const PROGRAM: LoyaltyProgram = program;
 export const API_MODE = import.meta.env.PUBLIC_LOYALTY === 'api';
 /** Тестовый стенд (PUBLIC_STAND=1 при сборке выкладки): плашка «Тестовый стенд» в кабинете, письма – в перехватчик. */
 export const STAND = import.meta.env.PUBLIC_STAND === '1';
+/** Скрыть кабинет покупателя (PUBLIC_HIDE_LK=1): убирает «Войти», баллы на карточках и страницы кабинета.
+ *  Магазин работает как обычно, но без бонусной программы – включить когда клиент решит. */
+export const HIDE_LK = import.meta.env.PUBLIC_HIDE_LK === '1';
 
 /** Ключи движка – свой префикс: сброс кабинета не тронет корзину и избранное (ak_v1_cart, ak_v1_fav). */
 const ENGINE_PREFIX = 'aklk:';
@@ -34,11 +38,16 @@ const isBrowser = typeof window !== 'undefined';
 export const BASE_RATE = PROGRAM.levels[0]!.percent;
 
 const BASE = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+/* подпапка магазина – как в site.ts (SHOP); здесь своя копия, чтобы не тянуть в острова данные каталога */
+const SHOP = import.meta.env.PUBLIC_SHOP_ROOT === '1' ? '' : '/v1';
 /**
  * Адрес страницы магазина – то же, что v1() из site.ts, но без его импорта: site.ts тянет в остров JSON товаров,
  * разделов и страниц (~370 КБ), а островам кабинета и баллов нужен только адрес.
  */
-export const v1url = (path = '') => `${BASE}/v1/${path.replace(/^\/|\/$/g, '')}${path ? '/' : ''}`.replace(/\/{2,}/g, '/');
+export const v1url = (path = '') => {
+  const p = sectionUrl(path);
+  return `${BASE}${SHOP}/${p}${p ? '/' : ''}`.replace(/\/{2,}/g, '/');
+};
 
 /**
  * Позиция для движка – товар + размер, как позиция корзины (store.ts: id = `${uid}:${size}`): у части вещей цена
