@@ -2,10 +2,13 @@
 # Добавление боевого домена alex-krown.com (без ЛК) рядом со стендом crown.deford.ru.
 # Стенд НЕ трогаем – он остаётся как есть, с паролем и кабинетом.
 # Запускать на сервере (ssh firstvds-msk). Перед запуском:
-# 1. DNS alex-krown.com + www.alex-krown.com → 168.113.179.49
+# 1. DNS alex-krown.com + www.alex-krown.com + admin.alex-krown.com → 168.113.179.49
 # 2. Подождать распространение DNS (dig alex-krown.com @8.8.8.8 → 168.113.179.49)
-# 3. Положить боевую сборку (с HIDE_LK) в /opt/shop-alexkrown/dist-prod/
+# 3. Положить боевую сборку (с HIDE_LK) в /opt/shop-alexkrown/dist-prod/ (сделано 07.12.2026)
 # 4. Проверить что /opt/caddy/caddy-alex-krown.com.txt на месте
+#
+# Боевой экземпляр магазина (своя база, API с APP_ENV=prod, админка) уже поднят 07.12.2026 –
+# prod-instance.sh и prod-settings.sh. Этот скрипт только открывает домен снаружи.
 
 set -euo pipefail
 
@@ -33,6 +36,14 @@ if [ ! -d "$DIST_PROD" ] || [ ! -f "$DIST_PROD/index.html" ]; then
   echo "СТОП: нет боевой сборки в $DIST_PROD"
   exit 1
 fi
+
+# боевой экземпляр магазина: без него заказ с домена отправить некуда
+for c in shop-ak-prod-api shop-ak-prod-db; do
+  docker ps --filter "name=^${c}$" --format '{{.Names}}' | grep -q "$c" || { echo "СТОП: не запущен $c – сначала prod-instance.sh"; exit 1; }
+done
+
+# админка на своём поддомене: нет записи DNS – сайт всё равно откроем, но предупредим
+dig +short admin.alex-krown.com @8.8.8.8 | grep -q '168.113.179.49' || echo "ПРЕДУПРЕЖДЕНИЕ: admin.alex-krown.com не указывает на сервер – боевая админка не откроется, пока владелец не добавит запись"
 
 # 2. Бэкап Caddyfile
 cp "$CADDYFILE" "$BACKUP"
@@ -124,8 +135,8 @@ PYEOF
 
 # 5. Поднять контейнер боевого сайта
 cd /opt/shop-alexkrown
-docker compose up -d shop-ak-prod
-echo "Контейнер shop-ak-prod запущен"
+docker compose up -d shop-ak-prod shop-ak-prod-admin shop-ak-prod-api
+echo "Контейнеры боевого экземпляра запущены"
 
 # 6. Перезагрузить Caddy
 docker exec caddy caddy reload --config /etc/caddy/Caddyfile
