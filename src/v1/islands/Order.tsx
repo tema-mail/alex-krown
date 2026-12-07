@@ -110,8 +110,9 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   const [f, setF] = useState<Form>({ name: '', phone: '', email: '', city: '', address: '', delivery: 'cdek', payment: 'card', comment: '', agree: false });
   const [tried, setTried] = useState(false);
   /* payOrderId – заказ на сервере, который платится картой; payError – оплата не открылась (заказ записан) */
-  /* sent – заказ принят сервером магазина (режим API): менеджеру он уходит сам, текст копировать не нужно */
-  const [done, setDone] = useState<{ no: string; text?: string; sent?: boolean; total?: number; freeDelivery?: boolean; lk?: boolean; pointsLost?: boolean; payOrderId?: string; payError?: string; cardLost?: boolean } | null>(null);
+  /* sent – заказ принят сервером магазина (боевой сайт и стенд): менеджеру он уходит сам.
+     Без сервера (демо-показ на Pages) заказ никуда не уходит – экран об этом и говорит. */
+  const [done, setDone] = useState<{ no: string; sent?: boolean; total?: number; freeDelivery?: boolean; lk?: boolean; payOrderId?: string; payError?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [usePoints, setUsePoints] = useState(false);
   /* сколько баллов списать: null – максимум, что можно (баланс и не больше доли списания программы) */
@@ -278,7 +279,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
     if (bad || busy) return;
     /* Режим API (стенд и бой): заказ пишется в базу магазина и уходит менеджеру сам – уведомлением магазина.
        Вошедший идёт через движок кабинета (баллы), гость – через /api/guest-orders (docs/server/README.md).
-       Копировать текст менеджеру не нужно: это осталось только демо-сборке без сервера (ниже). */
+       Без сервера (демо-показ на Pages) заказ никуда не уходит – ветка ниже только показывает это. */
     if (API_MODE) {
       const sig = JSON.stringify([lkLines(), recipientOf(f), usePoints, pointsReq]);
       const a = attempt.v?.sig === sig ? attempt.v : (attempt.v = { sig, no: orderNo(), rnd: rndHex() });
@@ -361,9 +362,9 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
     }
     const d = new Date();
     const no = `AK-${d.getFullYear().toString().slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`; // с секундами: два заказа в одну минуту – разные номера
-    /* заказ в кабинете – до текста менеджеру; любой сбой кабинета – заказ уходит без баллов (полная сумма) */
-    const bonus: string[] = []; // строки про баллы для менеджера
-    let inLk = false, pointsLost = false;
+    /* демо-показ: сюда попадаем только без сервера (API_MODE выше вернулся). Заказ кладём в демо-кабинет,
+       чтобы были видны баллы; сбой кабинета – порог бесплатной доставки по полной сумме */
+    let inLk = false;
     let payOrderId: string | undefined; // заказ на сервере для оплаты картой
     let payRub = cartTotal.value; // к оплате деньгами – по ней порог бесплатной доставки
     if (loggedIn) {
@@ -389,44 +390,15 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
         payRub = placed.payRub;
         inLk = true; // номер в кабинете – тот же AK-…, менеджеру отдельной строкой не нужен
         if (online && API_MODE) payOrderId = placed.orderId;
-        if (placed.pointsUsed > 0 && API_MODE) {
-          // баллы настоящие: менеджер берёт сумму с вычетом
-          bonus.push(`Баллами: ${placed.pointsUsed} ${pointsWord(placed.pointsUsed)} (1 балл = 1 ₽)`, `К оплате: ${fmt(placed.payRub)} без доставки`);
-        } else if (placed.pointsUsed > 0) {
-          bonus.push(`Демо-баллы (не применять): ${placed.pointsUsed} ${pointsWord(placed.pointsUsed)} – демо-кабинет, итог не уменьшать`);
-        }
       } catch {
-        bonus.length = 0;
-        payRub = cartTotal.value; // заказ ушёл без баллов – порог по полной сумме
-        // демо: скажем, только если хотел оплатить баллами; сервер: заказа нет и в кабинете – сказать всегда
-        pointsLost = API_MODE || usePoints;
+        payRub = cartTotal.value; // демо-кабинет не ответил – порог по полной сумме
       }
       setBusy(false);
     }
     const freeDelivery = isFreeDelivery(payRub);
-    const lines = [
-      `Заказ ${no} с сайта ALEX KROWN`,
-      '',
-      ...items.map((i, n) => `${n + 1}. ${i.title}${i.size ? `, размер ${i.size}` : ''} – ${i.qty} шт. × ${fmt(i.price)}`),
-      '',
-      `Итого: ${fmt(cartTotal.value)} без доставки`,
-      `Доставка: ${DELIVERY.find((x) => x[0] === f.delivery)![1]}${freeDelivery ? ` – бесплатно (к оплате от ${fmt(FREE_DELIVERY_FROM)})` : ''}`,
-      // картой на сайте – только если заказ записан на сервере; иначе ссылку на оплату картой пришлёт менеджер
-      `Оплата: ${payOrderId ? `${ONLINE[1]} на сайте – только товары${freeDelivery ? '' : ', доставку посчитать отдельно'}` : (PAYMENT.find((x) => x[0] === f.payment) ?? PAYMENT[0])[1]}`,
-      ...bonus,
-      '',
-      `Имя: ${f.name.trim()}`,
-      `Телефон: ${f.phone.trim()}`,
-      ...(f.email.trim() ? [`Почта: ${f.email.trim()}`] : []),
-      `Город: ${f.city.trim()}`,
-      ...(f.address.trim() ? [`Адрес / пункт СДЭК: ${f.address.trim()}`] : []),
-      ...(f.comment.trim() ? [`Комментарий: ${f.comment.trim()}`] : []),
-      '',
-      ...Object.entries(leadFields()).map(([k, v]) => `${k}: ${v}`),
-    ];
-    const order = { no, text: lines.join('\n'), freeDelivery, lk: inLk, pointsLost, ...(payOrderId ? { payOrderId } : {}), ...(online && !payOrderId ? { cardLost: true } : {}) };
-    /* заказ отправлен – «покупка» в Метрике, как у корзины Тильды (оплата у ALEX KROWN – после, у менеджера) */
-    ecPurchase(no, items.map((i) => ({ uid: i.uid, title: i.title, price: i.price, size: i.size, qty: i.qty })), cartTotal.value);
+    /* Демо-показ: заказа нет ни у менеджера, ни в Метрике – «покупку» не отправляем. В sessionStorage
+       кладём только номер и признаки экрана: данные покупателя там не нужны и храниться не должны. */
+    const order = { no, freeDelivery, lk: inLk, ...(payOrderId ? { payOrderId } : {}) };
     try {
       sessionStorage.setItem(LAST, JSON.stringify(order));
     } catch {}
