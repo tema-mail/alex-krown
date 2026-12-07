@@ -15,10 +15,11 @@
  *   – в политике не было реквизитов и адреса оператора – добавлены;
  *   – иностранные сервисы в текстах не упоминаются (требование владельца 07.12.2026).
  *
- *  Контакты и реквизиты – из страницы Тильды /requisites и согласия на обработку ПДн; почта для
- *  юридических обращений – российская (alexkrowncom@yandex.ru), телефон – тот, что в контактах сайта.
+ *  Контакты и реквизиты – из страницы Тильды /requisites и согласия на обработку ПДн; контакты для
+ *  документов – alexkrowncom@yandex.ru и +7 913 476 57 93 (владелец 07.12.2026); почта и телефон витрины
+ *  (alex.crown2021@gmail.com, +7 983-005-58-59) – это «для вопросов и предложений» на странице контактов.
  */
-import { EMAIL_LEGAL, PHONE, SELLER, SITE_URL } from './seller';
+import { EMAIL_LEGAL, PHONE_LEGAL, SELLER, SITE_URL } from './seller';
 
 export interface LegalPage { title: string; description: string; h1: string; paras: string[] }
 
@@ -30,7 +31,7 @@ const REQUISITES = [
   `ОГРНИП: ${R.ogrnip}`,
   `Адрес: ${R.address}`,
   `Электронная почта: ${EMAIL_LEGAL}`,
-  `Телефон: ${PHONE}`,
+  `Телефон: ${PHONE_LEGAL}`,
 ].join('\n');
 
 const offer: LegalPage = {
