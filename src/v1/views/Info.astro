@@ -21,7 +21,17 @@ const h1 = pg.h1 || pg.title.replace(/\s*[|–-].*$/, '') || 'ALEX KROWN';
 const custom = ['size-chart', 'care', 'contacts', 'returns'].includes(pg.path);
 /* «12. Реквизиты Продавца» – заголовок раздела, а не абзац: короткая строка с номером раздела
    (но не подпункта вида «1.1.») и без точки на конце. Нужно оферте, политике и согласию. */
-const isHeading = (t: string) => /^\d{1,2}\.\s+\S/.test(t) && !/^\d+\.\d/.test(t) && t.length < 95 && !/[.;:]$/.test(t) && !t.includes('\n');
+const isHeading = (t: string) => /^\d{1,2}\.\s+\S/.test(t) && !/^\d+\.\d/.test(t) && t.length < 95 && !/[.;:]$/.test(t);
+/* В тексте Тильды заголовок бывает склеен со своим абзацем («13. Конфиденциальность…\nОператор…»):
+   первая строка – заголовок, остальное – абзац. Длинные и оканчивающиеся на «:» строки заголовком не
+   считаются – в согласии на обработку ПДн нумерованные пункты это обычный текст. */
+const blocks = paras.flatMap((t) => {
+  const nl = t.indexOf('\n');
+  const head = nl === -1 ? t : t.slice(0, nl);
+  if (!isHeading(head)) return [{ h: false, t }];
+  const rest = nl === -1 ? '' : t.slice(nl + 1).trim();
+  return rest ? [{ h: true, t: head }, { h: false, t: rest }] : [{ h: true, t: head }];
+});
 const ld = [
   {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
@@ -39,7 +49,7 @@ const ld = [
       <h1>{h1}</h1>
       {
         custom ? null : (
-          <>{pg.path === 'payment-and-delivery' && <p><strong>{FREE_DELIVERY_RULE}</strong></p>}{paras.map((t) => (isHeading(t) ? <h2>{t}</h2> : <p>{t}</p>))}{/* раздел 13 оферты – правила бонусной программы; со скрытым кабинетом программы на сайте нет,
+          <>{pg.path === 'payment-and-delivery' && <p><strong>{FREE_DELIVERY_RULE}</strong></p>}{blocks.map((b) => (b.h ? <h2>{b.t}</h2> : <p>{b.t}</p>))}{/* раздел 13 оферты – правила бонусной программы; со скрытым кабинетом программы на сайте нет,
             поэтому и в договоре её не обещаем (владелец 07.12.2026: «убрать пока, но запомнить») */}
           {pg.path === 'offer' && !HIDE_LK && <BonusRules />}</>
         )
