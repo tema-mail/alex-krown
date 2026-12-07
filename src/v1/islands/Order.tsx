@@ -9,7 +9,7 @@ function orderAttribution() {
   const { 'Источник': source, 'Страница заявки': page, 'Страница входа': landing, ...marks } = leadFields();
   return { source, page, landing, marks };
 }
-import { API_MODE, HIDE_LK, earnFor, getShop, lineId, pointsWord, PROGRAM, snap, v1url } from '../loyalty';
+import { API_MODE, HIDE_LK, STAND, earnFor, getShop, lineId, pointsWord, PROGRAM, snap, v1url } from '../loyalty';
 import type { QuoteView, ShopApi } from '../../vendor/shop-engine/shop-engine.js';
 
 /* Оформление заказа магазина «Вариант 1». Своего сервера у сайта нет, поэтому заказ собирается
@@ -41,9 +41,14 @@ const DELIVERY = [
 ] as const;
 const LAST = 'ak_v1_last_order';
 /* оплата картой на сайте – только когда сервер магазина сказал «есть» (payments.available) */
-const ONLINE = ['online', 'Картой онлайн'] as const;
+const ONLINE = ['online', STAND ? 'Картой онлайн (тестовый стенд – без реальной оплаты)' : 'Картой онлайн'] as const;
 /* free – доставка бесплатная (к оплате после баллов от порога, delivery.ts) */
-const onlineNote = (free: boolean) => free ? 'Картой оплачиваются товары, доставка бесплатная' : 'Картой оплачиваются товары, доставку менеджер посчитает отдельно';
+const onlineNote = (free: boolean) =>
+  STAND
+    ? 'Стенд тестовый: оплата не настоящая, деньги не списываются – проверяем только вид и порядок действий'
+    : free
+      ? 'Картой оплачиваются товары, доставка бесплатная'
+      : 'Картой оплачиваются товары, доставку менеджер посчитает отдельно';
 const PAYMENT = [
   ['card', 'Картой, ЮMoney или по телефону (ЮKassa)'],
   ['dolyami', 'Долями от Т-Банка'],
@@ -150,10 +155,13 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   const loggedIn = ready && snap.value.email !== null;
   const lkLines = () => items.map((i) => ({ productId: lineId(i.uid, i.size), qty: i.qty }));
   const lineKey = items.map((i) => `${i.id}*${i.qty}`).join(',');
-  /* есть ли оплата картой онлайн: только вошедшему в режиме API (заказ на сервере требует входа) */
-  const [card, setCard] = useState(false);
+  /* есть ли оплата картой онлайн: сервер магазина сказал «есть» (гостю тоже – заказ без входа пишется на сервере).
+     На тестовом стенде (владелец 07.12.2026) способ показываем всегда, но в банк не идём: стенд нужен для проверки
+     функционала и вида, реальных платежей на нём нет. */
+  const [card, setCard] = useState(STAND);
   useEffect(() => {
-    if (!API_MODE) return setCard(false); // гостю тоже: заказ без входа пишется на сервере (docs/server/README.md)
+    if (STAND) return setCard(true);
+    if (!API_MODE) return setCard(false);
     let live = true;
     getShop()
       .then((shop) => shop.payments?.available() ?? { card: false })
@@ -170,6 +178,8 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   const online = card && f.payment === ONLINE[0];
   /* переход на страницу ЮKassa; не открылась – текст ошибки, заказ уже записан */
   const payNow = async (orderId: string): Promise<string | null> => {
+    /* стенд: в банк не ходим – показываем, что оплата «как бы» прошла, деньги не списываются */
+    if (STAND) return 'Стенд тестовый: реальная оплата отключена, заказ записан';
     try {
       const shop = await getShop();
       if (!shop.payments) return 'Оплата картой сейчас недоступна';
