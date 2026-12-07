@@ -18,7 +18,7 @@
  * Админку сайта (/v1/admin/) шифрует scripts/lock-admin.mjs логином и паролём владельца. Без них
  * папка из боевой сборки удаляется, иначе кабинет уехал бы на домен открытым.
  */
-import { existsSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -89,6 +89,14 @@ if (!(process.env.ADMIN_LOGIN && process.env.ADMIN_PASS)) {
     had = true;
   }
   if (had) console.log('admin удалена: нет ADMIN_LOGIN и ADMIN_PASS – закрыть замком (scripts/lock-admin.mjs) и собрать заново');
+}
+
+/* Иконки в корне: браузеры и поисковики просят /favicon.ico и /apple-touch-icon.png сами, не читая <link>.
+   Сам файл лежит в public/v1 (ссылки в разметке ведут туда) – в корень кладём его копии. */
+const ICON = join(ROOT, 'public/v1/favicon.png');
+if (existsSync(ICON)) {
+  for (const name of ['favicon.ico', 'favicon.png', 'apple-touch-icon.png']) copyFileSync(ICON, join(DIST, name));
+  console.log('иконки в корне: favicon.ico, favicon.png, apple-touch-icon.png');
 }
 
 writeFileSync(join(DIST, '.nojekyll'), '');
