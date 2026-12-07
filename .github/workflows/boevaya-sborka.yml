@@ -1,0 +1,79 @@
+name: Боевая сборка alex-krown.com
+
+# Только вручную: боевой домен трогаем по прямой команде владельца (CLAUDE.md, решение 07.12.2026).
+# Сборка не публикуется сама – складывается артефактом, его забирают и кладут на сервер.
+# На сервере стенда сборку не сделать: 3,7 ГБ памяти на 57 контейнеров, astro build убивает OOM.
+on:
+  workflow_dispatch:
+    inputs:
+      skryt_lk:
+        description: Скрыть личный кабинет (баллы, бонусы, «Войти»)
+        type: boolean
+        default: true
+      otkryt_index:
+        description: Открыть индексацию (robots.txt и noindex) – только после юридических долгов
+        type: boolean
+        default: false
+
+concurrency:
+  group: boevaya-sborka
+  cancel-in-progress: true
+
+jobs:
+  sborka:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # тесты замка админки (оба входа открывают, неверный – нет)
+      - run: npm test
+
+      - name: Сборка
+        run: npm run build
+        env:
+          PUBLIC_BASE: /
+          PUBLIC_SITE_URL: https://alex-krown.com
+          PUBLIC_LOYALTY: api
+          PUBLIC_METRIKA_ID: '112281637'
+          PUBLIC_SHOP_ROOT: '1'
+          TILDA_COPY: '0'
+          PUBLIC_HIDE_LK: ${{ inputs.skryt_lk && '1' || '' }}
+          PUBLIC_INDEX: ${{ inputs.otkryt_index && '1' || '' }}
+
+      # без секретов шаг падает и открытая админка на домен не уедет
+      - name: Закрыть админку логином и паролем
+        run: node scripts/lock-admin.mjs
+        env:
+          ADMIN_LOGIN: ${{ secrets.ADMIN_LOGIN }}
+          ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
+          SVERH_LOGIN: ${{ secrets.SVERH_LOGIN }}
+          SVERH_PASS: ${{ secrets.SVERH_PASS }}
+
+      # страницы из dist/v1 – в корень, копия Тильды и концепты – убрать
+      - name: Корневая раскладка
+        run: node scripts/dist-root.mjs
+        env:
+          ADMIN_LOGIN: ${{ secrets.ADMIN_LOGIN }}
+          ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
+
+      - name: Проверка папки
+        run: |
+          test -f dist/index.html || { echo 'нет dist/index.html'; exit 1; }
+          echo "страниц: $(find dist -name index.html | wc -l)"
+          echo "размер: $(du -sh dist | cut -f1)"
+          echo '--- адреса стенда и Pages в сборке (должно быть пусто):'
+          grep -rl 'crown.deford.ru\|github.io' dist --include='*.html' --include='*.js' --include='*.xml' | head -5 || true
+          echo '--- кабинет в сборке:'
+          test -d dist/account && echo 'account/ ЕСТЬ' || echo 'account/ нет'
+          echo '--- robots.txt:'
+          cat dist/robots.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alex-krown-boevaya
+          path: dist
+          retention-days: 7
