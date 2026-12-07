@@ -574,6 +574,12 @@
   white-space: normal;
   margin-bottom: 8px;
 }
+.prose h2 {
+  font: 400 clamp(19px, 2.2vw, 24px) / 1.25 var(--serif);
+  color: var(--paper);
+  white-space: normal;
+  margin-top: 18px;
+}
 .prose img {
   background: #fff;
   border-radius: 2px;

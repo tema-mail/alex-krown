@@ -5,6 +5,7 @@ import productsJson from '../data/v1/products.json';
 import sectionsJson from '../data/v1/sections.json';
 import pagesJson from '../data/v1/pages.json';
 import { productSlug, sectionUrl, trimPath } from './urls';
+import { LEGAL, PRIVACY_EXTRA } from './legal';
 
 export interface Photo { name: string; w: number; h: number }
 export interface Size { size: string; price: number; priceOld: number | null }
@@ -37,14 +38,17 @@ const visible = new Set(products.map((p) => p.uid));
 export const sections = (sectionsJson as Section[]).map((s) => ({ ...s, uids: s.uids.filter((u) => visible.has(u)) }));
 /** разделы как в данных, со скрытыми товарами – для админки */
 export const allSections = sectionsJson as Section[];
-export const infoPages = pagesJson as InfoPage[];
+/* юридические страницы: наш текст поверх текста Тильды (src/v1/legal.ts – там же причины правок) */
+export const infoPages = (pagesJson as InfoPage[]).map((pg) => {
+  if (LEGAL[pg.path]) return { ...pg, ...LEGAL[pg.path] };
+  if (pg.path === 'privacy-policy') return { ...pg, paras: [...pg.paras, ...PRIVACY_EXTRA] };
+  return pg;
+});
 export const byUid = new Map(products.map((p) => [p.uid, p]));
 
 export const BRAND = 'ALEX KROWN';
-export const PHONE = '+7 983-005-58-59';
-export const PHONE_DIGITS = '79830055859';
-export const EMAIL = 'alex.crown2021@gmail.com';
-export const ADDRESS = 'Новосибирск, Красный проспект 161';
+/* контакты и реквизиты продавца – один источник, src/v1/seller.ts */
+export { PHONE, PHONE_DIGITS, EMAIL, ADDRESS, EMAIL_LEGAL, SELLER, SITE_URL } from './seller';
 /* Instagram не размещаем (владелец 17.11.2026: Meta признана в РФ экстремистской, ссылки на её сети на российском сайте – риск) */
 export const SOCIAL = [
   ['Telegram', 'https://t.me/AlexKrown2021'],
