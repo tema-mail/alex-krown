@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { cart, cartCount, cartTotal, favs, fmt, MAX_QTY, removeFromCart, setQty, sheet, toast, toggleFav } from '../store';
-import { BASE_RATE, earnFor, pointsWord, snap, v1url } from '../loyalty';
+import { BASE_RATE, HIDE_LK, earnFor, pointsWord, snap, v1url } from '../loyalty';
 import { FREE_DELIVERY_FROM, isFreeDelivery, toFreeDelivery } from '../delivery';
 import FavBuy from './FavBuy';
 
@@ -100,12 +100,18 @@ export default function Sheets({ catalogHref, orderHref, favHref }: { catalogHre
           items.length > 0 && (
             <>
               <p class="dr__total"><span>Итого</span><b>{fmt(cartTotal.value)}</b></p>
-              <p class="dr__pts">
-                {snap.value.email === null ? <><a href={v1url('account')}>Войдите</a> – начислим</> : <span>Начислим</span>} <Points price={cartTotal.value} />
-              </p>
+              {!HIDE_LK && (
+                <p class="dr__pts">
+                  {snap.value.email === null ? <><a href={v1url('account')}>Войдите</a> – начислим</> : <span>Начислим</span>} <Points price={cartTotal.value} />
+                </p>
+              )}
               {/* баллы выбираются в оформлении – здесь порог по сумме товаров, с оговоркой про баллы (delivery.ts) */}
               {isFreeDelivery(cartTotal.value) ? (
-                <p class="dr__note dr__free">Доставка СДЭК – бесплатно, если после списания баллов к оплате останется от {fmt(FREE_DELIVERY_FROM)}.</p>
+                <p class="dr__note dr__free">
+                  {HIDE_LK
+                    ? `Доставка СДЭК – бесплатно.`
+                    : `Доставка СДЭК – бесплатно, если после списания баллов к оплате останется от ${fmt(FREE_DELIVERY_FROM)}.`}
+                </p>
               ) : (
                 <p class="dr__note">До бесплатной доставки – {fmt(toFreeDelivery(cartTotal.value))}. Доставка СДЭК из Новосибирска, ниже {fmt(FREE_DELIVERY_FROM)} – по тарифам службы.</p>
               )}

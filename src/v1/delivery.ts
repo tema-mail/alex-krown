@@ -12,7 +12,11 @@ export const isFreeDelivery = (payRub: number) => payRub >= FREE_DELIVERY_FROM;
 /** Сколько добрать до бесплатной доставки (0 – уже бесплатно). */
 export const toFreeDelivery = (payRub: number) => Math.max(0, FREE_DELIVERY_FROM - payRub);
 
-/** Правило одной фразой – для страницы «Доставка и оплата», карточки товара и оформления. */
-export const FREE_DELIVERY_RULE = `Доставка бесплатная при заказе от ${rub(FREE_DELIVERY_FROM)}. Считается сумма к оплате после списания баллов.`;
+/** Правило одной фразой – для страницы «Доставка и оплата», карточки товара и оформления.
+    Со скрытым кабинетом (PUBLIC_HIDE_LK=1) баллов на сайте нет – оговорку про них не пишем. */
+export const FREE_DELIVERY_RULE =
+  import.meta.env.PUBLIC_HIDE_LK === '1'
+    ? `Доставка бесплатная при заказе от ${rub(FREE_DELIVERY_FROM)}.`
+    : `Доставка бесплатная при заказе от ${rub(FREE_DELIVERY_FROM)}. Считается сумма к оплате после списания баллов.`;
 
 export const FREE_DELIVERY_SHORT = `Бесплатная доставка от ${rub(FREE_DELIVERY_FROM)}`;

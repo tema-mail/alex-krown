@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { addToCart, cart, favs, sheet, toggleFav } from '../store';
-import { snap, v1url } from '../loyalty';
+import { HIDE_LK, snap, v1url } from '../loyalty';
 import { Points } from './Sheets';
 
 /* Блок покупки на карточке товара: выбор размера (цена у размера своя), «В корзину», «Купить сразу»,
@@ -52,14 +52,16 @@ export default function ProductBuy({ p }: { p: P }) {
         </div>
       )}
       {cur && <p class="pp__price" style={{ marginTop: '14px' }} aria-live="polite">{p.optLabel ?? 'Размер'} {optText(cur.size, p.optLabel)}: {price.toLocaleString('ru-RU').replace(/\u00a0/g, ' ')} ₽</p>}
-      <p class="pb__pts">
-        <Points price={price} size={15} />
-        {ready && snap.value.email !== null ? (
-          <span>за эту вещь – на следующий заказ</span>
-        ) : (
-          <span><a href={v1url('account')}>Войдите</a>, чтобы копить баллы</span>
-        )}
-      </p>
+      {!HIDE_LK && (
+        <p class="pb__pts">
+          <Points price={price} size={15} />
+          {ready && snap.value.email !== null ? (
+            <span>за эту вещь – на следующий заказ</span>
+          ) : (
+            <span><a href={v1url('account')}>Войдите</a>, чтобы копить баллы</span>
+          )}
+        </p>
+      )}
       <p class={`pp__hint${err ? ' pp__hint--err' : ''}`} aria-live="polite">
         {err ? 'Выберите размер' : inCart.length ? `В корзине: ${inCart.map((i) => `${i.size || 'шт.'} × ${i.qty}`).join(', ')}` : ''}
       </p>

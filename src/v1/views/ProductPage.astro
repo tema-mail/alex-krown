@@ -5,7 +5,7 @@
 import V1 from '../../layouts/V1.astro';
 import ProductCard from '../ProductCard.astro';
 import ProductBuy from '../islands/ProductBuy';
-import { BASE_RATE, PROGRAM } from '../loyalty';
+import { BASE_RATE, HIDE_LK, PROGRAM } from '../loyalty';
 import { FREE_DELIVERY_RULE } from '../delivery';
 import { v1, img, asset, srcset, rub, byUid, homeSection, sectionName, sections, infoPages, metaDescription, minPrice, priceVaries, BRAND, type Product } from '../site';
 
@@ -119,7 +119,7 @@ const videos = (p.videos ?? []).filter((v) => v.file);
             </details>
           )}
           {delivery && <details><summary>Доставка и оплата</summary><div class="acc__body">{delivery}{'\n'}<a href={v1('payment-and-delivery')}>Подробнее о доставке</a></div></details>}
-          <details><summary>Баллы за покупку</summary><div class="acc__body">{`${BASE_RATE}% от покупки возвращаем баллами, в статусах выше – до ${PROGRAM.levels.at(-1)!.percent}%. За регистрацию в кабинете – ${PROGRAM.signupBonus} баллов. 1 балл = 1 ₽, баллами можно оплатить до ${PROGRAM.maxRedeemPercent}% следующего заказа.`}{'\n'}<a href={v1('bonus-program')}>Правила бонусной программы</a></div></details>
+          {!HIDE_LK && <details><summary>Баллы за покупку</summary><div class="acc__body">{`${BASE_RATE}% от покупки возвращаем баллами, в статусах выше – до ${PROGRAM.levels.at(-1)!.percent}%. За регистрацию в кабинете – ${PROGRAM.signupBonus} баллов. 1 балл = 1 ₽, баллами можно оплатить до ${PROGRAM.maxRedeemPercent}% следующего заказа.`}{'\n'}<a href={v1('bonus-program')}>Правила бонусной программы</a></div></details>}
           {care && <details><summary>Уход</summary><div class="acc__body">{care}{'\n'}<a href={v1('care')}>Все рекомендации</a></div></details>}
         </div>
       </div>
