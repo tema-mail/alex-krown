@@ -1,5 +1,5 @@
-# >>> shop-ak-site: сайт ALEX KROWN (alex-krown.com) – магазин с кабинетом на сервере
-# Сайт и /api на одном хосте: cookie входа __Host-sid живёт только на своём хосте (ПЛАН-S7e, решение 2).
+# >>> shop-ak-prod: боевой сайт ALEX KROWN (alex-krown.com) – без ЛК (PUBLIC_HIDE_LK=1), отдельный dist-prod
+# Стенд crown.deford.ru остаётся как есть – с кабинетом и паролем. Бой – только витрина и заказы в Telegram.
 alex-krown.com {
 	# порт 80 сервера держит nginx (301 на https) – сертификат только через TLS-ALPN на 443
 	tls {
@@ -7,8 +7,6 @@ alex-krown.com {
 			disable_http_challenge
 		}
 	}
-	# сжатие: zstd, если браузер умеет, иначе gzip; Caddy по умолчанию жмёт только текстовые типы (html, css, js, json,
-	# svg, xml…) – картинки, видео и woff2 уже сжаты и идут как есть
 	encode zstd gzip
 
 	# >>> ak-urls: адреса «каталог/раздел/подраздел/товар» – старые (Тильда, /hats/, /…/tproduct/<номер>-…) 301 на новые
@@ -21,7 +19,7 @@ Disallow: /
 " 200
 	}
 
-	# кэш: /_astro/ – имена с хешем содержимого, новая сборка = новое имя – год и immutable; HTML – no-cache
+	# кэш: /_astro/ – имена с хешем, год и immutable; HTML – no-cache
 	@hashed path /_astro/*
 	header @hashed {
 		>Cache-Control "public, max-age=31536000, immutable"
@@ -32,7 +30,6 @@ Disallow: /
 		match header Content-Type text/html*
 	}
 
-	# уведомления банков (ЮKassa и другие: /api/payments/<банк>/notify) приходят без авторизации
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
@@ -43,22 +40,23 @@ Disallow: /
 		-Server
 	}
 
-	# админка сайта /admin/ – под своим замком (lock-admin.mjs); connect-src расширяет для api.github.com
-	handle /admin* {
-		header >Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-		reverse_proxy shop-ak-web:8080
-	}
 	# старые адреса /v1/... → те же без /v1 (301)
 	redir /v1 / 301
 	handle_path /v1/* {
 		redir * {uri} 301
 	}
 
-	handle /api/* {
+	# гостевой заказ – единственный нужный маршрут API на бою (заказ в Telegram)
+	handle /api/guest-orders {
 		reverse_proxy shop-ak-api:3000
 	}
+	# уведомления банков (ЮKassa)
+	handle /api/payments/* {
+		reverse_proxy shop-ak-api:3000
+	}
+
 	handle {
-		reverse_proxy shop-ak-web:8080
+		reverse_proxy shop-ak-prod:8080
 	}
 
 	log {
@@ -66,7 +64,7 @@ Disallow: /
 		format console
 	}
 }
-# <<< shop-ak-site
+# <<< shop-ak-prod
 
 # www → основной домен (301)
 www.alex-krown.com {
@@ -77,62 +75,3 @@ www.alex-krown.com {
 	}
 	redir https://alex-krown.com{uri} permanent
 }
-
-# >>> shop-ak-admin: админка магазина ALEX KROWN (admin.alex-krown.com)
-admin.alex-krown.com {
-	tls {
-		issuer acme {
-			disable_http_challenge
-		}
-	}
-	encode gzip zstd
-
-	handle /robots.txt {
-		respond "User-agent: *
-Disallow: /
-" 200
-	}
-
-	header {
-		X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
-		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
-		Referrer-Policy "no-referrer"
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-		Cache-Control "no-store"
-		-Server
-	}
-
-	# >>> admin-gate: страницы – только с сессией сотрудника
-	@staff_only not path / /reset/* /_astro/* /api/admin/* /robots.txt
-	forward_auth @staff_only shop-ak-api:3000 {
-		uri /api/admin/me?
-		@anon status 401
-		handle_response @anon {
-			redir * /?next={http.request.uri_escaped} 302
-		}
-	}
-	# <<< admin-gate
-
-	handle /api/admin/* {
-		reverse_proxy shop-ak-api:3000
-	}
-	handle {
-		reverse_proxy shop-ak-admin:8080
-	}
-
-	log {
-		output stdout
-		format filter {
-			wrap console
-			fields {
-				request>uri query {
-					delete q
-				}
-			}
-		}
-	}
-}
-# <<< shop-ak-admin

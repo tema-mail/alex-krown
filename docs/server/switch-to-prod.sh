@@ -1,9 +1,10 @@
 #!/bin/bash
-# Переключение ALEX KROWN со стенда crown.deford.ru на боевой домен alex-krown.com.
+# Добавление боевого домена alex-krown.com (без ЛК) рядом со стендом crown.deford.ru.
+# Стенд НЕ трогаем – он остаётся как есть, с паролем и кабинетом.
 # Запускать на сервере (ssh firstvds-msk). Перед запуском:
-# 1. DNS alex-krown.com + www.alex-krown.com + admin.alex-krown.com → 168.113.179.49
+# 1. DNS alex-krown.com + www.alex-krown.com → 168.113.179.49
 # 2. Подождать распространение DNS (dig alex-krown.com @8.8.8.8 → 168.113.179.49)
-# 3. Положить боевую сборку сайта в /opt/shop-alexkrown/dist/
+# 3. Положить боевую сборку (с HIDE_LK) в /opt/shop-alexkrown/dist-prod/
 # 4. Проверить что /opt/caddy/caddy-alex-krown.com.txt на месте
 
 set -euo pipefail
@@ -11,8 +12,10 @@ set -euo pipefail
 CADDYFILE="/opt/caddy/Caddyfile"
 BACKUP="/opt/deploy-backups/alexkrown/Caddyfile-before-prod-$(date +%Y%m%d-%H%M%S)"
 TEMPLATE="/opt/caddy/caddy-alex-krown.com.txt"
+DIST_PROD="/opt/shop-alexkrown/dist-prod"
+COMPOSE="/opt/shop-alexkrown/compose.yml"
 
-echo "=== Переключение ALEX KROWN на боевой домен ==="
+echo "=== Добавление боевого домена alex-krown.com ==="
 
 # 1. Проверки
 if ! dig +short alex-krown.com @8.8.8.8 | grep -q '168.113.179.49'; then
@@ -26,16 +29,56 @@ if [ ! -f "$TEMPLATE" ]; then
   exit 1
 fi
 
-# 2. Бэкап
+if [ ! -d "$DIST_PROD" ] || [ ! -f "$DIST_PROD/index.html" ]; then
+  echo "СТОП: нет боевой сборки в $DIST_PROD"
+  exit 1
+fi
+
+# 2. Бэкап Caddyfile
 cp "$CADDYFILE" "$BACKUP"
 echo "Бэкап: $BACKUP"
 
-# 3. Обновить .env shop-alexkrown
-sed -i 's/^AK_DOMAIN=.*/AK_DOMAIN=alex-krown.com/' /opt/shop-alexkrown/.env
-echo "AK_DOMAIN=alex-krown.com в .env"
+# 3. Добавить контейнер shop-ak-prod в compose.yml (если ещё нет)
+if ! grep -q 'shop-ak-prod:' "$COMPOSE"; then
+  # Вставить перед блоком networks:
+  python3 - "$COMPOSE" <<'PYEOF'
+import sys
+path = sys.argv[1]
+with open(path) as f:
+    content = f.read()
 
-# 4. Заменить блоки Caddy: crown.deford.ru → alex-krown.com
-# Извлечь блок ak-urls из текущего Caddyfile и вставить в шаблон, затем заменить в Caddyfile
+prod_service = """
+  # боевой сайт alex-krown.com (без ЛК, отдельный dist-prod)
+  shop-ak-prod:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    container_name: shop-ak-prod
+    logging: *logging
+    restart: unless-stopped
+    volumes:
+      - ./dist-prod:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 64m
+    networks:
+      - proxy
+"""
+# Вставить перед секцией networks:
+content = content.replace('\nnetworks:', prod_service + '\nnetworks:')
+with open(path, 'w') as f:
+    f.write(content)
+print("compose.yml: добавлен контейнер shop-ak-prod")
+PYEOF
+else
+  echo "compose.yml: shop-ak-prod уже есть"
+fi
+
+# 4. Добавить блоки Caddy для alex-krown.com (не трогая crown.deford.ru)
 python3 - "$CADDYFILE" "$TEMPLATE" <<'PYEOF'
 import sys, re
 
@@ -48,7 +91,12 @@ with open(caddyfile_path) as f:
 with open(template_path) as f:
     template = f.read()
 
-# Извлечь ak-urls блок из текущего конфига (map + редиректы)
+# Проверить что alex-krown.com ещё не в конфиге
+if 'alex-krown.com' in caddyfile:
+    print("Caddy: alex-krown.com уже есть в конфиге, пропускаю")
+    sys.exit(0)
+
+# Извлечь ak-urls блок из текущего crown.deford.ru
 ak_match = re.search(r'(\t# >>> ak-urls.*?# <<< ak-urls)', caddyfile, re.DOTALL)
 if not ak_match:
     print("ОШИБКА: блок ak-urls не найден в Caddyfile")
@@ -57,7 +105,7 @@ if not ak_match:
 ak_urls = ak_match.group(1)
 print(f"Блок ak-urls: {len(ak_urls.splitlines())} строк")
 
-# Вставить в шаблон вместо заглушки
+# Вставить ak-urls в шаблон вместо заглушки
 new_blocks = re.sub(
     r'\t# >>> ak-urls:.*?# <<< ak-urls',
     ak_urls,
@@ -65,23 +113,19 @@ new_blocks = re.sub(
     flags=re.DOTALL
 )
 
-# Удалить старые блоки из Caddyfile
-caddyfile = re.sub(r'# >>> shop-ak-site:.*?# <<< shop-ak-site\n?', '', caddyfile, flags=re.DOTALL)
-caddyfile = re.sub(r'# >>> shop-ak-admin:.*?# <<< shop-ak-admin\n?', '', caddyfile, flags=re.DOTALL)
-
-# Добавить новые в конец
+# Добавить в конец – стенд НЕ трогаем
 caddyfile = caddyfile.rstrip() + '\n\n' + new_blocks.strip() + '\n'
 
 with open(caddyfile_path, 'w') as f:
     f.write(caddyfile)
 
-print("Caddy: блоки crown.deford.ru заменены на alex-krown.com")
+print("Caddy: добавлены блоки alex-krown.com и www.alex-krown.com")
 PYEOF
 
-# 5. Перезапустить API (новый PUBLIC_ORIGIN)
+# 5. Поднять контейнер боевого сайта
 cd /opt/shop-alexkrown
-docker compose up -d shop-ak-api
-echo "API перезапущен с PUBLIC_ORIGIN=https://alex-krown.com"
+docker compose up -d shop-ak-prod
+echo "Контейнер shop-ak-prod запущен"
 
 # 6. Перезагрузить Caddy
 docker exec caddy caddy reload --config /etc/caddy/Caddyfile
@@ -97,7 +141,10 @@ echo ""
 echo "curl -sI https://www.alex-krown.com | head -5:"
 curl -sI https://www.alex-krown.com | head -5
 echo ""
-echo "curl -sI https://admin.alex-krown.com | head -5:"
-curl -sI https://admin.alex-krown.com | head -5
+echo "Стенд (должен работать как раньше):"
+echo "curl -sI https://crown.deford.ru | head -3:"
+curl -sI https://crown.deford.ru | head -3
 echo ""
-echo "=== Готово. Проверь сайт в браузере: https://alex-krown.com ==="
+echo "=== Готово ==="
+echo "Бой:   https://alex-krown.com"
+echo "Стенд: https://crown.deford.ru (без изменений)"
