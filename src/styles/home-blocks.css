@@ -178,10 +178,14 @@
 }
 
 /* ---------- бонусы ---------- */
+/* со скрытым кабинетом карточек две (без программы лояльности) – занимают ряд пополам, а не две трети */
 .bonus {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+.bonus:has(> :nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .bonus__card {
   display: block;
