@@ -8,6 +8,7 @@ import Care from './Care.astro';
 import Contacts from './Contacts.astro';
 import Returns from './Returns.astro';
 import { FREE_DELIVERY_RULE } from '../delivery';
+import { PICKUP, PICKUP_MAP } from '../pickup';
 import { HIDE_LK } from '../loyalty';
 import { v1, type InfoPage } from '../site';
 
@@ -51,6 +52,16 @@ const ld = [
         custom ? null : (
           <>{pg.path === 'payment-and-delivery' && <p><strong>{FREE_DELIVERY_RULE}</strong></p>}{blocks.map((b) => (b.h ? <h2>{b.t}</h2> : <p>{b.t}</p>))}{/* раздел 13 оферты – правила бонусной программы; со скрытым кабинетом программы на сайте нет,
             поэтому и в договоре её не обещаем (владелец 07.12.2026: «убрать пока, но запомнить») */}
+          {/* самовывоз – точка бренда в Новосибирске (владелец 08.12.2026) */}
+          {pg.path === 'payment-and-delivery' && (
+            <>
+              <h2>Самовывоз</h2>
+              <p>Бесплатно. {PICKUP.city}, {PICKUP.address}.</p>
+              <p>{PICKUP.hours}.</p>
+              <p>Телефоны: {PICKUP.phones.map((t, i) => (<>{i > 0 && ', '}<a href={`tel:${t.replace(/\D/g, '')}`}>{t}</a></>))}.</p>
+              <p><a href={PICKUP_MAP} target="_blank" rel="noopener">Показать на карте</a></p>
+            </>
+          )}
           {pg.path === 'offer' && !HIDE_LK && <BonusRules />}</>
         )
       }

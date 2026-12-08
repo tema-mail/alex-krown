@@ -13,6 +13,7 @@ import { API_MODE, HIDE_LK, STAND, earnFor, getShop, lineId, pointsWord, PROGRAM
 import { cardAvailable, startPayment } from '../pay';
 import CdekDelivery, { type CdekChoice } from './CdekDelivery';
 import { cdekDays } from '../cdek';
+import { PICKUP, PICKUP_LINE, PICKUP_MAP } from '../pickup';
 import type { QuoteView, ShopApi } from '../../vendor/shop-engine/shop-engine.js';
 
 /* Оформление заказа магазина «Вариант 1». Своего сервера у сайта нет, поэтому заказ собирается
@@ -36,6 +37,7 @@ const ORDER_PHONE = { href: 'tel:+79830055859', text: '+7 983-005-58-59' };
 /* условия – со страницы «Доставка и оплата» бренда */
 const DELIVERY = [
   ['cdek', 'СДЭК – пункт выдачи', `Сборка заказа 2–3 рабочих дня, отправка из Новосибирска. ${FREE_DELIVERY_SHORT} к оплате (после баллов), ниже – по тарифам СДЭК`],
+  ['pickup', 'Самовывоз – Новосибирск', `Бесплатно. ${PICKUP.address}. ${PICKUP.hours}`],
   ['urgent', 'Срочная доставка', 'Менеджер свяжется и предложит вариант'],
 ] as const;
 const LAST = 'ak_v1_last_order';
@@ -81,12 +83,13 @@ const recipientOf = (f: Form, chosen: CdekChoice | null) => {
   /* СДЭК: город и пункт выдачи – выбранные в списке службы, со стоимостью и сроком для менеджера.
      Срочная доставка – поля от руки, выбор пункта к ней не относится. */
   const cdek = f.delivery === 'cdek' ? chosen : null;
+  const pickup = f.delivery === 'pickup';
   const sum = cdek?.price ? `, ${cdek.price.priceRub.toLocaleString('ru-RU')} ₽, ${cdekDays(cdek.price)} дн.` : '';
   const r: Record<string, string> = {
     name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim(),
-    city: cdek ? cdek.city : f.city.trim(),
-    address: cdek ? `ПВЗ ${cdek.point.code}, ${cdek.point.address}` : f.address.trim(),
-    delivery: label(DELIVERY, f.delivery) + (cdek ? sum : ''),
+    city: cdek ? cdek.city : pickup ? PICKUP.city : f.city.trim(),
+    address: cdek ? `ПВЗ ${cdek.point.code}, ${cdek.point.address}` : pickup ? PICKUP.address : f.address.trim(),
+    delivery: pickup ? PICKUP_LINE : label(DELIVERY, f.delivery) + (cdek ? sum : ''),
     payment: label([...PAYMENT, ONLINE], f.payment), comment: f.comment.trim(),
   };
   for (const k of Object.keys(r)) {
@@ -277,7 +280,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   const errs = {
     name: f.name.trim().length < 2 && 'Как к вам обращаться?', // сервер: имя получателя от 2 знаков
     phone: !phoneOk(f.phone) && 'Нужен телефон для связи',
-    city: (f.delivery === 'cdek' ? !cdek : !f.city.trim()) && (f.delivery === 'cdek' ? 'Выберите город и пункт выдачи СДЭК' : 'Укажите город'),
+    city: f.delivery === 'pickup' ? false : (f.delivery === 'cdek' ? !cdek : !f.city.trim()) && (f.delivery === 'cdek' ? 'Выберите город и пункт выдачи СДЭК' : 'Укажите город'),
     agree: !f.agree && 'Нужно согласие на обработку данных',
   };
   const bad = Object.values(errs).some(Boolean);
@@ -444,7 +447,14 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
           {DELIVERY.map(([v, t, s]) => (
             <label class="radio"><input type="radio" name="delivery" value={v} checked={f.delivery === v} onChange={set('delivery')} /><span>{t}<small>{s}</small></span></label>
           ))}
-          {f.delivery === 'cdek' ? (
+          {f.delivery === 'pickup' ? (
+            <div class="pickup">
+              <p><strong>{PICKUP.city}, {PICKUP.address}</strong></p>
+              <p>{PICKUP.hours}. Менеджер напишет, когда заказ будет готов.</p>
+              <p>{PICKUP.phones.map((t, i) => (<>{i > 0 && ', '}<a href={`tel:${t.replace(/\D/g, '')}`}>{t}</a></>))}</p>
+              <p><a href={PICKUP_MAP} target="_blank" rel="noopener">Показать на карте</a></p>
+            </div>
+          ) : f.delivery === 'cdek' ? (
             <>
               <CdekDelivery qty={items.reduce((a, i) => a + i.qty, 0) || 1} free={freeNow} invalid={tried} onChange={setCdek} />
               {err('city')}
