@@ -143,6 +143,21 @@ echo "Контейнеры боевого экземпляра запущены"
 docker exec caddy caddy reload --config /etc/caddy/Caddyfile
 echo "Caddy перезагружен"
 
+# 5. http → https в nginx: порт 80 держит nginx ispmanager, и без своего блока домен попадает
+# в чужой server по умолчанию – посетитель уезжает на другой сайт (так и было 08.12.2026).
+NGINX_CONF=/etc/nginx/conf.d/shop-ak-prod.conf
+if [ -f "$NGINX_CONF" ]; then
+  echo "nginx: $NGINX_CONF уже есть, пропускаю"
+else
+  cat > "$NGINX_CONF" <<'NGX'
+# ALEX KROWN (бой): http → https кодом 301. Порт 80 держит nginx ispmanager, 443 – Caddy.
+# Без этих блоков домен попадал в чужой server по умолчанию и уводил посетителя на другой сайт.
+server { listen 80; listen [::]:80; server_name alex-krown.com www.alex-krown.com; location /.well-known/acme-challenge/ { return 404; } location / { return 301 https://alex-krown.com$request_uri; } }
+server { listen 80; listen [::]:80; server_name admin.alex-krown.com; location /.well-known/acme-challenge/ { return 404; } location / { return 301 https://admin.alex-krown.com$request_uri; } }
+NGX
+  nginx -t && systemctl reload nginx && echo "nginx: http → https включён"
+fi
+
 # 7. Проверка
 sleep 3
 echo ""
