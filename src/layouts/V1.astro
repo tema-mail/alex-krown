@@ -42,8 +42,14 @@ const metrika = Number(process.env.PUBLIC_METRIKA_ID) || 0;
 const metrikaTag = metrika
   ? `window.dataLayer=window.dataLayer||[];window.akInitMetrika=function(){if(window.akMetrikaLoaded)return;window.akMetrikaLoaded=true;(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(${metrika},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true,ecommerce:"dataLayer"});};try{if(localStorage.getItem("ak-cookie-consent")==="accepted")window.akInitMetrika()}catch(e){}`
   : '';
-/* без своей картинки (служебные и текстовые страницы) – кадр бренда с главной, чтобы ссылка в мессенджере была с превью */
-const ogImage = new URL(image ?? asset('concepts/video/milan-mfw2025-street.webp'), Astro.site).href;
+/* Картинка ссылки в соцсетях и мессенджерах. Без своей (главная, служебные и текстовые страницы) –
+   общая обложка бренда 1200x630 JPEG (scripts/og-cover.sh): вертикальный кадр и WebP мессенджеры
+   показывают плохо или не показывают вовсе, а /concepts/ ещё и закрыт в robots.txt. */
+const OG_COVER = asset('v1/og-cover.jpg');
+const ogPath = image ?? OG_COVER;
+const ogImage = new URL(ogPath, Astro.site).href;
+const ogCover = ogPath === OG_COVER;
+const ogMime = /\.jpe?g$/.test(ogPath) ? 'image/jpeg' : /\.png$/.test(ogPath) ? 'image/png' : 'image/webp';
 const org = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
@@ -69,8 +75,17 @@ const org = {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:secure_url" content={ogImage} />
+    <meta property="og:image:type" content={ogMime} />
+    {ogCover && <meta property="og:image:width" content="1200" />}
+    {ogCover && <meta property="og:image:height" content="630" />}
+    <meta property="og:image:alt" content={title} />
     <meta property="og:locale" content="ru_RU" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
     <meta name="theme-color" content="#0d0d0d" />
     {/* тема – до отрисовки, чтобы страница не мигала; по умолчанию тёмная (бренд) */}
     <script is:inline>
