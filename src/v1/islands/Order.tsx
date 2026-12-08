@@ -601,7 +601,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
           <p class="dr__note">
             {cartTotal.value >= FREE_DELIVERY_FROM
               ? `С баллами к оплате меньше ${fmt(FREE_DELIVERY_FROM)} – доставка СДЭК по тарифам службы. Спишите меньше баллов – и доставка станет бесплатной.`
-              : `До бесплатной доставки – ${fmt(toFreeDelivery(payable))}. Сейчас доставка по тарифам СДЭК: цена появится в сумме заказа, когда выберете пункт выдачи.`}
+              : `До бесплатной доставки – ${fmt(toFreeDelivery(payable))}.${deliveryRub === null ? ' Сейчас доставка по тарифам СДЭК: цена появится в сумме заказа, когда выберете пункт выдачи.' : ' Доставка СДЭК – по тарифам службы, она уже в сумме заказа.'}`}
           </p>
         )}
       </aside>
