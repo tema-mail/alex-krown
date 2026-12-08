@@ -13,11 +13,8 @@ alex-krown.com {
 	# СКОПИРОВАТЬ ВЕСЬ БЛОК map ИЗ ТЕКУЩЕГО crown.deford.ru – он без изменений
 	# <<< ak-urls
 
-	handle /robots.txt {
-		respond "User-agent: *
-Disallow: /
-" 200
-	}
+	# robots.txt отдаёт сама сборка (владелец 08.12.2026 открыла индексацию): в нём закрыты только
+	# служебные разделы и указана карта сайта. Пока индексация была закрыта, здесь отвечал Disallow: /.
 
 	# кэш: /_astro/ – имена с хешем, год и immutable; HTML – no-cache
 	@hashed path /_astro/*
