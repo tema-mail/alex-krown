@@ -1,0 +1,11 @@
+[Unit]
+Description=Забор боевой сборки alex-krown.com с GitHub
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=akdeploy
+Group=akdeploy
+ExecStart=/usr/local/sbin/ak-prod-pull.sh
+TimeoutStartSec=1200
+Nice=10

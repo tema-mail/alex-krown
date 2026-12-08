@@ -1,0 +1,11 @@
+[Unit]
+Description=Проверять новую боевую сборку alex-krown.com раз в минуту
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=1min
+AccuracySec=15s
+Unit=ak-prod-pull.service
+
+[Install]
+WantedBy=timers.target
