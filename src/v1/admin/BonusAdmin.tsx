@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import GhConnect from './GhConnect';
-import { buildOf, commit, getToken, humanError, readJson } from './gh';
+import { LOYALTY_PATH, buildOf, canSave, commit, humanError, readJson } from './save';
 
 /* Админка → «Бонусы»: правила программы лояльности (src/data/v1/loyalty.json) – поля и подписи как на экране настроек
    демо-стенда shop-modules (apps/demo/src/components/Settings.tsx: «Статусы», «Бонусы», «Заказы»). Проверки – те же,
@@ -9,7 +8,7 @@ import { buildOf, commit, getToken, humanError, readJson } from './gh';
 
 export interface Level { id: string; title: string; fromRub: number; percent: number }
 export interface Program { signupBonus: number; maxRedeemPercent: number; levels: Level[]; paymentDays: number; returnDays: number }
-type Status = { kind: 'idle' | 'saving' | 'building' | 'done' | 'error'; text: string; url?: string; sha?: string };
+type Status = { kind: 'idle' | 'saving' | 'building' | 'done' | 'error'; text: string; sha?: string };
 /** черновик формы – текст, как набран: «7,» не должен превращаться в 7 посреди набора (как Settings.tsx shop-modules) */
 interface DraftLevel { id: string; title: string; fromRub: string; percent: string }
 interface Draft { signupBonus: string; maxRedeemPercent: string; levels: DraftLevel[]; paymentDays: string; returnDays: string }
@@ -18,7 +17,6 @@ const toDraft = (p: Program): Draft => ({
   levels: p.levels.map((l) => ({ id: l.id, title: l.title, fromRub: String(l.fromRub), percent: String(l.percent) })),
 });
 
-const PATH = 'src/data/v1/loyalty.json';
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.').replace(/\s/g, '')));
 const pctOk = (x: number) => Number.isFinite(x) && x >= 0 && x <= 100;
 const toProgram = (d: Draft): Program => ({
@@ -52,45 +50,46 @@ export default function BonusAdmin({ initial }: { initial: Program }) {
   const [d, setD] = useState<Draft>(toDraft(initial));
   const [saved, setSaved] = useState<Program>(initial);
   const [connected, setConnected] = useState(false);
-  const [showConnect, setShowConnect] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: 'idle', text: '' });
 
-  /* с ключом – свежие правила прямо из репозитория: собранный сайт отстаёт на время сборки */
+  /* свежие правила прямо из репозитория: собранный сайт отстаёт на время сборки */
   const reload = async () => {
-    const fresh = await readJson<Program>(PATH);
+    const fresh = await readJson<Program>(LOYALTY_PATH);
     setD(toDraft(fresh));
     setSaved(fresh);
   };
   useEffect(() => {
-    if (getToken()) {
+    if (canSave()) {
       setConnected(true);
-      reload().catch(() => setStatus({ kind: 'error', text: 'Не удалось загрузить правила из GitHub – проверьте ключ' }));
+      reload().catch((e) => setStatus({ kind: 'error', text: `Не удалось загрузить свежие правила: ${humanError(e)}` }));
     }
   }, []);
 
-  /* следим за сборкой, которую запустил наш коммит (как во вкладке «Товары») */
+  /* ждём, пока правила выложатся на сайт (как во вкладке «Товары») */
   useEffect(() => {
     if (status.kind !== 'building' || !status.sha) return;
     const sha = status.sha;
     let stop = false;
+    const until = Date.now() + 15 * 60 * 1000;
     const tick = async () => {
       if (stop) return;
       try {
         const b = await buildOf(sha);
         if (b && b.status === 'completed') {
-          setStatus(b.conclusion === 'success' ? { kind: 'done', text: 'Сайт обновлён – новые правила уже в кабинете и на сайте', url: b.url } : { kind: 'error', text: 'Сборка сайта упала – откройте журнал', url: b.url });
+          setStatus(b.conclusion === 'success'
+            ? { kind: 'done', text: 'Сайт обновлён – новые правила уже в кабинете и на сайте' }
+            : { kind: 'error', text: 'Выложить на сайт не получилось – напишите разработчику' });
           return;
         }
-        if (b) setStatus((s) => ({ ...s, url: b.url }));
-      } catch {
-        /* сеть моргнула – следующая попытка */
+      } catch {}
+      if (Date.now() > until) {
+        setStatus({ kind: 'error', text: 'Правка сохранена, но на сайте пока не видна – напишите разработчику' });
+        return;
       }
-      setTimeout(tick, 8000);
+      setTimeout(tick, 10000);
     };
-    tick();
-    return () => {
-      stop = true;
-    };
+    const t = setTimeout(tick, 15000);
+    return () => ((stop = true), clearTimeout(t));
   }, [status.kind, status.sha]);
 
   const p = toProgram(d);
@@ -102,12 +101,12 @@ export default function BonusAdmin({ initial }: { initial: Program }) {
 
   const save = async () => {
     if (errs.length) return;
-    if (!connected) return setStatus({ kind: 'error', text: 'Подключите сохранение, чтобы правила попали на сайт' });
+    if (!connected) return setStatus({ kind: 'error', text: 'Войдите в админку заново, чтобы правила попали на сайт' });
     setStatus({ kind: 'saving', text: 'Сохраняем…' });
     try {
-      const sha = await commit([{ path: PATH, text: JSON.stringify(p, null, 2) + '\n' }], `Админка: правила бонусной программы – баллами до ${p.maxRedeemPercent}%, статусы ${p.levels.map((l) => `${l.title} ${l.percent}%`).join(' / ')}`);
+      const sha = await commit([{ path: LOYALTY_PATH, text: JSON.stringify(p, null, 2) + '\n' }], `Админка: правила бонусной программы – баллами до ${p.maxRedeemPercent}%, статусы ${p.levels.map((l) => `${l.title} ${l.percent}%`).join(' / ')}`);
       setSaved(p);
-      setStatus({ kind: 'building', text: 'Сохранено. Сайт обновляется – обычно 1–2 минуты', sha });
+      setStatus({ kind: 'building', text: 'Сохранено. Сайт обновляется – обычно 3–5 минут', sha });
     } catch (e: any) {
       setStatus({ kind: 'error', text: `Не сохранилось: ${humanError(e)}` });
     }
@@ -117,9 +116,8 @@ export default function BonusAdmin({ initial }: { initial: Program }) {
     <div>
       <div class={`sync sync--${connected ? 'on' : 'off'}`}>
         <span class="sync__dot" />
-        <span>{connected ? 'Сохранение подключено – изменения попадают на сайт' : 'Режим просмотра: изменения не сохраняются.'}</span>
-        {status.kind !== 'idle' && <span class={`sync__st sync__st--${status.kind}`}>{status.text}{status.url && <> · <a href={status.url} target="_blank" rel="noopener">журнал сборки</a></>}</span>}
-        <button class={connected ? 'btn ghost' : 'btn primary'} onClick={() => setShowConnect(true)}>{connected ? 'Ключ' : 'Подключить сохранение'}</button>
+        <span>{connected ? 'Изменения попадают на сайт' : 'Режим просмотра: изменения не сохраняются – войдите в админку заново'}</span>
+        {status.kind !== 'idle' && <span class={`sync__st sync__st--${status.kind}`}>{status.text}</span>}
       </div>
 
       <div class="tools">
@@ -171,7 +169,6 @@ export default function BonusAdmin({ initial }: { initial: Program }) {
         </div>
       </div>
 
-      {showConnect && <GhConnect onClose={() => setShowConnect(false)} onConnected={(ok) => { setConnected(ok); setShowConnect(false); if (ok) reload(); }} />}
     </div>
   );
 }

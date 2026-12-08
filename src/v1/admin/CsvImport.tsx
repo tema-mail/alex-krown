@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { slugify } from './gh';
+import { slugify } from './save';
 
 /* Окно «Импорт CSV» – перенесено из админки Elite Rose (src/islands/admin/CsvImport.tsx): те же шаги
    «Файл → Как загружать → Колонки», шаблон и выгрузка текущих товаров. Отличие: у эталона загрузка –

@@ -1,7 +1,7 @@
 // Видео товара в админке – перенесено из TEYES (~/Sites/teyes-sibir-kod/site/src/islands/admin/media.ts), 19.11.2026:
 // проверка файла до загрузки (формат, вес, длительность, что браузер его проигрывает) с понятной ошибкой,
 // превью – первый кадр или своё фото. Видео кладётся как есть – строгий потолок по весу (Pages ограничен 1 ГБ).
-import { IMG_DIR, toWebp } from './gh';
+import { IMG_DIR, toWebp } from './save';
 
 export const VIDEO_DIR = 'public/v1/video/p';
 export const VIDEO = { types: ['video/mp4', 'video/webm'], maxMb: 20, maxSec: 90, maxCount: 3 };

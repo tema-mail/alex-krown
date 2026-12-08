@@ -1,6 +1,6 @@
 ---
 /** Каркас админки магазина «Вариант 1»: вкладки и шапка как в кабинете Elite Rose (эталон), адрес сайта справа. Закрыта от поиска.
-    Острова (Preact) – src/v1/admin/; сохранение каталога – коммитом через GitHub API (src/v1/admin/gh.ts). */
+    Острова (Preact) – src/v1/admin/; сохранение каталога – через службу сайта ak-save (src/v1/admin/save.ts). */
 import '../styles/admin.css';
 import { v1, asset, allProducts } from '../v1/site';
 type Tab = 'pages' | 'products' | 'leads' | 'sales' | 'bonus' | 'metrika' | 'seo' | 'positions' | 'tochka' | 'recommendations';

@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import ProductEditor, { type AdmProduct, type SectionOpt } from './ProductEditor';
-import GhConnect from './GhConnect';
 import CsvImport, { downloadCsv } from './CsvImport';
 import type { Upload } from './media';
-import { IMG_DIR, PRODUCTS_PATH, SECTIONS_PATH, buildOf, commit, getToken, humanError, readJson, slugify, toWebp, type FileChange } from './gh';
+import { IMG_DIR, PRODUCTS_PATH, SECTIONS_PATH, buildOf, canSave, commit, humanError, readJson, slugify, toWebp, type FileChange } from './save';
 
 /* «Каталоги и товары» магазина «Вариант 1» (по образцу Тильды и админки Elite Rose). Каталоги – из
    src/data/v1/sections.json (товар = uid в списке раздела, может стоять в нескольких), товары –
-   src/data/v1/products.json. С ключом GitHub изменения сохраняются одним коммитом, сайт пересобирается
-   за 1–2 минуты; без ключа – только просмотр. */
+   src/data/v1/products.json. Сохранение идёт на сервер магазина под тем же входом, что и в админку:
+   правка уходит одним коммитом и сама выкладывается на боевой сайт – обычно 3–5 минут. */
 
 type Raw = Record<string, any> & { uid: string; path: string; title: string; price: number; priceOld: number | null; sizes: any[]; photos: any[]; hidden?: boolean };
 type Sec = { path: string; title: string; h1: string; name: string | null; uids: string[] } & Record<string, any>;
-type Status = { kind: 'idle' | 'saving' | 'building' | 'done' | 'error'; text: string; url?: string; sha?: string };
+type Status = { kind: 'idle' | 'saving' | 'building' | 'done' | 'error'; text: string; sha?: string };
 
 const fmt = (n: number | null) => (n == null ? '–' : n.toLocaleString('ru-RU').replace(/ /g, ' ') + ' ₽');
 
@@ -22,7 +21,6 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
   const [raw, setRaw] = useState<Raw[]>(items);
   const [sections, setSections] = useState<Sec[]>(secs);
   const [connected, setConnected] = useState(false);
-  const [showConnect, setShowConnect] = useState(false);
   const [cur, setCur] = useState('all');
   const [q, setQ] = useState('');
   const [sort, setSort] = useState('site');
@@ -37,37 +35,43 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
   const [dragUid, setDragUid] = useState<string | null>(null);
   const [overUid, setOverUid] = useState<string | null>(null);
 
-  /* с ключом – свежие данные прямо из репозитория: собранный сайт отстаёт на время сборки */
+  /* свежие данные прямо из репозитория: собранный сайт отстаёт на время сборки */
   const reload = async () => {
     const [p, s] = await Promise.all([readJson<Raw[]>(PRODUCTS_PATH), readJson<Sec[]>(SECTIONS_PATH)]);
     setRaw(p);
     setSections(s);
   };
   useEffect(() => {
-    if (getToken()) {
+    if (canSave()) {
       setConnected(true);
-      reload().catch(() => setStatus({ kind: 'error', text: 'Не удалось загрузить данные из GitHub – проверьте ключ' }));
+      reload().catch((e) => setStatus({ kind: 'error', text: `Не удалось загрузить свежие данные: ${humanError(e)}` }));
     }
   }, []);
 
-  /* следим за сборкой, которую запустил именно наш коммит */
+  /* ждём, пока правка выложится на сайт: сервер говорит, какой коммит уже на бою */
   useEffect(() => {
     if (status.kind !== 'building' || !status.sha) return;
     const sha = status.sha;
     let stop = false;
+    const until = Date.now() + 15 * 60 * 1000;
     const tick = async () => {
       if (stop) return;
       try {
         const b = await buildOf(sha);
         if (b && b.status === 'completed') {
-          setStatus(b.conclusion === 'success' ? { kind: 'done', text: 'Сайт обновлён – изменения уже на сайте', url: b.url } : { kind: 'error', text: 'Сборка сайта упала – откройте журнал', url: b.url });
+          setStatus(b.conclusion === 'success'
+            ? { kind: 'done', text: 'Сайт обновлён – изменения уже на сайте' }
+            : { kind: 'error', text: 'Выложить на сайт не получилось – напишите разработчику' });
           return;
         }
-        if (b) setStatus((s) => ({ ...s, url: b.url }));
       } catch {}
-      setTimeout(tick, 6000);
+      if (Date.now() > until) {
+        setStatus({ kind: 'error', text: 'Правка сохранена, но на сайте пока не видна – напишите разработчику' });
+        return;
+      }
+      setTimeout(tick, 10000);
     };
-    const t = setTimeout(tick, 8000);
+    const t = setTimeout(tick, 15000);
     return () => ((stop = true), clearTimeout(t));
   }, [status.kind, status.sha]);
 
@@ -106,7 +110,7 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
   const persist = async (nextRaw: Raw[], nextSecs: Sec[], message: string, extra: FileChange[] = []) => {
     setRaw(nextRaw);
     setSections(nextSecs);
-    if (!connected) return setStatus({ kind: 'error', text: 'Изменение видно только у вас – подключите сохранение, чтобы оно попало на сайт' });
+    if (!connected) return setStatus({ kind: 'error', text: 'Изменение видно только у вас – войдите в админку заново, чтобы оно попало на сайт' });
     setStatus({ kind: 'saving', text: 'Сохраняем…' });
     try {
       const files: FileChange[] = [
@@ -115,7 +119,7 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
         ...extra,
       ];
       const sha = await commit(files, `Админка: ${message}`);
-      setStatus({ kind: 'building', text: 'Сохранено. Сайт обновляется – обычно 1–2 минуты', sha });
+      setStatus({ kind: 'building', text: 'Сохранено. Сайт обновляется – обычно 3–5 минут', sha });
     } catch (e: any) {
       setStatus({ kind: 'error', text: `Не сохранилось: ${humanError(e)}` });
     }
@@ -250,9 +254,8 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
     <div>
       <div class={`sync sync--${connected ? 'on' : 'off'}`}>
         <span class="sync__dot" />
-        <span>{connected ? 'Сохранение подключено – изменения попадают на сайт' : 'Режим просмотра: изменения не сохраняются.'}</span>
-        {status.kind !== 'idle' && <span class={`sync__st sync__st--${status.kind}`}>{status.text}{status.url && <> · <a href={status.url} target="_blank" rel="noopener">журнал сборки</a></>}</span>}
-        <button class={connected ? 'btn ghost' : 'btn primary'} onClick={() => setShowConnect(true)}>{connected ? 'Ключ' : 'Подключить сохранение'}</button>
+        <span>{connected ? 'Изменения попадают на сайт' : 'Режим просмотра: изменения не сохраняются – войдите в админку заново'}</span>
+        {status.kind !== 'idle' && <span class={`sync__st sync__st--${status.kind}`}>{status.text}</span>}
       </div>
 
       <div class="pa">
@@ -357,7 +360,6 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
 
       {edit && <ProductEditor product={edit} sections={tree} imgBase={imgBase} siteBase={siteBase} onClose={() => setEdit(null)} onSave={save} onDelete={remove} />}
       {csv && <CsvImport raw={raw} secs={sections} siteBase={siteBase} imgBase={imgBase} placeIn={(s, u, w) => placeIn(s as Sec[], u, w)} onApply={(r, s, m) => persist(r as Raw[], s as Sec[], m)} onClose={() => setCsv(false)} />}
-      {showConnect && <GhConnect onClose={() => setShowConnect(false)} onConnected={(ok) => { setConnected(ok); setShowConnect(false); if (ok) reload(); }} />}
     </div>
   );
 }
