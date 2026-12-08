@@ -22,5 +22,9 @@ have=$(sed -n 's/.*"sha":"\([0-9a-f]*\)".*/\1/p' "$STATE" 2>/dev/null || true)
 echo "$(date -u +%FT%TZ) забираю сборку $sha" >> "$LOG"
 tmp=$DIR/dist-prod.tar.gz
 curl -fsSL --max-time 900 -o "$tmp" "$REL/dist-prod.tar.gz" || { echo "$(date -u +%FT%TZ) скачать не удалось" >> "$LOG"; exit 1; }
-/usr/local/sbin/ak-deploy.sh install "$sha" < "$tmp"
+if ! /usr/local/sbin/ak-deploy.sh install "$sha" < "$tmp"; then
+  /usr/local/sbin/ak-deploy.sh fail "$sha" || true
+  rm -f "$tmp"
+  exit 1
+fi
 rm -f "$tmp"

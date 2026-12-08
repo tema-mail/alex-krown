@@ -1,0 +1,24 @@
+[Unit]
+Description=Сохранение из админки сайта ALEX KROWN (коммит в репозиторий без ключа у владельца)
+After=network-online.target
+
+[Service]
+Type=simple
+User=aksave
+Group=aksave
+WorkingDirectory=/opt/ak-save
+Environment=AK_BIND=172.18.0.1
+Environment=GIT_SSH_COMMAND=ssh -i /opt/ak-save/repo-key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/opt/ak-save/known_hosts
+ExecStart=/usr/bin/python3 /usr/local/sbin/ak-save.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/ak-save
+ReadOnlyPaths=/opt/shop-alexkrown/dist-prod /opt/ak-prod-deploy
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target
