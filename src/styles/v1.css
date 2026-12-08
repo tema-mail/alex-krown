@@ -512,6 +512,19 @@
   color: var(--err);
   font-size: 12px;
 }
+/* выбор пункта выдачи СДЭК в оформлении (08.12.2026) */
+.cdek {
+  display: grid;
+  gap: 12px;
+}
+.field__hint {
+  font-size: 12px;
+  color: var(--mute);
+}
+.cdek__sum {
+  font-size: 14px;
+  color: var(--paper);
+}
 .radio {
   display: flex;
   gap: 10px;

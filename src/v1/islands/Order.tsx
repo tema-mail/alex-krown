@@ -11,6 +11,8 @@ function orderAttribution() {
 }
 import { API_MODE, HIDE_LK, STAND, earnFor, getShop, lineId, pointsWord, PROGRAM, snap, v1url } from '../loyalty';
 import { cardAvailable, startPayment } from '../pay';
+import CdekDelivery, { type CdekChoice } from './CdekDelivery';
+import { cdekDays } from '../cdek';
 import type { QuoteView, ShopApi } from '../../vendor/shop-engine/shop-engine.js';
 
 /* Оформление заказа магазина «Вариант 1». Своего сервера у сайта нет, поэтому заказ собирается
@@ -33,7 +35,7 @@ const ORDER_PHONE = { href: 'tel:+79830055859', text: '+7 983-005-58-59' };
 
 /* условия – со страницы «Доставка и оплата» бренда */
 const DELIVERY = [
-  ['cdek', 'СДЭК', `Сборка заказа 2–3 рабочих дня, отправка из Новосибирска. ${FREE_DELIVERY_SHORT} к оплате (после баллов), ниже – по тарифам СДЭК`],
+  ['cdek', 'СДЭК – пункт выдачи', `Сборка заказа 2–3 рабочих дня, отправка из Новосибирска. ${FREE_DELIVERY_SHORT} к оплате (после баллов), ниже – по тарифам СДЭК`],
   ['urgent', 'Срочная доставка', 'Менеджер свяжется и предложит вариант'],
 ] as const;
 const LAST = 'ak_v1_last_order';
@@ -75,10 +77,17 @@ const phoneOk = (s: string) => /^7\d{10}$/.test(s.replace(/\D/g, ''));
    покупателя; способы – подписями, как на экране. Сервер принимает строки до 300 знаков (обрезка не режет эмодзи
    пополам: половинка символа – ошибка jsonb), пустые поля не шлём */
 const label = (list: readonly (readonly string[])[], code: string) => list.find((x) => x[0] === code)?.[1] ?? code;
-const recipientOf = (f: Form) => {
+const recipientOf = (f: Form, chosen: CdekChoice | null) => {
+  /* СДЭК: город и пункт выдачи – выбранные в списке службы, со стоимостью и сроком для менеджера.
+     Срочная доставка – поля от руки, выбор пункта к ней не относится. */
+  const cdek = f.delivery === 'cdek' ? chosen : null;
+  const sum = cdek?.price ? `, ${cdek.price.priceRub.toLocaleString('ru-RU')} ₽, ${cdekDays(cdek.price)} дн.` : '';
   const r: Record<string, string> = {
-    name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim(), city: f.city.trim(), address: f.address.trim(),
-    delivery: label(DELIVERY, f.delivery), payment: label([...PAYMENT, ONLINE], f.payment), comment: f.comment.trim(),
+    name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim(),
+    city: cdek ? cdek.city : f.city.trim(),
+    address: cdek ? `ПВЗ ${cdek.point.code}, ${cdek.point.address}` : f.address.trim(),
+    delivery: label(DELIVERY, f.delivery) + (cdek ? sum : ''),
+    payment: label([...PAYMENT, ONLINE], f.payment), comment: f.comment.trim(),
   };
   for (const k of Object.keys(r)) {
     if (r[k]) r[k] = r[k].slice(0, 300).replace(/[\uD800-\uDBFF]$/, '');
@@ -110,6 +119,8 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   useEffect(() => setReady(true), []);
   const [f, setF] = useState<Form>({ name: '', phone: '', email: '', city: '', address: '', delivery: 'cdek', payment: 'card', comment: '', agree: false });
   const [tried, setTried] = useState(false);
+  /* выбранный пункт выдачи СДЭК (город, ПВЗ, цена и срок от службы) */
+  const [cdek, setCdek] = useState<CdekChoice | null>(null);
   /* payOrderId – заказ на сервере, который платится картой; payError – оплата не открылась (заказ записан) */
   /* sent – заказ принят сервером магазина (боевой сайт и стенд): менеджеру он уходит сам.
      Без сервера (демо-показ на Pages) заказ никуда не уходит – экран об этом и говорит. */
@@ -266,7 +277,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   const errs = {
     name: f.name.trim().length < 2 && 'Как к вам обращаться?', // сервер: имя получателя от 2 знаков
     phone: !phoneOk(f.phone) && 'Нужен телефон для связи',
-    city: !f.city.trim() && 'Укажите город',
+    city: (f.delivery === 'cdek' ? !cdek : !f.city.trim()) && (f.delivery === 'cdek' ? 'Выберите город и пункт выдачи СДЭК' : 'Укажите город'),
     agree: !f.agree && 'Нужно согласие на обработку данных',
   };
   const bad = Object.values(errs).some(Boolean);
@@ -279,7 +290,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
        Вошедший идёт через движок кабинета (баллы), гость – через /api/guest-orders (docs/server/README.md).
        Без сервера (демо-показ на Pages) заказ никуда не уходит – ветка ниже только показывает это. */
     if (API_MODE) {
-      const sig = JSON.stringify([lkLines(), recipientOf(f), usePoints, pointsReq]);
+      const sig = JSON.stringify([lkLines(), recipientOf(f, cdek), usePoints, pointsReq]);
       const a = attempt.v?.sig === sig ? attempt.v : (attempt.v = { sig, no: orderNo(), rnd: rndHex() });
       const no = a.no;
       let payRub = cartTotal.value;
@@ -295,7 +306,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
             points: pointsReq ?? undefined,
             meta: { externalNum: no, attribution: orderAttribution() } as { externalNum: string },
             idempotencyKey: `ak:${no}:${a.rnd}`,
-            recipient: recipientOf(f),
+            recipient: recipientOf(f, cdek),
           };
           let placed;
           try {
@@ -314,7 +325,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
             body: JSON.stringify({
               lines: lkLines(),
               meta: { externalNum: no, attribution: orderAttribution() },
-              recipient: recipientOf(f),
+              recipient: recipientOf(f, cdek),
               consent: { pdn: true },
             }),
           });
@@ -376,7 +387,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
           usePoints,
           points: pointsReq ?? undefined,
           meta: { externalNum: no, attribution: orderAttribution() } as { externalNum: string },
-          ...(API_MODE ? { idempotencyKey: `ak:${no}`, recipient: recipientOf(f) } : {}),
+          ...(API_MODE ? { idempotencyKey: `ak:${no}`, recipient: recipientOf(f, cdek) } : {}),
         };
         let placed;
         try {
@@ -433,8 +444,17 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
           {DELIVERY.map(([v, t, s]) => (
             <label class="radio"><input type="radio" name="delivery" value={v} checked={f.delivery === v} onChange={set('delivery')} /><span>{t}<small>{s}</small></span></label>
           ))}
-          <label class="field">Город<input value={f.city} onInput={set('city')} autocomplete="address-level2" required />{err('city')}</label>
-          <label class="field">Адрес или пункт СДЭК<input value={f.address} onInput={set('address')} autocomplete="street-address" /></label>
+          {f.delivery === 'cdek' ? (
+            <>
+              <CdekDelivery qty={items.reduce((a, i) => a + i.qty, 0) || 1} free={freeNow} invalid={tried} onChange={setCdek} />
+              {err('city')}
+            </>
+          ) : (
+            <>
+              <label class="field">Город<input value={f.city} onInput={set('city')} autocomplete="address-level2" required />{err('city')}</label>
+              <label class="field">Адрес доставки<input value={f.address} onInput={set('address')} autocomplete="street-address" /></label>
+            </>
+          )}
         </fieldset>
         <fieldset>
           <legend>Оплата</legend>
