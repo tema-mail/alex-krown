@@ -5,6 +5,8 @@
 // ~/.config/alex-krown/admin-login и admin-pass (600) на маке владельца.
 // Второй вход – СВЕРХ админ Артёма (один на все наши админки): SVERH_LOGIN / SVERH_PASS (секреты Actions) или
 // ~/.config/sverh-admin/dostup.txt (строки «логин: …», «пароль: …»). Нет его – замок на одном входе владельца.
+// Третий вход – супер админ студии (владелец 08.12.2026): SUPER_LOGIN / SUPER_PASS (секреты Actions) или
+// ~/.config/alex-krown/super-login и super-pass.
 // Несколько входов: makeRing() – случайный ключ + его копии под ключом каждого входа, sealRing() – коробка v3,
 // открывает её scripts/admin-open.mjs. Схема – ~/Sites/sverh-admin/docs/zamok-dva-vhoda.md.
 import crypto from 'node:crypto';
@@ -44,13 +46,29 @@ export function sverhCredentials() {
   return { login, pass };
 }
 
+// Супер админ студии: пара или null (нет – замок просто без этого входа)
+export function superCredentials() {
+  const file = (n) => {
+    const f = path.join(DIR, n);
+    return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim() : '';
+  };
+  const login = (process.env.SUPER_LOGIN || file('super-login')).trim();
+  const pass = (process.env.SUPER_PASS || file('super-pass')).trim();
+  if (!login || pass.length < 12) {
+    if (login || pass) console.warn('ПРЕДУПРЕЖДЕНИЕ: вход супер админа задан не полностью (SUPER_LOGIN / SUPER_PASS) – пропускаю');
+    return null;
+  }
+  return { login, pass };
+}
+
 export const secretOf = ({ login, pass }) => `${login}\n${pass}`;
 
-// Ключи всех входов: владелец первым (его вход проверяется первым и не медленнее прежнего), СВЕРХ – рядом
+// Ключи всех входов: владелец первым (его вход проверяется первым и не медленнее прежнего), СВЕРХ и супер админ – рядом
 export function secrets() {
   const list = [secretOf(credentials())];
-  const sverh = sverhCredentials();
-  if (sverh && !list.includes(secretOf(sverh))) list.push(secretOf(sverh));
+  for (const extra of [sverhCredentials(), superCredentials()]) {
+    if (extra && !list.includes(secretOf(extra))) list.push(secretOf(extra));
+  }
   return list;
 }
 
