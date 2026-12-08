@@ -38,11 +38,12 @@ const ORDER_PHONE = { href: 'tel:+79830055859', text: '+7 983-005-58-59' };
 const DELIVERY = [
   ['cdek', 'СДЭК – пункт выдачи', `Сборка заказа 2–3 рабочих дня, отправка из Новосибирска. ${FREE_DELIVERY_SHORT} к оплате (после баллов), ниже – по тарифам СДЭК`],
   ['pickup', 'Самовывоз – Новосибирск', `Бесплатно. ${PICKUP.address}. ${PICKUP.hours}`],
-  ['urgent', 'Срочная доставка', 'Менеджер свяжется и предложит вариант'],
 ] as const;
 const LAST = 'ak_v1_last_order';
-/* оплата картой на сайте – только когда сервер магазина сказал «есть» (payments.available) */
-const ONLINE = ['online', STAND ? 'Картой онлайн (тестовый стенд – без реальной оплаты)' : 'Картой онлайн'] as const;
+/* Оплата на сайте (владелец 08.12.2026: три способа, отдельной строки «Картой онлайн» нет): первый способ –
+   ЮKassa. Магазин отдаёт оплату картой (payments.available) – покупатель уходит на страницу банка сразу;
+   не отдаёт – тот же способ, но ссылку присылает менеджер. */
+const CARD = 'card';
 /* free – доставка бесплатная (к оплате после баллов от порога, delivery.ts) */
 const onlineNote = (free: boolean) =>
   STAND
@@ -51,7 +52,7 @@ const onlineNote = (free: boolean) =>
       ? 'Картой оплачиваются товары, доставка бесплатная'
       : 'Картой оплачиваются товары, доставку менеджер посчитает отдельно';
 const PAYMENT = [
-  ['card', 'Картой, ЮMoney или по телефону (ЮKassa)'],
+  ['card', STAND ? 'Картой, ЮMoney или по телефону (тестовый стенд – без реальной оплаты)' : 'Картой, ЮMoney или по телефону (ЮKassa)'],
   ['dolyami', 'Долями от Т-Банка'],
   ['installment', 'Рассрочка от Т-Банка'],
 ] as const;
@@ -90,7 +91,7 @@ const recipientOf = (f: Form, chosen: CdekChoice | null) => {
     city: cdek ? cdek.city : pickup ? PICKUP.city : f.city.trim(),
     address: cdek ? `ПВЗ ${cdek.point.code}, ${cdek.point.address}` : pickup ? PICKUP.address : f.address.trim(),
     delivery: pickup ? PICKUP_LINE : label(DELIVERY, f.delivery) + (cdek ? sum : ''),
-    payment: label([...PAYMENT, ONLINE], f.payment), comment: f.comment.trim(),
+    payment: label(PAYMENT, f.payment), comment: f.comment.trim(),
   };
   for (const k of Object.keys(r)) {
     if (r[k]) r[k] = r[k].slice(0, 300).replace(/[\uD800-\uDBFF]$/, '');
@@ -176,11 +177,8 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
       live = false;
     };
   }, [loggedIn]);
-  /* оплата картой пропала (вышел, сервер отказал) – выбор возвращается к первому способу «через менеджера» */
-  useEffect(() => {
-    if (!card && f.payment === ONLINE[0]) setF((v) => ({ ...v, payment: 'card' }));
-  }, [card]);
-  const online = card && f.payment === ONLINE[0];
+  /* оплата идёт прямо на сайте, когда магазин её отдаёт и выбран первый способ (ЮKassa) */
+  const online = card && f.payment === CARD;
   /* переход на страницу ЮKassa; не открылась – текст ошибки, заказ уже записан */
   const payNow = async (orderId: string): Promise<string | null> => {
     /* стенд: в банк не ходим – показываем, что оплата «как бы» прошла, деньги не списываются */
@@ -211,6 +209,10 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   /* бесплатная доставка – по сумме к оплате после списания баллов (владелец 16.11.2026) */
   const payable = loggedIn && q ? q.payRub : ready ? cartTotal.value : 0;
   const freeNow = isFreeDelivery(payable);
+  /* Доставка в сумме заказа (владелец 08.12.2026: «доставка должна считаться в общую сумму заказа справа»):
+     самовывоз – бесплатно, СДЭК – тариф службы с наценкой, а от порога – бесплатно. Пункт ещё не выбран – цены нет. */
+  const deliveryRub = f.delivery === 'pickup' || freeNow ? 0 : (cdek?.price?.priceRub ?? null);
+  const totalRub = payable + (deliveryRub ?? 0);
 
   if (!ready) return <p class="pp__hint">Загружаем корзину…</p>;
 
@@ -468,11 +470,8 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
         </fieldset>
         <fieldset>
           <legend>Оплата</legend>
-          {card && (
-            <label class="radio"><input type="radio" name="payment" value={ONLINE[0]} checked={f.payment === ONLINE[0]} onChange={set('payment')} /><span>{ONLINE[1]}<small>Сразу на сайте. {onlineNote(freeNow)}</small></span></label>
-          )}
           {PAYMENT.map(([v, t]) => (
-            <label class="radio"><input type="radio" name="payment" value={v} checked={f.payment === v} onChange={set('payment')} /><span>{t}<small>Ссылку на оплату пришлёт менеджер после подтверждения заказа</small></span></label>
+            <label class="radio"><input type="radio" name="payment" value={v} checked={f.payment === v} onChange={set('payment')} /><span>{t}<small>{v === CARD && card ? `Сразу на сайте. ${onlineNote(freeNow)}` : 'Ссылку на оплату пришлёт менеджер после подтверждения заказа'}</small></span></label>
           ))}
           {loggedIn && (
             <div class="order__pts">
@@ -552,12 +551,20 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
           ))}
         </ul>
         <p class="dr__total"><span>Товары</span><b>{fmt(cartTotal.value)}</b></p>
+        <p class="dr__total dr__total--sub">
+          <span>Доставка</span>
+          <b>{deliveryRub === 0 ? 'бесплатно' : deliveryRub === null ? '—' : fmt(deliveryRub)}</b>
+        </p>
         {loggedIn && q && q.pointsUsed > 0 && (
           <dl class="order__sum-pts">
             <div><dt>Баллами{API_MODE ? '' : ' (демо)'}</dt><dd>−{q.pointsUsed.toLocaleString('ru-RU')}</dd></div>
             <div><dt>{API_MODE ? 'К оплате' : 'С баллами (демо)'}</dt><dd>{fmt(q.payRub)}</dd></div>
           </dl>
         )}
+        <p class="dr__total dr__total--big">
+          <span>Итого</span>
+          <b>{deliveryRub === null ? `${fmt(totalRub)} + доставка` : fmt(totalRub)}</b>
+        </p>
         {!HIDE_LK && earn > 0 && (
           <p class="order__earn">
             <Crown />
@@ -567,13 +574,15 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
             </span>
           </p>
         )}
-        {freeNow ? (
+        {f.delivery === 'pickup' ? (
+          <p class="dr__note dr__free">Самовывоз – бесплатно: {PICKUP.city}, {PICKUP.address}.</p>
+        ) : freeNow ? (
           <p class="dr__note dr__free">Доставка СДЭК – бесплатно: к оплате от {fmt(FREE_DELIVERY_FROM)}.</p>
         ) : (
           <p class="dr__note">
             {cartTotal.value >= FREE_DELIVERY_FROM
               ? `С баллами к оплате меньше ${fmt(FREE_DELIVERY_FROM)} – доставка СДЭК по тарифам службы. Спишите меньше баллов – и доставка станет бесплатной.`
-              : `До бесплатной доставки – ${fmt(toFreeDelivery(payable))}. Сейчас доставка СДЭК по тарифам службы, менеджер посчитает её после заказа.`}
+              : `До бесплатной доставки – ${fmt(toFreeDelivery(payable))}. Сейчас доставка по тарифам СДЭК: цена появится в сумме заказа, когда выберете пункт выдачи.`}
           </p>
         )}
       </aside>

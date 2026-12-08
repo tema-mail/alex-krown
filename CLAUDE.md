@@ -23,6 +23,9 @@
 ## Магазин «Вариант 1» (`/v1/`) – из него делаются следующие версии
 - Данные: `node scripts/v1-data.mjs` → `src/data/v1/{products,sections,pages}.json` + фото `public/v1/img/`
   (товары и описания – из снимка магазина и страниц товаров копии; разделы – как на оригинале).
+- Превью ссылок в соцсетях: обложка бренда – `sh scripts/og-cover.sh` → `public/v1/og-cover.jpg`,
+  товары и «О бренде» – `node scripts/og-products.mjs` → `public/v1/og/*.jpg` (1200×630 JPEG).
+  После смены фото товаров – запустить второй скрипт, он пересоберёт только изменившиеся.
 - Код: `src/v1/` (site.ts – данные и адреса, store.ts – корзина/избранное, client.ts – общий скрипт страниц,
   feeds.ts – фиды и sitemap, views/ – шаблоны, islands/ – Preact: Sheets, ProductBuy, Order, FavPage),
   каркас `src/layouts/V1.astro`, страницы `src/pages/v1/`, стили home.css + home-blocks.css + v1.css.

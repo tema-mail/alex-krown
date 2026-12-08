@@ -4,7 +4,7 @@
     Факты хроники проверены 16.10.2026 по самим публикациям (ссылки ниже). */
 import V1 from '../../layouts/V1.astro';
 import '../../styles/about.css';
-import { v1, asset, BRAND } from '../site';
+import { v1, asset, ogImg, BRAND } from '../site';
 
 const a = (n: string) => asset(`v1/about/${n}.webp`);
 const home = (n: string) => asset(`home/img/${n}.webp`);
@@ -45,7 +45,7 @@ const ld = [
 ];
 ---
 
-<V1 title="О бренде ALEX KROWN – основатель Алексей Жоркин, показы и пресса" description="ALEX KROWN – бренд дизайнерской одежды Алексея Жоркина из Новосибирска: киберпанк и футуризм, монохром и асимметрия. Показы в Милане и Москве, публикации в прессе." path="about" ld={ld} image={a('founder')}>
+<V1 title="О бренде ALEX KROWN – основатель Алексей Жоркин, показы и пресса" description="ALEX KROWN – бренд дизайнерской одежды Алексея Жоркина из Новосибирска: киберпанк и футуризм, монохром и асимметрия. Показы в Милане и Москве, публикации в прессе." path="about" ld={ld} image={ogImg('about-founder')}>
   <main class="ab">
     <header class="ab-top wrap">
       <nav aria-label="Хлебные крошки"><ol class="crumbs"><li><a href={v1('')}>Главная</a></li><li><span aria-current="page">О бренде</span></li></ol></nav>

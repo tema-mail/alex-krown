@@ -7,7 +7,7 @@ import ProductCard from '../ProductCard.astro';
 import ProductBuy from '../islands/ProductBuy';
 import { BASE_RATE, HIDE_LK, PROGRAM } from '../loyalty';
 import { FREE_DELIVERY_RULE } from '../delivery';
-import { v1, img, asset, srcset, rub, byUid, homeSection, sectionName, sections, infoPages, metaDescription, minPrice, priceVaries, BRAND, type Product } from '../site';
+import { v1, img, ogImg, asset, srcset, rub, byUid, homeSection, sectionName, sections, infoPages, metaDescription, minPrice, priceVaries, BRAND, type Product } from '../site';
 
 interface Props { p: Product }
 const { p } = Astro.props;
@@ -53,7 +53,7 @@ const videos = (p.videos ?? []).filter((v) => v.file);
 
 <V1
   title={p.seoTitle || `${p.title} – купить ${priceVaries(p) ? 'от' : 'за'} ${rub(minPrice(p))} | ${BRAND}`} description={p.seoDescr || description} path={p.path} ld={ld}
-  image={first ? img(first.name) : undefined} ogType="product"
+  image={first ? ogImg(first.name) : undefined} ogType="product"
   lcp={first ? { href: img(first.name + '-s'), srcset: srcset(first), sizes: '(max-width: 900px) 82vw, 52vw' } : undefined}
 >
   <main class="page">

@@ -391,6 +391,16 @@
   justify-content: space-between;
   font-size: 16px;
 }
+/* строки сводки заказа: доставка – мельче, итог – крупнее и с чертой (владелец 08.12.2026) */
+.dr__total--sub {
+  font-size: 14px;
+  color: var(--mute);
+}
+.dr__total--big {
+  font-size: 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
 .dr__note {
   font-size: 12px;
   color: var(--mute);

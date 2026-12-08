@@ -3,7 +3,7 @@
     (2 карточки в ряд на телефоне). SEO: title/description оригинала, BreadcrumbList, ItemList. */
 import V1 from '../../layouts/V1.astro';
 import ProductCard from '../ProductCard.astro';
-import { v1, byUid, sections, subsOf, sectionName, MENU, type Section } from '../site';
+import { v1, ogImg, byUid, sections, subsOf, sectionName, MENU, type Section } from '../site';
 
 interface Props { s: Section }
 const { s } = Astro.props;
@@ -32,7 +32,7 @@ const ld = [
 const cover = list[0]?.photos[0];
 ---
 
-<V1 title={s.title || `${s.h1} – купить онлайн`} description={s.description || s.h1} path={s.path} ld={ld} image={cover ? `${import.meta.env.BASE_URL.replace(/\/$/, '')}/v1/img/${cover.name}.webp` : undefined}>
+<V1 title={s.title || `${s.h1} – купить онлайн`} description={s.description || s.h1} path={s.path} ld={ld} image={cover ? ogImg(cover.name) : undefined}>
   <main class="page">
     <nav aria-label="Хлебные крошки">
       <ol class="crumbs">{crumbs.map(([n, p], i) => <li>{i < crumbs.length - 1 ? <a href={v1(p)}>{n}</a> : <span aria-current="page">{n}</span>}</li>)}</ol>

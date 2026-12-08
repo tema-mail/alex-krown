@@ -98,6 +98,8 @@ export const v1 = (path = '') => {
 /** Адрес файла из public/ с учётом подпапки */
 export const asset = (p: string) => `${BASE}/${p.replace(/^\//, '')}`;
 export const img = (name: string) => asset(`v1/img/${name}.webp`);
+/** превью товара для ссылок в соцсетях: 1200x630 JPEG, собирает scripts/og-products.mjs */
+export const ogImg = (name: string) => asset(`v1/og/${name}.jpg`);
 /** srcset фото товара: 480 и 960 px */
 export const srcset = (ph: Photo) => (ph.w > 480 ? `${img(ph.name + '-s')} 480w, ${img(ph.name)} ${ph.w}w` : `${img(ph.name)} ${ph.w}w`);
 export const rub = (n: number) => n.toLocaleString('ru-RU').replace(/ /g, ' ') + ' ₽';

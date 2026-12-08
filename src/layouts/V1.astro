@@ -48,7 +48,8 @@ const metrikaTag = metrika
 const OG_COVER = asset('v1/og-cover.jpg');
 const ogPath = image ?? OG_COVER;
 const ogImage = new URL(ogPath, Astro.site).href;
-const ogCover = ogPath === OG_COVER;
+/* обложка бренда и превью товаров (scripts/og-products.mjs) – оба 1200x630 JPEG */
+const ogCover = ogPath === OG_COVER || ogPath.includes('/v1/og/');
 const ogMime = /\.jpe?g$/.test(ogPath) ? 'image/jpeg' : /\.png$/.test(ogPath) ? 'image/png' : 'image/webp';
 const org = {
   '@context': 'https://schema.org',
