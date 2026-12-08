@@ -4,8 +4,8 @@ const STORAGE_KEY = 'ak-cookie-consent';
 
 /**
  * Согласие на cookie – перенос острова EV SIBIR (src/components/islands/CookieBanner.tsx): 152-ФЗ ст. 9, Метрика
- * с Вебвизором ставит аналитические cookie. Окно крупное (на телефоне – половина экрана снизу, на компьютере – по
- * центру), «Отказаться» – маленькой ссылкой: согласие добровольное. 'accepted' включает Метрику (layouts/V1.astro,
+ * с Вебвизором ставит аналитические cookie. Окно небольшое и сайт не перекрывает (владелец 08.12.2026): на телефоне
+ * – полоской снизу, на компьютере – в правом нижнем углу; «Отказаться» – маленькой ссылкой: согласие добровольное. 'accepted' включает Метрику (layouts/V1.astro,
  * window.akInitMetrika), 'declined' – нет. Окно есть только там, где стоит счётчик (боевой домен).
  */
 export default function CookieBanner({ policyHref }: { policyHref: string }) {
@@ -38,7 +38,7 @@ export default function CookieBanner({ policyHref }: { policyHref: string }) {
 
   return (
     <div class="cookie-backdrop">
-      <div class="cookie-banner" role="dialog" aria-modal="true" aria-labelledby="cookie-title">
+      <div class="cookie-banner" role="dialog" aria-labelledby="cookie-title">
         <p class="cookie-banner__title" id="cookie-title">Мы используем cookie</p>
         <p class="cookie-banner__text">
           Cookie и Яндекс Метрика помогают понять, какие вещи и страницы интересны, и делать магазин удобнее. Подробнее – в{' '}
