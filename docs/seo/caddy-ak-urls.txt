@@ -1317,8 +1317,6 @@
 		/mensize/ /size_chart/
 		/unisexsize /size_chart/
 		/unisexsize/ /size_chart/
-		/care /recomendation/
-		/care/ /recomendation/
 		/firmware-73804 /catalog/firmware/
 		/firmware-73804/ /catalog/firmware/
 		/dev /

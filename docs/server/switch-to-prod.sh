@@ -102,9 +102,10 @@ with open(caddyfile_path) as f:
 with open(template_path) as f:
     template = f.read()
 
-# Проверить что alex-krown.com ещё не в конфиге
-if 'alex-krown.com' in caddyfile:
-    print("Caddy: alex-krown.com уже есть в конфиге, пропускаю")
+# Проверить что блок сайта ещё не добавлен. Искать именно маркер блока: слова «alex-krown.com»
+# встречаются и в комментариях (например про admin.alex-krown.com), от них проверка срабатывала впустую.
+if re.search(r'(?m)^# >>> shop-ak-prod:', caddyfile):
+    print("Caddy: блок shop-ak-prod уже есть в конфиге, пропускаю")
     sys.exit(0)
 
 # Извлечь ak-urls блок из текущего crown.deford.ru
