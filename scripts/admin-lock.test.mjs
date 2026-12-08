@@ -11,6 +11,7 @@ import { openBox } from './admin-open.mjs';
 
 const OWNER = { login: 'owner-test', pass: 'owner-test-pass-0001' };
 const SVERH = { login: 'sverh-test', pass: 'sverh-test-pass-0002' };
+const SUPER = { login: 'super-test', pass: 'super-test-pass-0003' };
 const sec = (p) => `${p.login}\n${p.pass}`;
 const LOCK = path.join(path.dirname(new URL(import.meta.url).pathname), 'lock-admin.mjs');
 
@@ -62,6 +63,14 @@ test('lock-admin без СВЕРХ: один вход владельца, сбо
   assert.equal(box.keys.length, 1);
   assert.match(await openBox(box, OWNER.login, OWNER.pass), /<h1>Заявки/);
   await assert.rejects(openBox(box, SVERH.login, SVERH.pass));
+});
+
+test('lock-admin с супер админом: три входа, каждый открывает свой', async () => {
+  const { out, box } = lockFixture({ SVERH_LOGIN: SVERH.login, SVERH_PASS: SVERH.pass, SUPER_LOGIN: SUPER.login, SUPER_PASS: SUPER.pass });
+  assert.match(out, /входов: 3/);
+  assert.equal(box.keys.length, 3);
+  for (const p of [OWNER, SVERH, SUPER]) assert.match(await openBox(box, p.login, p.pass), /<h1>Заявки/);
+  await assert.rejects(openBox(box, SUPER.login, 'неверный-пароль-12'));
 });
 
 test('без пары владельца lock-admin падает – открытая админка не уходит', () => {
