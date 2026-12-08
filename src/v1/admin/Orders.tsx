@@ -3,8 +3,10 @@ import { useMemo, useState } from 'preact/hooks';
 /* «Продажи» и «Заявки» админки магазина «Вариант 1» – по модели заказов Тильды: номер, дата, покупатель,
    состав с размерами, сумма, доставка, способ и статус оплаты, статус заказа, источник (UTM), история.
    Заявки – обращения без оплаты (формы, «перезвоните»), этапы как на доске.
-   Своего приёмника заказов у сайта пока нет (заказ уходит в Telegram или MAX), поэтому без данных показывается
-   сразу пример с пометкой (как у эталона Elite Rose), кнопка «Скрыть пример» показывает пустой список. */
+   С 08.12.2026 заказы с боевого сайта принимает сервер магазина и ведёт их админка магазина (ADMIN_URL):
+   настоящие заказы, оплаты и статусы – там. Сюда они встанут, когда подключим служебный вход «только чтение»
+   (docs/ТЕХДОЛГ.md). Пока своих данных нет – показывается пример с пометкой и переход в админку магазина. */
+const ADMIN_URL = 'https://admin.alex-krown.com/orders/';
 
 export type PayStatus = 'не оплачен' | 'оплачен' | 'частично' | 'возврат';
 export type OrderStatus = 'новый' | 'подтверждён' | 'собран' | 'отправлен' | 'получен' | 'отменён';
@@ -75,7 +77,7 @@ function SalesView({ orders: init, example }: { orders: Order[]; example: boolea
             ))}
           </tbody>
         </table>
-        {shown.length === 0 && <p class="muted" style="padding:28px;text-align:center">{orders.length ? 'Ничего не найдено' : 'Заказов пока нет – они появятся, когда подключим приём заказов с сайта'}</p>}
+        {shown.length === 0 && <p class="muted" style="padding:28px;text-align:center">{orders.length ? 'Ничего не найдено' : 'Здесь заказов пока нет – настоящие лежат в админке магазина'}</p>}
       </div>
 
       {open && (
@@ -187,9 +189,10 @@ export default function Orders({ mode, orders, leads, sampleOrders, sampleLeads 
       {empty && (
         <p class="demo-note">
           {mode === 'sales'
-            ? (example ? 'Пример. ' : '') + 'Своего приёмника заказов у сайта пока нет: заказ с сайта уходит менеджеру в Telegram или MAX, прежние заказы – в кабинете Тильды. Сюда заказы начнут падать, когда подключим приём.'
-            : (example ? 'Пример доски. ' : '') + 'Сейчас заказы с сайта уходят сообщением в Telegram или MAX – сюда заявки начнут падать, когда подключим приёмник заявок.'}
-          <button class="btn" style="margin-left:auto" onClick={() => setExample(!example)}>{example ? 'Скрыть пример' : 'Показать пример'}</button>
+            ? (example ? 'Пример. ' : '') + 'Настоящие заказы с сайта принимает сервер магазина – смотреть и вести их нужно в админке магазина. Здесь они появятся, когда свяжем две админки.'
+            : (example ? 'Пример доски. ' : '') + 'На сайте одна форма – оформление заказа, поэтому заявка и есть заказ. Настоящие обращения лежат в админке магазина: неоплаченные – в колонке «Ждут оплаты». Здесь они появятся, когда свяжем две админки.'}
+          <a class="btn primary" style="margin-left:auto" href={ADMIN_URL} target="_blank" rel="noopener">Открыть в админке магазина</a>
+          <button class="btn" onClick={() => setExample(!example)}>{example ? 'Скрыть пример' : 'Показать пример'}</button>
         </p>
       )}
       {mode === 'sales' ? <SalesView key={String(example)} orders={example ? sampleOrders : orders} example={example} /> : <LeadsView key={String(example)} leads={example ? sampleLeads : leads} example={example} />}
