@@ -1,0 +1,67 @@
+# Админка боевого магазина ALEX KROWN. Отдельный хост – так требует API: /api/admin/* отвечает только
+# на адресе админки, на адресе витрины – «нет такого адреса» (ПЛАН-S5, решение 13).
+#
+# Пока у домена нет записи admin.alex-krown.com, админка живёт на служебном адресе nip.io – он
+# резолвится в IP сервера сам, без правок DNS (так же раньше жили стенды). Захочет владелец красивый
+# адрес – добавить запись A admin.alex-krown.com → 168.113.179.49, заменить хост в блоке ниже и
+# PUBLIC_ADMIN_ORIGIN у shop-ak-prod-api, перезапустить контейнер и перезагрузить Caddy.
+# >>> shop-ak-prod-admin: боевая админка магазина ALEX KROWN (admin-ak.168.113.179.49.nip.io) – отдельный экземпляр,
+# смотрит в боевую базу (shop-ak-prod-api). Админка стенда (admin.crown.deford.ru) остаётся как есть.
+admin-ak.168.113.179.49.nip.io {
+	# порт 80 сервера держит nginx (301 на https) – сертификат только через TLS-ALPN на 443
+	tls {
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+	encode gzip zstd
+
+	handle /robots.txt {
+		respond "User-agent: *
+Disallow: /
+" 200
+	}
+
+	header {
+		X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Cache-Control "no-store"
+		-Server
+	}
+
+	# страницы – только с сессией сотрудника, без неё – на вход «/?next=…» (тот же блок, что у админки стенда)
+	@staff_only not path / /reset/* /_astro/* /api/admin/* /robots.txt
+	forward_auth @staff_only shop-ak-prod-api:3000 {
+		uri /api/admin/me?
+		@anon status 401
+		handle_response @anon {
+			redir * /?next={http.request.uri_escaped} 302
+		}
+	}
+
+	handle /api/admin/* {
+		reverse_proxy shop-ak-prod-api:3000
+	}
+	handle {
+		reverse_proxy shop-ak-prod-admin:8080
+	}
+
+	# запрос поиска клиентов (?q=) в журнал не пишется (ПЛАН-S6f, решение 10)
+	log {
+		output stdout
+		format filter {
+			wrap console
+			fields {
+				request>uri query {
+					delete q
+				}
+			}
+		}
+	}
+}
+# <<< shop-ak-prod-admin
