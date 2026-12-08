@@ -251,7 +251,8 @@ export default function Orders({ mode }: { mode: 'sales' | 'leads' }) {
 
   return (
     <div>
-      <p class="demo-note">
+      <p class={`sync sync--${err ? 'off' : 'on'}`}>
+        <span class="sync__dot" />
         {err
           ? `Не удалось получить заявки: ${err}`
           : list === null
@@ -259,8 +260,10 @@ export default function Orders({ mode }: { mode: 'sales' | 'leads' }) {
             : mode === 'sales'
               ? `Заказы с сайта: ${list.length}. Данные с сервера магазина, обновлены ${when}.`
               : `Заявки с сайта: ${list.length}. Заявка и заказ здесь – одно и то же: на сайте одна форма, оформление заказа. Этап берётся из статуса заказа, обновлено ${when}.`}
-        <button class="btn" style="margin-left:auto" disabled={busy} onClick={() => void load()}>{busy ? 'Обновляем…' : 'Обновить'}</button>
-        <a class="btn" href={ADMIN_URL} target="_blank" rel="noopener">Статусы и оплаты</a>
+        <span style="margin-left:auto;display:flex;gap:8px">
+          <button class="btn" disabled={busy} onClick={() => void load()}>{busy ? 'Обновляем…' : 'Обновить'}</button>
+          <a class="btn" href={ADMIN_URL} target="_blank" rel="noopener">Статусы и оплаты</a>
+        </span>
       </p>
       {mode === 'sales' ? <SalesView orders={orders} /> : <LeadsView leads={leads} />}
     </div>
