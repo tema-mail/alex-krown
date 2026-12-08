@@ -4,9 +4,6 @@
    Коробка и вес (1 кг, 40×30×10 см на позицию) заданы в настройках магазина, здесь их нет.
    Поиск города СДЭК ведёт по полному названию: «моск» не находит, «Москва» находит. */
 
-/** Наценка к тарифу СДЭК – как было в настройках интеграции на Тильде (владелец 08.12.2026). */
-export const CDEK_MARKUP = 150;
-
 export interface CdekCity {
   id: string;
   title: string;
@@ -47,14 +44,15 @@ export async function cdekPoints(location: string): Promise<CdekPoint[]> {
   return Array.isArray(r.points) ? r.points : [];
 }
 
-/** Цена и срок до города; цена – тариф СДЭК плюс наценка. */
+/** Цена и срок до города. Наценка магазина (150 ₽) и порог бесплатной доставки – в настройках магазина на сервере
+    (владелец 08.12.2026): одно число на витрине, в заказе и в платеже. Здесь цену не правим. */
 export async function cdekQuote(location: string, qty: number): Promise<CdekPrice> {
   const r = await ask<CdekPrice>('/api/delivery/quote', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ service: 'cdek', location, qty: Math.min(Math.max(qty, 1), 99) }),
   });
-  return { priceRub: Math.round(r.priceRub) + CDEK_MARKUP, daysMin: r.daysMin, daysMax: r.daysMax };
+  return { priceRub: Math.round(r.priceRub), daysMin: r.daysMin, daysMax: r.daysMax };
 }
 
 /** Срок словами: «4–5 дней» или «3 дня». */

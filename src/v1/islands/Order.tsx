@@ -44,13 +44,16 @@ const LAST = 'ak_v1_last_order';
    ЮKassa. Магазин отдаёт оплату картой (payments.available) – покупатель уходит на страницу банка сразу;
    не отдаёт – тот же способ, но ссылку присылает менеджер. */
 const CARD = 'card';
-/* free – доставка бесплатная (к оплате после баллов от порога, delivery.ts) */
-const onlineNote = (free: boolean) =>
+/* Что оплачивается картой (08.12.2026: доставку считает магазин и включает в платёж). paid: 'free' – доставка
+   бесплатная (порог или самовывоз), 'with' – в платеже вместе с товарами, 'later' – пункт выдачи ещё не выбран. */
+const onlineNote = (paid: 'free' | 'with' | 'later') =>
   STAND
     ? 'Стенд тестовый: оплата не настоящая, деньги не списываются – проверяем только вид и порядок действий'
-    : free
+    : paid === 'free'
       ? 'Картой оплачиваются товары, доставка бесплатная'
-      : 'Картой оплачиваются товары, доставку менеджер посчитает отдельно';
+      : paid === 'with'
+        ? 'Картой оплачивается заказ вместе с доставкой'
+        : 'Картой оплачиваются товары, доставку добавим к оплате, когда выберете пункт выдачи';
 const PAYMENT = [
   ['card', STAND ? 'Картой, ЮMoney или по телефону (тестовый стенд – без реальной оплаты)' : 'Картой, ЮMoney или по телефону (ЮKassa)'],
   ['dolyami', 'Долями от Т-Банка'],
@@ -80,6 +83,15 @@ const phoneOk = (s: string) => /^7\d{10}$/.test(s.replace(/\D/g, ''));
    покупателя; способы – подписями, как на экране. Сервер принимает строки до 300 знаков (обрезка не режет эмодзи
    пополам: половинка символа – ошибка jsonb), пустые поля не шлём */
 const label = (list: readonly (readonly string[])[], code: string) => list.find((x) => x[0] === code)?.[1] ?? code;
+/* Выбранная доставка структурно – для заказа на сервере (08.12.2026): по этим полям магазин сам считает цену у СДЭК
+   (с наценкой и порогом из своих настроек), кладёт её в сумму платежа и создаёт накладную из админки. Пункт ещё не
+   выбран – не шлём: сервер отказал бы «выберите пункт выдачи». */
+const deliveryOf = (f: Form, chosen: CdekChoice | null) => {
+  if (f.delivery === 'pickup') return { method: 'pickup' as const };
+  if (f.delivery === 'cdek' && chosen?.point) return { method: 'cdek' as const, location: chosen.city.id, point: chosen.point.code };
+  return null;
+};
+
 const recipientOf = (f: Form, chosen: CdekChoice | null) => {
   /* СДЭК: город и пункт выдачи – выбранные в списке службы, со стоимостью и сроком для менеджера.
      Срочная доставка – поля от руки, выбор пункта к ней не относится. */
@@ -128,7 +140,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   /* payOrderId – заказ на сервере, который платится картой; payError – оплата не открылась (заказ записан) */
   /* sent – заказ принят сервером магазина (боевой сайт и стенд): менеджеру он уходит сам.
      Без сервера (демо-показ на Pages) заказ никуда не уходит – экран об этом и говорит. */
-  const [done, setDone] = useState<{ no: string; sent?: boolean; total?: number; freeDelivery?: boolean; lk?: boolean; payOrderId?: string; payError?: string } | null>(null);
+  const [done, setDone] = useState<{ no: string; sent?: boolean; total?: number; freeDelivery?: boolean; payNote?: 'free' | 'with' | 'later'; lk?: boolean; payOrderId?: string; payError?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [usePoints, setUsePoints] = useState(false);
   /* сколько баллов списать: null – максимум, что можно (баланс и не больше доли списания программы) */
@@ -213,6 +225,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
      самовывоз – бесплатно, СДЭК – тариф службы с наценкой, а от порога – бесплатно. Пункт ещё не выбран – цены нет. */
   const deliveryRub = f.delivery === 'pickup' || freeNow ? 0 : (cdek?.price?.priceRub ?? null);
   const totalRub = payable + (deliveryRub ?? 0);
+  const paidNote: 'free' | 'with' | 'later' = deliveryRub === null ? 'later' : deliveryRub === 0 ? 'free' : 'with';
 
   if (!ready) return <p class="pp__hint">Загружаем корзину…</p>;
 
@@ -224,7 +237,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
         <h2 class="h2">Спасибо за заказ!</h2>
         <p>
           Заказ <b>{done.no}</b> принят
-          {done.total ? <> на сумму <b>{fmt(done.total)}</b>{done.freeDelivery ? '' : ' без доставки'}</> : ''}.
+          {done.total ? <> на сумму <b>{fmt(done.total)}</b>{done.payNote === 'later' ? ' без доставки' : ''}</> : ''}.
         </p>
         {done.payOrderId && (
           <div class="order__pay">
@@ -243,11 +256,11 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
                 {busy ? 'Открываем оплату…' : 'Оплатить картой'}
               </button>
             </p>
-            <p class="pp__hint">{onlineNote(!!done.freeDelivery)}.</p>
+            <p class="pp__hint">{onlineNote(done.payNote ?? 'later')}.</p>
           </div>
         )}
         <p>
-          Менеджер свяжется с вами, подтвердит наличие размеров, {done.freeDelivery ? 'оформит бесплатную доставку' : 'посчитает доставку'}
+          Менеджер свяжется с вами, подтвердит наличие размеров, {done.freeDelivery ? 'оформит бесплатную доставку' : done.payNote === 'with' ? 'оформит доставку' : 'посчитает доставку'}
           {done.payOrderId ? '.' : ' и пришлёт ссылку на оплату.'}
         </p>
         {done.lk && <p class="pp__hint">Заказ и баллы за него видны в <a class="order__lk" href={v1url('account/orders')}>личном кабинете</a>.</p>}
@@ -295,9 +308,10 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
        Вошедший идёт через движок кабинета (баллы), гость – через /api/guest-orders (docs/server/README.md).
        Без сервера (демо-показ на Pages) заказ никуда не уходит – ветка ниже только показывает это. */
     if (API_MODE) {
-      const sig = JSON.stringify([lkLines(), recipientOf(f, cdek), usePoints, pointsReq]);
+      const sig = JSON.stringify([lkLines(), recipientOf(f, cdek), deliveryOf(f, cdek), usePoints, pointsReq]);
       const a = attempt.v?.sig === sig ? attempt.v : (attempt.v = { sig, no: orderNo(), rnd: rndHex() });
       const no = a.no;
+      const delivery = deliveryOf(f, cdek);
       let payRub = cartTotal.value;
       let payOrderId: string | undefined;
       setBusy(true);
@@ -312,6 +326,9 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
             meta: { externalNum: no, attribution: orderAttribution() } as { externalNum: string },
             idempotencyKey: `ak:${no}:${a.rnd}`,
             recipient: recipientOf(f, cdek),
+            /* самовывоза в типе движка нет (там только службы и курьер магазина) – сервер пишет такой выбор
+               в заказ как есть, цены у него нет */
+            ...(delivery ? { delivery: delivery as unknown as NonNullable<Parameters<ShopApi['placeOrder']>[0]['delivery']> } : {}),
           };
           let placed;
           try {
@@ -331,6 +348,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
               lines: lkLines(),
               meta: { externalNum: no, attribution: orderAttribution() },
               recipient: recipientOf(f, cdek),
+              ...(delivery ? { delivery } : {}),
               consent: { pdn: true },
             }),
           });
@@ -351,8 +369,9 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
       }
       setBusy(false);
       attempt.v = null;
-      const freeDelivery = isFreeDelivery(payRub);
-      const order = { no, sent: true, total: payRub, freeDelivery, lk: loggedIn, ...(payOrderId ? { payOrderId } : {}) };
+      /* порог бесплатной доставки – по деньгам за товары; payRub с сервера уже с доставкой, по нему порог не считать */
+      const freeDelivery = freeNow;
+      const order = { no, sent: true, total: payRub, freeDelivery, payNote: paidNote, lk: loggedIn, ...(payOrderId ? { payOrderId } : {}) };
       /* заказ отправлен – «покупка» в Метрике (оплата у ALEX KROWN – после, у менеджера или картой) */
       ecPurchase(no, items.map((i) => ({ uid: i.uid, title: i.title, price: i.price, size: i.size, qty: i.qty })), cartTotal.value);
       try {
@@ -471,7 +490,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
         <fieldset>
           <legend>Оплата</legend>
           {PAYMENT.map(([v, t]) => (
-            <label class="radio"><input type="radio" name="payment" value={v} checked={f.payment === v} onChange={set('payment')} /><span>{t}<small>{v === CARD && card ? `Сразу на сайте. ${onlineNote(freeNow)}` : 'Ссылку на оплату пришлёт менеджер после подтверждения заказа'}</small></span></label>
+            <label class="radio"><input type="radio" name="payment" value={v} checked={f.payment === v} onChange={set('payment')} /><span>{t}<small>{v === CARD && card ? `Сразу на сайте. ${onlineNote(paidNote)}` : 'Ссылку на оплату пришлёт менеджер после подтверждения заказа'}</small></span></label>
           ))}
           {loggedIn && (
             <div class="order__pts">
@@ -522,7 +541,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
         </label>
         {/* кнопка активна всегда: нажатие без галочки и полей показывает, что заполнить (17.11.2026) */}
         <button type="submit" class="btn btn--solid" disabled={busy}>{busy ? 'Отправляем заказ…' : online ? 'Оплатить картой' : 'Оформить заказ'}</button>
-        {online && <p class="pp__hint">{onlineNote(freeNow)}.</p>}
+        {online && <p class="pp__hint">{onlineNote(paidNote)}.</p>}
         {tried && bad && <p class="field__err" role="alert">Проверьте отмеченные поля</p>}
         {sendError && <p class="field__err" role="alert">{sendError} Или позвоните: <a href={ORDER_PHONE.href}>{ORDER_PHONE.text}</a>.</p>}
         <p class="pp__hint">Нажимая «{online ? 'Оплатить картой' : 'Оформить заказ'}», вы принимаете условия <a href={offerHref} target="_blank" rel="noopener">договора оферты</a> и <a href={policyHref} target="_blank" rel="noopener">политики конфиденциальности</a>.</p>
