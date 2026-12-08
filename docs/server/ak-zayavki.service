@@ -1,0 +1,9 @@
+[Unit]
+Description=Заявки и заказы магазина ALEX KROWN для админки сайта
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ak-zayavki.sh
+TimeoutStartSec=120
+Nice=10

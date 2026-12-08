@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { humanError, zayavki, type ShopOrder } from './save';
 
 /* «Продажи» и «Заявки» админки магазина «Вариант 1» – по модели заказов Тильды: номер, дата, покупатель,
    состав с размерами, сумма, доставка, способ и статус оплаты, статус заказа, источник (UTM), история.
    Заявки – обращения без оплаты (формы, «перезвоните»), этапы как на доске.
-   С 08.12.2026 заказы с боевого сайта принимает сервер магазина и ведёт их админка магазина (ADMIN_URL):
-   настоящие заказы, оплаты и статусы – там. Сюда они встанут, когда подключим служебный вход «только чтение»
-   (docs/ТЕХДОЛГ.md). Пока своих данных нет – показывается пример с пометкой и переход в админку магазина. */
+   С 08.12.2026 здесь настоящие заказы боевого сайта (владелец: «делай, чтобы заявки туда и шли»): сервер
+   отдаёт их по адресу /ak-save/zayavki – то, что покупатель оставил в форме (имя, телефон, город, состав,
+   комментарий, источник) и статус заказа. Данные обновляются раз в минуту, список – каждую минуту сам.
+   Этап заявки берётся из статуса заказа, менять его и работать с оплатами – в админке магазина (ADMIN_URL). */
 const ADMIN_URL = 'https://admin.alex-krown.com/orders/';
 
 export type PayStatus = 'не оплачен' | 'оплачен' | 'частично' | 'возврат';
@@ -29,8 +31,54 @@ const dt = (s: string) => new Date(s).toLocaleString('ru-RU', { day: '2-digit', 
 const sum = (o: Order) => o.items.reduce((s, i) => s + i.price * i.qty, 0) - (o.discount ?? 0) + (o.delivery.cost ?? 0);
 const payColor: Record<PayStatus, string> = { 'не оплачен': '#b0333f', оплачен: '#1f7a4d', частично: '#a86b00', возврат: '#55605d' };
 
-function SalesView({ orders: init, example }: { orders: Order[]; example: boolean }) {
-  const [orders, setOrders] = useState(init);
+const ORDER_STATUS: Record<string, OrderStatus> = {
+  awaiting_payment: 'новый', paid: 'подтверждён', shipped: 'отправлен', delivered: 'получен', settled: 'получен', cancelled: 'отменён',
+};
+const PAY_STATUS: Record<string, PayStatus> = {
+  awaiting_payment: 'не оплачен', paid: 'оплачен', shipped: 'оплачен', delivered: 'оплачен', settled: 'оплачен', cancelled: 'не оплачен',
+};
+const STAGE_BY_STATUS: Record<string, Lead['stage']> = {
+  awaiting_payment: 'новая', paid: 'в работе', shipped: 'в работе', delivered: 'выполнена', settled: 'выполнена', cancelled: 'отказ',
+};
+/** «Платье B & W, размер L» → название и размер отдельно (на сайте размер входит в позицию заказа) */
+const splitSize = (title: string) => {
+  const m = /^(.*),\s*размер\s+(.+)$/i.exec(title);
+  return m ? { title: m[1], size: m[2] } : { title, size: '–' };
+};
+
+function toOrder(o: ShopOrder): Order {
+  const items: OrderItem[] = o.items.map((i, n) => ({ uid: `${o.id}-${n}`, ...splitSize(i.title), qty: i.qty, price: i.price }));
+  const goods = items.reduce((s, i) => s + i.price * i.qty, 0);
+  /* в сумме заказа уже есть доставка и списанные баллы – раскладываем разницу, чтобы итог совпал с сервером */
+  const diff = Math.round((o.total - goods) * 100) / 100;
+  const history = [{ at: o.placedAt, text: 'Заказ оформлен на сайте' }];
+  if (o.paidAt) history.push({ at: o.paidAt, text: 'Оплата получена' });
+  return {
+    id: o.num, createdAt: o.placedAt,
+    customer: { name: o.name || 'Без имени', phone: o.phone || '–', email: o.email || undefined, city: o.city || '–', address: o.address || undefined },
+    items,
+    delivery: { method: o.delivery || '–', cost: diff > 0 ? diff : 0 },
+    discount: diff < 0 ? -diff : 0,
+    payment: { method: o.payment || '–', status: PAY_STATUS[o.status] ?? 'не оплачен' },
+    status: ORDER_STATUS[o.status] ?? 'новый',
+    source: { channel: o.source || 'Прямой заход' },
+    comment: o.comment || undefined,
+    history,
+  };
+}
+
+function toLead(o: ShopOrder): Lead {
+  const parts = [o.items.map((i) => `${i.title}${i.qty > 1 ? ` × ${i.qty}` : ''}`).join('; '), rub(o.total), o.delivery, o.city, o.comment];
+  return {
+    id: o.num, createdAt: o.placedAt, name: o.name || 'Без имени', phone: o.phone || '–',
+    form: 'Оформление заказа', page: o.page || '/checkout/',
+    message: parts.filter(Boolean).join(' · '),
+    stage: STAGE_BY_STATUS[o.status] ?? 'новая',
+    source: o.source || 'Прямой заход',
+  };
+}
+
+function SalesView({ orders }: { orders: Order[] }) {
   const [st, setSt] = useState('');
   const [pay, setPay] = useState('');
   const [q, setQ] = useState('');
@@ -41,11 +89,6 @@ function SalesView({ orders: init, example }: { orders: Order[]; example: boolea
   }, [orders, st, pay, q]);
   const paid = orders.filter((o) => o.payment.status === 'оплачен' && o.status !== 'отменён');
   const revenue = paid.reduce((s, o) => s + sum(o), 0);
-  const update = (o: Order, patch: Partial<Order>, text: string) => {
-    const next = { ...o, ...patch, history: [...o.history, { at: new Date().toISOString(), text }] };
-    setOrders(orders.map((x) => (x.id === o.id ? next : x)));
-    setOpen(next);
-  };
 
   return (
     <>
@@ -55,7 +98,7 @@ function SalesView({ orders: init, example }: { orders: Order[]; example: boolea
         ))}
       </div>
       <div class="tools">
-        <h1>Продажи {example && <span class="chip">пример</span>}</h1>
+        <h1>Продажи</h1>
         <input type="search" placeholder="Номер, имя, телефон, товар" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
         <select value={st} onChange={(e) => setSt((e.target as HTMLSelectElement).value)} aria-label="Статус заказа"><option value="">Все статусы</option>{FLOW.map((s) => <option>{s}</option>)}</select>
         <select value={pay} onChange={(e) => setPay((e.target as HTMLSelectElement).value)} aria-label="Оплата"><option value="">Любая оплата</option>{PAY.map((s) => <option>{s}</option>)}</select>
@@ -85,14 +128,15 @@ function SalesView({ orders: init, example }: { orders: Order[]; example: boolea
           <div class="ed__bg" onClick={() => setOpen(null)} />
           <div class="ed__panel">
             <header class="ed__head">
-              <div><p class="muted" style="margin:0;font-size:12px">Продажи → заказ {example && '(пример)'}</p><h2>Заказ № {open.id}</h2></div>
+              <div><p class="muted" style="margin:0;font-size:12px">Продажи → заказ</p><h2>Заказ № {open.id}</h2></div>
               <button class="btn" onClick={() => setOpen(null)}>Закрыть</button>
             </header>
             <div class="ed__body">
               <div class="fgrid">
-                <label class="f"><span>Статус заказа</span><select value={open.status} onChange={(e) => update(open, { status: (e.target as HTMLSelectElement).value as OrderStatus }, `Статус: ${(e.target as HTMLSelectElement).value}`)}>{FLOW.map((s) => <option selected={s === open.status}>{s}</option>)}</select></label>
-                <label class="f"><span>Оплата</span><select value={open.payment.status} onChange={(e) => update(open, { payment: { ...open.payment, status: (e.target as HTMLSelectElement).value as PayStatus } }, `Оплата: ${(e.target as HTMLSelectElement).value}`)}>{PAY.map((s) => <option selected={s === open.payment.status}>{s}</option>)}</select></label>
+                <label class="f"><span>Статус заказа</span><b>{open.status}</b></label>
+                <label class="f"><span>Оплата</span><b>{open.payment.status} · {open.payment.method}</b></label>
               </div>
+              <p class="muted" style="margin:0 0 10px">Статус и оплату меняет админка магазина – <a href={ADMIN_URL} target="_blank" rel="noopener">открыть заказ там</a>.</p>
               <h3 class="ed__h3">Покупатель</h3>
               <p>{open.customer.name} · <a href={`tel:${open.customer.phone}`}>{open.customer.phone}</a>{open.customer.email && <> · {open.customer.email}</>}<br />{open.customer.city}{open.customer.address && `, ${open.customer.address}`}</p>
               <h3 class="ed__h3">Состав</h3>
@@ -115,8 +159,8 @@ function SalesView({ orders: init, example }: { orders: Order[]; example: boolea
   );
 }
 
-/* Заявки – как доска EV SIBIR (server/admin.py: board_page, list_page, export_csv, DND_JS): этап меняется
-   перетаскиванием карточки в колонку, вид «Доска / Списком», выгрузка CSV (UTF-8 с BOM, «;») */
+/* Заявки – как доска EV SIBIR (server/admin.py: board_page, list_page, export_csv): вид «Доска / Списком»,
+   выгрузка CSV (UTF-8 с BOM, «;»). Перетаскивания нет: этап берётся из статуса заказа на сервере. */
 const STAGE_TITLE: Record<Lead['stage'], string> = { 'новая': 'Новые', 'в работе': 'В работе', 'выполнена': 'Выполнена', 'отказ': 'Отказ' };
 const leadsCsv = (rows: Lead[]) => {
   const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -125,21 +169,17 @@ const leadsCsv = (rows: Lead[]) => {
   return 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufeff' + [head.join(';'), ...body].join('\r\n'));
 };
 
-function LeadsView({ leads, example }: { leads: Lead[]; example: boolean }) {
-  const [list, setList] = useState(leads);
+function LeadsView({ leads: list }: { leads: Lead[] }) {
   const [q, setQ] = useState('');
   const [src, setSrc] = useState('');
   const [view, setView] = useState<'board' | 'list'>('board');
-  const [drag, setDrag] = useState<string | null>(null);
-  const [over, setOver] = useState<string | null>(null);
   const needle = q.trim().toLowerCase();
   const shown = list.filter((l) => (!src || l.source === src) && (!needle || [l.id, l.name, l.phone].join(' ').toLowerCase().includes(needle)));
   const sources = [...new Set(list.map((l) => l.source))];
-  const drop = (stg: Lead['stage']) => { if (drag) setList(list.map((x) => (x.id === drag ? { ...x, stage: stg } : x))); setDrag(null); setOver(null); };
   return (
     <>
       <div class="tools">
-        <h1>Заявки {example && <span class="chip">пример</span>}</h1>
+        <h1>Заявки</h1>
         <span class="seg">
           <button class={view === 'board' ? 'on' : ''} onClick={() => setView('board')}>Доска</button>
           <button class={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>Списком</button>
@@ -151,10 +191,10 @@ function LeadsView({ leads, example }: { leads: Lead[]; example: boolean }) {
       {view === 'board' ? (
         <div class="kb">
           {STAGES.map((stg) => (
-            <section class={`kb__col${over === stg ? ' is-over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(stg); }} onDragLeave={() => setOver(null)} onDrop={(e) => { e.preventDefault(); drop(stg); }}>
+            <section class="kb__col">
               <h2>{STAGE_TITLE[stg]} <span>{shown.filter((l) => l.stage === stg).length}</span></h2>
               {shown.filter((l) => l.stage === stg).map((l) => (
-                <article class={`kb__card${drag === l.id ? ' is-drag' : ''}`} draggable onDragStart={(e) => { e.dataTransfer?.setData('text/plain', l.id); setDrag(l.id); }} onDragEnd={() => setDrag(null)}>
+                <article class="kb__card">
                   <p class="kb__top"><b>№ {l.id}</b><span class="chip">{l.form}</span></p>
                   <p class="kb__who">{l.name} · {l.phone}</p>
                   {l.message && <p>{l.message}</p>}
@@ -180,22 +220,49 @@ function LeadsView({ leads, example }: { leads: Lead[]; example: boolean }) {
   );
 }
 
-export default function Orders({ mode, orders, leads, sampleOrders, sampleLeads }: { mode: 'sales' | 'leads'; orders: Order[]; leads: Lead[]; sampleOrders: Order[]; sampleLeads: Lead[] }) {
-  const empty = mode === 'sales' ? !orders.length : !leads.length;
-  // как у эталона Elite Rose: пока своих данных нет – сразу пример с пометкой
-  const [example, setExample] = useState(empty);
+export default function Orders({ mode }: { mode: 'sales' | 'leads' }) {
+  const [list, setList] = useState<ShopOrder[] | null>(null);
+  const [at, setAt] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(true);
+
+  /* заявки и заказы приходят с сервера сами: сервер пересобирает их раз в минуту, страница – тоже */
+  const load = async () => {
+    setBusy(true);
+    try {
+      const r = await zayavki();
+      setList(r.orders);
+      setAt(r.at);
+      setErr('');
+    } catch (e: any) {
+      setErr(humanError(e));
+    }
+    setBusy(false);
+  };
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 60000);
+    return () => clearInterval(t);
+  }, []);
+
+  const orders = useMemo(() => (list ?? []).map(toOrder), [list]);
+  const leads = useMemo(() => (list ?? []).map(toLead), [list]);
+  const when = at ? new Date(at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+
   return (
     <div>
-      {empty && (
-        <p class="demo-note">
-          {mode === 'sales'
-            ? (example ? 'Пример. ' : '') + 'Настоящие заказы с сайта принимает сервер магазина – смотреть и вести их нужно в админке магазина. Здесь они появятся, когда свяжем две админки.'
-            : (example ? 'Пример доски. ' : '') + 'На сайте одна форма – оформление заказа, поэтому заявка и есть заказ. Настоящие обращения лежат в админке магазина: неоплаченные – в колонке «Ждут оплаты». Здесь они появятся, когда свяжем две админки.'}
-          <a class="btn primary" style="margin-left:auto" href={ADMIN_URL} target="_blank" rel="noopener">Открыть в админке магазина</a>
-          <button class="btn" onClick={() => setExample(!example)}>{example ? 'Скрыть пример' : 'Показать пример'}</button>
-        </p>
-      )}
-      {mode === 'sales' ? <SalesView key={String(example)} orders={example ? sampleOrders : orders} example={example} /> : <LeadsView key={String(example)} leads={example ? sampleLeads : leads} example={example} />}
+      <p class="demo-note">
+        {err
+          ? `Не удалось получить заявки: ${err}`
+          : list === null
+            ? 'Получаем заявки с сервера…'
+            : mode === 'sales'
+              ? `Заказы с сайта: ${list.length}. Данные с сервера магазина, обновлены ${when}.`
+              : `Заявки с сайта: ${list.length}. Заявка и заказ здесь – одно и то же: на сайте одна форма, оформление заказа. Этап берётся из статуса заказа, обновлено ${when}.`}
+        <button class="btn" style="margin-left:auto" disabled={busy} onClick={() => void load()}>{busy ? 'Обновляем…' : 'Обновить'}</button>
+        <a class="btn" href={ADMIN_URL} target="_blank" rel="noopener">Статусы и оплаты</a>
+      </p>
+      {mode === 'sales' ? <SalesView orders={orders} /> : <LeadsView leads={leads} />}
     </div>
   );
 }

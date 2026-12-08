@@ -79,6 +79,18 @@ export async function commit(files: FileChange[], message: string): Promise<stri
   return r.sha;
 }
 
+/** Заявка (заказ) магазина – как её отдаёт сервер: ak-zayavki.sql, только то, что оставил покупатель. */
+export interface ShopOrder {
+  id: string; num: string; placedAt: string; status: string; total: number;
+  items: { title: string; qty: number; price: number }[];
+  name: string | null; phone: string | null; email: string | null; city: string | null; address: string | null;
+  comment: string | null; payment: string | null; delivery: string | null;
+  source: string | null; page: string | null; paidAt: string | null;
+}
+
+/** Заявки и заказы боевого магазина: список и время, когда сервер их собрал (обновляет раз в минуту). */
+export const zayavki = () => ask<{ orders: ShopOrder[]; at: string }>('/zayavki');
+
 /** Выложена ли на сайт правка этого коммита. Вид ответа – как у прежней проверки сборки. */
 export async function buildOf(sha: string): Promise<{ status: string; conclusion: string | null; url: string } | null> {
   const s = await ask<{ deployed: string; done: boolean; failed: boolean }>(`/state?sha=${encodeURIComponent(sha)}`);

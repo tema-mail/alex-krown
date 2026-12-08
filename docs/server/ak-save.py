@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Сохранение из админки сайта ALEX KROWN без ключа GitHub.
 
-Админка (страница /admin/ боевого сайта) присылает сюда товары, каталоги, бонусы и фото.
+Админка (страница /admin/ боевого сайта) присылает сюда товары, каталоги, бонусы и фото, а также
+читает отсюда заявки и заказы магазина (`GET /ak-save/zayavki`, фиксированный запрос только на чтение).
 Служба проверяет логин и пароль входа в админку, кладёт правку коммитом в tema-mail/alex-krown
 (ветка main) – дальше Actions собирают боевую папку, а таймер ak-prod-pull выкладывает её на сайт.
 
@@ -28,6 +29,8 @@ REPO_DIR = os.environ.get('AK_REPO', '/opt/ak-save/repo')
 BRANCH = 'main'
 ADMIN_HTML = os.environ.get('AK_ADMIN_HTML', '/opt/shop-alexkrown/dist-prod/admin/index.html')
 STATE = os.environ.get('AK_STATE', '/opt/ak-prod-deploy/state.json')
+# заявки и заказы магазина: файл обновляет таймер ak-zayavki (root), служба только читает
+ZAYAVKI = os.environ.get('AK_ZAYAVKI', '/opt/ak-prod-deploy/zayavki.json')
 PORT = int(os.environ.get('AK_PORT', '8793'))
 # адрес шлюза сети docker: служба видна Caddy и самому серверу, из интернета – нет
 BIND = os.environ.get('AK_BIND', '172.18.0.1')
@@ -152,6 +155,13 @@ def save(files: list[dict], message: str, login: str) -> str:
     raise RuntimeError('не сохранилось')
 
 
+def zayavki() -> dict:
+    """Заявки и заказы магазина из файла таймера: список и время, когда его собрали."""
+    data = json.load(open(ZAYAVKI, encoding='utf-8'))
+    at = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(os.path.getmtime(ZAYAVKI)))
+    return {'orders': data, 'at': at}
+
+
 def state(sha: str = '') -> dict:
     out = {'head': '', 'deployed': '', 'at': '', 'done': False, 'failed': False}
     try:
@@ -242,6 +252,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(401, {'error': 'Нужен вход в админку'})
         if path == '/state':
             return self.send_json(200, state(args.get('sha', '')))
+        if path == '/zayavki':
+            try:
+                return self.send_json(200, zayavki())
+            except Exception as e:
+                print(f'заявки не прочитались: {e}', flush=True)
+                return self.send_json(500, {'error': 'не удалось прочитать заявки – попробуйте обновить'})
         if path == '/file':
             p = args.get('path', '')
             if not allowed(p):

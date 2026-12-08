@@ -1,0 +1,11 @@
+[Unit]
+Description=Обновлять заявки для админки сайта раз в минуту
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=1min
+AccuracySec=10s
+Unit=ak-zayavki.service
+
+[Install]
+WantedBy=timers.target
