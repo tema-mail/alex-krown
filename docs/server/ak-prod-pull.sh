@@ -13,7 +13,8 @@ LOG=$DIR/deploy.log
 exec 9>"$LOCK"
 flock -n 9 || exit 0
 
-sha=$(curl -fsSL --max-time 30 "$REL/sha.txt" | tr -d ' \t\r\n') || exit 0
+# -fsL без -S: пока релиза нет, 404 не сорит в журнал каждую минуту
+sha=$(curl -fsL --max-time 30 "$REL/sha.txt" | tr -d ' \t\r\n') || exit 0
 case "$sha" in [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) : ;; *) exit 0 ;; esac
 
 have=$(sed -n 's/.*"sha":"\([0-9a-f]*\)".*/\1/p' "$STATE" 2>/dev/null || true)
