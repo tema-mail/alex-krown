@@ -136,7 +136,8 @@ def save(files: list[dict], message: str, login: str) -> str:
                     if f['path'].endswith('.json'):
                         json.loads(text)  # битый JSON на сайт не уедет
                     open(p, 'w', encoding='utf-8').write(text)
-                git('add', '--', f['path'])
+                # --sparse: фото лежат вне «разреженной» выборки клона (в рабочей папке только данные каталога)
+                git('add', '--sparse', '--', f['path'])
             if not git('status', '--porcelain').strip():
                 return git('rev-parse', 'HEAD').strip()
             git('-c', f'user.name=Админка ALEX KROWN ({login})',

@@ -8,7 +8,8 @@ User=aksave
 Group=aksave
 WorkingDirectory=/opt/ak-save
 Environment=AK_BIND=172.18.0.1
-Environment=GIT_SSH_COMMAND=ssh -i /opt/ak-save/repo-key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/opt/ak-save/known_hosts
+# значение в кавычках: без них systemd рвёт строку по пробелам и ssh теряет ключ и known_hosts
+Environment="GIT_SSH_COMMAND=ssh -i /opt/ak-save/repo-key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/opt/ak-save/known_hosts"
 ExecStart=/usr/bin/python3 /usr/local/sbin/ak-save.py
 Restart=on-failure
 RestartSec=5
