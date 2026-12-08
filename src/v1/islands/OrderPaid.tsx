@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { API_MODE, getShop } from '../loyalty';
+import { API_MODE } from '../loyalty';
+import { paymentStatus, startPayment } from '../pay';
 
 /* Итог оплаты картой (план shop-modules ПЛАН-ОПЛАТА-ЮKASSA, P9): ЮKassa возвращает покупателя сюда с ?order=<номер
    заказа на сервере>. Итог – только от сервера магазина (он сам спрашивает ЮKassa): «оплачен», «проверяем – не платите
@@ -43,9 +44,7 @@ export default function OrderPaid({ catalogHref, ordersHref, accountHref }: { ca
     const again = () => setTimeout(() => mine() && void check(id, triesLeft - 1, g), POLL_MS);
     setError('');
     try {
-      const shop = await getShop();
-      if (!shop.payments) throw new Error('Оплата картой сейчас недоступна');
-      const r = await shop.payments.status(id);
+      const r = await paymentStatus(id);
       if (!mine()) return;
       setView({ s: r.state, message: r.message });
       if (r.state === 'pending' && triesLeft > 0) again();
@@ -89,10 +88,7 @@ export default function OrderPaid({ catalogHref, ordersHref, accountHref }: { ca
     setBusy(true);
     setError('');
     try {
-      const shop = await getShop();
-      if (!shop.payments) throw new Error('Оплата картой сейчас недоступна');
-      const { confirmationUrl } = await shop.payments.start(orderId);
-      location.assign(confirmationUrl);
+      location.assign(await startPayment(orderId));
     } catch (e) {
       setError(errText(e));
       setBusy(false);

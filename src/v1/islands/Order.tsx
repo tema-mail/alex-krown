@@ -10,6 +10,7 @@ function orderAttribution() {
   return { source, page, landing, marks };
 }
 import { API_MODE, HIDE_LK, STAND, earnFor, getShop, lineId, pointsWord, PROGRAM, snap, v1url } from '../loyalty';
+import { cardAvailable, startPayment } from '../pay';
 import type { QuoteView, ShopApi } from '../../vendor/shop-engine/shop-engine.js';
 
 /* Оформление заказа магазина «Вариант 1». Своего сервера у сайта нет, поэтому заказ собирается
@@ -153,9 +154,9 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
     if (STAND) return setCard(true);
     if (!API_MODE) return setCard(false);
     let live = true;
-    getShop()
-      .then((shop) => shop.payments?.available() ?? { card: false })
-      .then((r) => live && setCard(r.card))
+    /* спрашиваем сервер магазина напрямую (pay.ts): на бою кабинет скрыт и его движок не открывается */
+    cardAvailable()
+      .then((ok) => live && setCard(ok))
       .catch(() => live && setCard(false));
     return () => {
       live = false;
@@ -171,10 +172,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
     /* стенд: в банк не ходим – показываем, что оплата «как бы» прошла, деньги не списываются */
     if (STAND) return 'Стенд тестовый: реальная оплата отключена, заказ записан';
     try {
-      const shop = await getShop();
-      if (!shop.payments) return 'Оплата картой сейчас недоступна';
-      const { confirmationUrl } = await shop.payments.start(orderId);
-      location.assign(confirmationUrl);
+      location.assign(await startPayment(orderId));
       return null;
     } catch (e) {
       return e instanceof Error && e.message ? e.message : 'Оплата не открылась';
