@@ -89,7 +89,10 @@ const label = (list: readonly (readonly string[])[], code: string) => list.find(
    выбран – не шлём: сервер отказал бы «выберите пункт выдачи». */
 const deliveryOf = (f: Form, chosen: CdekChoice | null) => {
   if (f.delivery === 'pickup') return { method: 'pickup' as const };
-  if (f.delivery === 'cdek' && chosen?.point) return { method: 'cdek' as const, location: chosen.city.id, point: chosen.point.code };
+  /* location – код города у службы (CdekChoice.cityId); у chosen.city лежит название, а не объект:
+     было chosen.city.id = undefined, поле выпадало из JSON, и сервер отклонял заказ со СДЭК
+     («Проверьте имя, телефон и город» – strictObject требует location). Владелец 09.12.2026. */
+  if (f.delivery === 'cdek' && chosen?.point) return { method: 'cdek' as const, location: chosen.cityId, point: chosen.point.code };
   return null;
 };
 
