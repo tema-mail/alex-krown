@@ -243,13 +243,12 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
           Заказ <b>{done.no}</b> принят
           {done.total ? <> на сумму <b>{fmt(done.total)}</b>{done.payNote === 'later' ? ' без доставки' : ''}</> : ''}.
         </p>
-        {done.payOrderId && (
+        {/* автопереход в банк: экран «спасибо» виден долю секунды – ничего про оплату на нём не пишем */}
+        {done.payOrderId && !(autoPay && !done.payError) && (
           <div class="order__pay">
             {done.payError && <p class="field__err" role="alert">Оплата картой не открылась: {done.payError}</p>}
             {done.payStand ? (
               <p class="pp__hint">Стенд тестовый: реальная оплата отключена, заказ записан.</p>
-            ) : autoPay && !done.payError ? (
-              <p class="pp__hint">Открываем оплату…</p>
             ) : (
               <p>
                 <button
