@@ -79,6 +79,7 @@ function maskPhone(raw: string): string {
   return out;
 }
 const phoneOk = (s: string) => /^7\d{10}$/.test(s.replace(/\D/g, ''));
+const emailOk = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.trim());
 /* получатель в заказ на сервере (путь Б): менеджер видит контакты в админке магазина, а не только в тексте из вкладки
    покупателя; способы – подписями, как на экране. Сервер принимает строки до 300 знаков (обрезка не режет эмодзи
    пополам: половинка символа – ошибка jsonb), пустые поля не шлём */
@@ -295,6 +296,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   const errs = {
     name: f.name.trim().length < 2 && 'Как к вам обращаться?', // сервер: имя получателя от 2 знаков
     phone: !phoneOk(f.phone) && 'Нужен телефон для связи',
+    email: !emailOk(f.email) && 'Нужна почта – на неё придёт чек',
     city: f.delivery === 'pickup' ? false : (f.delivery === 'cdek' ? !cdek : !f.city.trim()) && (f.delivery === 'cdek' ? 'Выберите город и пункт выдачи СДЭК' : 'Укажите город'),
     agree: !f.agree && 'Нужно согласие на обработку данных',
   };
@@ -461,7 +463,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
           <legend>Контакты</legend>
           <label class="field">Имя<input value={f.name} onInput={set('name')} autocomplete="name" required />{err('name')}</label>
           <label class="field">Телефон<input value={f.phone} onInput={(e) => setF({ ...f, phone: maskPhone((e.target as HTMLInputElement).value) })} type="tel" inputMode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" required />{err('phone')}</label>
-          <label class="field">Почта (необязательно)<input value={f.email} onInput={set('email')} type="email" autocomplete="email" /></label>
+          <label class="field">Почта (для получения чека)<input value={f.email} onInput={set('email')} type="email" autocomplete="email" required />{err('email')}</label>
         </fieldset>
         <fieldset>
           <legend>Доставка</legend>
