@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { addToCart, cart, favs, sheet, toggleFav } from '../store';
 import { HIDE_LK, snap, v1url } from '../loyalty';
 import { Points } from './Sheets';
@@ -6,6 +6,7 @@ import { Points } from './Sheets';
 /* Блок покупки на карточке товара: выбор размера (цена у размера своя), «В корзину», «Купить сразу»,
    избранное, баллы за вещь (docs/ПЛАН-ЛК.md, решение 3; гостю – «Войдите, чтобы копить»). Товары без размеров (парфюм, аксессуары) кладутся в корзину без размера. */
 interface P { uid: string; title: string; price: number; priceOld: number | null; img: string; path: string; sizes: { size: string; price: number; priceOld: number | null }[]; orderHref: string; optLabel?: string }
+const rub = (n: number) => n.toLocaleString('ru-RU').replace(/ /g, '\u00a0') + '\u00a0₽';
 /** подпись варианта: коды без пробелов и кириллицы (id позиции на сервере), на экране – «30 мл», «5 000 ₽» */
 const optText = (v: string, l?: string) => (l === 'Объём' ? v.replace('ml', ' мл') : l === 'Номинал' ? `${Number(v).toLocaleString('ru-RU')} ₽` : v);
 
@@ -22,6 +23,17 @@ export default function ProductBuy({ p }: { p: P }) {
   const needSize = p.sizes.length > 0;
   const cur = p.sizes.find((s) => s.size === size);
   const price = cur?.price ?? p.price;
+  /* цена под заголовком (SSR – «от …») показывает цену выбранного размера; без выбора возвращается исходная */
+  const basePrice = useRef<string | null>(null);
+  useEffect(() => {
+    const el = document.querySelector('[data-base-price]');
+    if (!el) return;
+    if (basePrice.current === null) basePrice.current = el.innerHTML;
+    if (cur) {
+      const was = cur.priceOld && cur.priceOld > cur.price ? cur.priceOld : null;
+      el.innerHTML = rub(cur.price) + (was ? `<s>${rub(was)}</s>` : '');
+    } else el.innerHTML = basePrice.current;
+  }, [size]);
   const fav = ready && favs.value.some((f) => f.uid === p.uid);
   const inCart = ready ? cart.value.filter((x) => x.uid === p.uid) : [];
 
@@ -51,7 +63,6 @@ export default function ProductBuy({ p }: { p: P }) {
           </div>
         </div>
       )}
-      {cur && <p class="pp__price" style={{ marginTop: '14px' }} aria-live="polite">{p.optLabel ?? 'Размер'} {optText(cur.size, p.optLabel)}: {price.toLocaleString('ru-RU').replace(/\u00a0/g, ' ')} ₽</p>}
       {!HIDE_LK && (
         <p class="pb__pts">
           <Points price={price} size={15} />

@@ -90,7 +90,7 @@ const videos = (p.videos ?? []).filter((v) => v.file);
       </div>
       <div class="pp__info">
         <h1>{p.title}</h1>
-        <p class="pp__price" data-base-price>{priceVaries(p) ? `от ${rub(minPrice(p))}` : rub(p.price)}{off && <s>{rub(off)}</s>}</p>
+        <p class="pp__price" data-base-price aria-live="polite">{priceVaries(p) ? `от ${rub(minPrice(p))}` : rub(p.price)}{off && <s>{rub(off)}</s>}</p>
         <p class="pp__avail" style="margin:-4px 0 14px;font-size:13px;color:var(--mute)">{p.preorder ? 'Под заказ – срок изготовления уточнит менеджер' : 'В наличии'}</p>
         {colors.length > 1 && (
           <div class="pp__colors">
