@@ -141,8 +141,11 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   /* payOrderId – заказ на сервере, который платится картой; payError – оплата не открылась (заказ записан) */
   /* sent – заказ принят сервером магазина (боевой сайт и стенд): менеджеру он уходит сам.
      Без сервера (демо-показ на Pages) заказ никуда не уходит – экран об этом и говорит. */
-  const [done, setDone] = useState<{ no: string; sent?: boolean; total?: number; freeDelivery?: boolean; payNote?: 'free' | 'with' | 'later'; lk?: boolean; payOrderId?: string; payError?: string } | null>(null);
+  const [done, setDone] = useState<{ no: string; sent?: boolean; total?: number; freeDelivery?: boolean; payNote?: 'free' | 'with' | 'later'; lk?: boolean; payOrderId?: string; payError?: string; payStand?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  /* оплата открывается сама сразу после оформления: пока идёт переход в банк, кнопки оплаты на экране нет
+     (владелец 09.12.2026: отдельная кнопка не нужна). Кнопка остаётся только для возврата «назад» и после сбоя. */
+  const [autoPay, setAutoPay] = useState(false);
   const [usePoints, setUsePoints] = useState(false);
   /* сколько баллов списать: null – максимум, что можно (баланс и не больше доли списания программы) */
   const [pointsReq, setPointsReq] = useState<number | null>(null);
@@ -162,7 +165,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
     };
     restore();
     /* «назад» со страницы ЮKassa из кэша браузера: экран заказа и кнопка «Оплатить картой» – снова доступны */
-    const back = (e: PageTransitionEvent) => e.persisted && (setBusy(false), restore());
+    const back = (e: PageTransitionEvent) => e.persisted && (setBusy(false), setAutoPay(false), restore());
     addEventListener('pageshow', back);
     return () => removeEventListener('pageshow', back);
   }, []);
@@ -243,21 +246,27 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
         {done.payOrderId && (
           <div class="order__pay">
             {done.payError && <p class="field__err" role="alert">Оплата картой не открылась: {done.payError}</p>}
-            <p>
-              <button
-                type="button"
-                class="btn btn--solid"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  const err = await payNow(done.payOrderId!);
-                  if (err !== null) (setDone({ ...done, payError: err }), setBusy(false));
-                }}
-              >
-                {busy ? 'Открываем оплату…' : 'Оплатить картой'}
-              </button>
-            </p>
-            <p class="pp__hint">{onlineNote(done.payNote ?? 'later')}.</p>
+            {done.payStand ? (
+              <p class="pp__hint">Стенд тестовый: реальная оплата отключена, заказ записан.</p>
+            ) : autoPay && !done.payError ? (
+              <p class="pp__hint">Открываем оплату…</p>
+            ) : (
+              <p>
+                <button
+                  type="button"
+                  class="btn btn--solid"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    const err = await payNow(done.payOrderId!);
+                    if (err !== null) (setDone({ ...done, payError: err }), setBusy(false));
+                  }}
+                >
+                  {busy ? 'Открываем оплату…' : done.payError ? 'Оплатить ещё раз' : 'Оплатить картой'}
+                </button>
+              </p>
+            )}
+            {!done.payStand && <p class="pp__hint">{onlineNote(done.payNote ?? 'later')}.</p>}
           </div>
         )}
         <p>
@@ -382,11 +391,22 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
       clearCart();
       setDone(order);
       scrollTo({ top: 0, behavior: 'smooth' });
+      if (payOrderId && STAND) {
+        /* стенд: в банк не идём – говорим об этом на экране заказа, кнопки оплаты нет */
+        const stand = { ...order, payStand: true };
+        setDone(stand);
+        try {
+          sessionStorage.setItem(LAST, JSON.stringify(stand));
+        } catch {}
+        return;
+      }
       if (payOrderId) {
         setBusy(true);
+        setAutoPay(true);
         const err = await payNow(payOrderId);
         if (err === null) return;
         setBusy(false);
+        setAutoPay(false);
         const failed = { ...order, payError: err };
         setDone(failed);
         try {
