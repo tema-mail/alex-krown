@@ -1,0 +1,10 @@
+[Unit]
+Description=Каталог боевого магазина alex-krown.com из выложенной папки сайта
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ak-catalog-sync.sh
+TimeoutStartSec=600
+Nice=10

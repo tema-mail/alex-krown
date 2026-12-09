@@ -1,0 +1,11 @@
+[Unit]
+Description=Раз в минуту сверять каталог магазина с сайтом
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1min
+AccuracySec=15s
+Unit=ak-catalog-sync.service
+
+[Install]
+WantedBy=timers.target
