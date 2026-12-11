@@ -11,7 +11,8 @@ export const VIDEO_ACCEPT = 'video/*,.mov,.mp4,.m4v,.webm,.mkv,.avi,.3gp,.mts,.w
 export const VIDEO_RULE = `Видео – любое, с телефона или компьютера (MP4, MOV с iPhone, WebM, MKV…): админка сама переведёт его в MP4 для всех браузеров и сожмёт. Файл до ${VIDEO.maxInMb} МБ. Длиннее ${VIDEO.maxSec} секунд – останутся первые ${VIDEO.maxSec}. У товара одно видео. На сайте запускается само и без звука; «Со звуком» – покупатель может включить звук. Превью – первый кадр или своё фото.`;
 
 /** Видео в данных товара: файл в public/v1/video/p, превью – имя фото в public/v1/img (без .webp). */
-export type Video = { file: string; poster: string; sound: boolean; main?: boolean };
+/** pos – место в общем ряду с фото: 0 – обложка, n – после n-го фото (нет – 1, после обложки); main – старая отметка «обложка» */
+export type Video = { file: string; poster: string; sound: boolean; pos?: number; main?: boolean };
 export type Ready = { name: string; base64: string; url: string };
 export type Upload = { path: string; base64: string };
 

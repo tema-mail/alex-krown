@@ -14,8 +14,9 @@ export interface Product {
   kind: string; color: string; descr: string; composition: string; sizeChart: Photo | null;
   parts: string[]; sort: number; photos: Photo[];
   /** видео товара (админка, как в TEYES): файл в public/v1/video/p, превью – фото в public/v1/img */
-  /** main – «Главное в товаре» (владелец 11.12.2026): видео первым на странице товара и в карточке каталога при наведении */
-  videos?: { file: string; poster: string; sound: boolean; main?: boolean }[];
+  /** pos – место видео в общем ряду с фото (владелец 11.12.2026): 0 – обложка (на странице первым и само, в каталоге – при наведении),
+      n – после n-го фото; нет – 1. main – старая отметка обложки */
+  videos?: { file: string; poster: string; sound: boolean; pos?: number; main?: boolean }[];
   /** скрыт с сайта (админка) */
   hidden?: boolean;
   seoTitle?: string;
@@ -98,8 +99,19 @@ export const v1 = (path = '') => {
 };
 /** Адрес файла из public/ с учётом подпапки */
 export const asset = (p: string) => `${BASE}/${p.replace(/^\//, '')}`;
-/** главное видео товара («Главное в товаре» в админке) – или ничего */
-export const mainVideo = (p: Product) => (p.videos ?? []).find((v) => v.file && v.main);
+type Vid = NonNullable<Product['videos']>[number];
+/** место видео в ряду с фото: 0 – обложка */
+export const videoPos = (v: Vid) => (v.main ? 0 : typeof v.pos === 'number' ? v.pos : 1);
+/** видео-обложка товара – или ничего */
+export const mainVideo = (p: Product) => (p.videos ?? []).find((v) => v.file && videoPos(v) === 0);
+/** галерея товара: фото и видео в порядке из админки */
+export const galleryOf = (p: Product): ({ k: 'ph'; ph: Photo; i: number } | { k: 'v'; v: Vid })[] => {
+  const vs = (p.videos ?? []).filter((v) => v.file).map((v) => ({ v, at: Math.min(videoPos(v), p.photos.length) }));
+  const out: ({ k: 'ph'; ph: Photo; i: number } | { k: 'v'; v: Vid })[] = [];
+  p.photos.forEach((ph, i) => { vs.filter((x) => x.at === i).forEach((x) => out.push({ k: 'v', v: x.v })); out.push({ k: 'ph', ph, i }); });
+  vs.filter((x) => x.at >= p.photos.length).forEach((x) => out.push({ k: 'v', v: x.v }));
+  return out;
+};
 export const videoUrl = (file: string) => asset(`v1/video/p/${file}`);
 export const img = (name: string) => asset(`v1/img/${name}.webp`);
 /** превью товара для ссылок в соцсетях: 1200x630 JPEG, собирает scripts/og-products.mjs */

@@ -18,7 +18,7 @@ export interface AdmProduct {
 }
 export interface SectionOpt { path: string; label: string; depth: number }
 /** видео в ленте редактора: уже на сайте (src – адрес) или новое (base64 – загрузится при сохранении) */
-type VMedia = { file: string; src: string; base64?: string; sound: boolean; main?: boolean; poster?: { name: string; src: string; base64?: string } };
+type VMedia = { file: string; src: string; base64?: string; sound: boolean; pos: number; poster?: { name: string; src: string; base64?: string } };
 
 const TABS = ['Основное', 'Фото', 'Разделы', 'Варианты', 'Размеры и вес', 'SEO'] as const;
 const digits = (v: string) => v.replace(/\D/g, '');
@@ -30,7 +30,7 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
   const [p, setP] = useState<AdmProduct>(product);
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
   const vidBase = imgBase.replace(/img\/?$/, 'video/p');
-  const [vids, setVids] = useState<VMedia[]>(product.videos.map((v) => ({ file: v.file, src: `${vidBase}/${v.file}`, sound: v.sound, main: !!v.main,
+  const [vids, setVids] = useState<VMedia[]>(product.videos.map((v) => ({ file: v.file, src: `${vidBase}/${v.file}`, sound: v.sound, pos: v.main ? 0 : (v.pos ?? 1),
     poster: v.poster ? { name: v.poster, src: `${imgBase}/${v.poster}.webp` } : undefined })));
   const [vnote, setVnote] = useState('');
   const [verrs, setVerrs] = useState<string[]>([]);
@@ -47,13 +47,39 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
         if ([...vids, ...out].some((m) => m.file === r.name)) { errs.push(`«${f.name}»: такое видео уже есть у товара`); continue; }
         let poster: VMedia['poster'];
         try { const fr = await firstFrame(r.url, `v-${r.name.split('.')[0]}`); poster = { name: fr.name, src: fr.url, base64: fr.base64 }; } catch { /* без превью – браузер покажет кадр сам */ }
-        out.push({ file: r.name, src: r.url, base64: r.base64, sound: false, poster });
+        out.push({ file: r.name, src: r.url, base64: r.base64, sound: false, pos: p.photos.length ? 1 : 0, poster });
       } catch (e: any) { errs.push(e.message); }
     }
     setVids([...vids, ...out]); setVerrs(errs); setVinfo(infos); setVnote('');
   };
-  const moveVid = (i: number, j: number) => { if (j < 0 || j >= vids.length) return; const a = [...vids]; [a[i], a[j]] = [a[j], a[i]]; setVids(a); };
-  const doSave = () => onSave({ ...p, videos: vids.map((m) => ({ file: m.file, poster: m.poster?.name || '', sound: !!m.sound, ...(m.main ? { main: true } : {}) })) }, files.map((f) => f.file), uploadsOf(vids));
+  /* место видео в общем ряду с фото: 0 – обложка, n – после n-го фото (владелец 11.12.2026) */
+  const maxPos = p.photos.length;
+  const placeVid = (i: number, pos: number) => setVids(vids.map((x, n) => (n === i ? { ...x, pos: Math.max(0, Math.min(maxPos, pos)) } : x)));
+  /* плитка видео в ряду фото */
+  const vtile = (m: VMedia, i: number) => (
+                  <figure class={`gal__item gal__item--video${m.base64 ? ' gal__item--new' : ''}`}>
+                    <video src={m.src} poster={m.poster?.src} muted autoplay loop playsInline preload="metadata" />
+                    {m.pos === 0 && <span class="gal__cover">Обложка · видео</span>}
+                    {m.pos !== 0 && <span style="position:absolute;left:6px;bottom:6px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.7);color:#fff;font-size:12px">▶ видео</span>}
+                    {m.base64 && <span class="gal__badge">загрузится при сохранении</span>}
+                    <button class="gal__del" title="Убрать видео" onClick={() => setVids(vids.filter((_, n) => n !== i))}>×</button>
+                    <span style="position:absolute;left:6px;top:6px;display:flex;gap:4px">
+                      <button class="btn" style="height:26px;padding:0 8px" title="Левее" disabled={m.pos <= 0} onClick={() => placeVid(i, m.pos - 1)}>←</button>
+                      <button class="btn" style="height:26px;padding:0 8px" title="Правее" disabled={m.pos >= maxPos} onClick={() => placeVid(i, m.pos + 1)}>→</button>
+                    </span>
+                    <div class="gal__vopts">
+                      {m.pos !== 0 && <button class="btn" style="height:26px;padding:0 8px" title="Видео первым на странице товара, в каталоге играет при наведении" onClick={() => placeVid(i, 0)}>Сделать обложкой</button>}
+                      <label><input type="checkbox" checked={!!m.sound} onChange={(e) => setVids(vids.map((x, n) => (n === i ? { ...x, sound: (e.target as HTMLInputElement).checked } : x)))} /> Со звуком</label>
+                      <label class="gal__poster"><span>{m.poster ? 'Превью: заменить' : 'Загрузить превью'}</span>
+                        <input type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={async (e) => {
+                          const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return;
+                          try { const r = await preparePoster(f, `v-${m.file.split('.')[0]}-${Date.now().toString(36)}`); setVids(vids.map((x, n) => (n === i ? { ...x, poster: { name: r.name, src: r.url, base64: r.base64 } } : x))); setVerrs([]); }
+                          catch (er: any) { setVerrs([er.message]); }
+                        }} /></label>
+                    </div>
+                  </figure>
+  );
+  const doSave = () => onSave({ ...p, videos: vids.map((m) => ({ file: m.file, poster: m.poster?.name || '', sound: !!m.sound, pos: Math.min(m.pos, p.photos.length + files.length) })) }, files.map((f) => f.file), uploadsOf(vids));
   const [tab, setTab] = useState<(typeof TABS)[number]>('Основное');
   const isNew = !product.uid;
   useEffect(() => setP(product), [product]);
@@ -128,19 +154,24 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
 
           {tab === 'Фото' && (
             <div>
-              <p class="muted" style="margin:0 0 12px">Первое фото – обложка в каталоге и в рекламе. Новые фото сжимаются в WebP (960 и 480 px) при сохранении.</p>
+              <p class="muted" style="margin:0 0 12px">Первое место – обложка: фото или видео (видео ставится среди фото стрелками ← →). В рекламе обложка – всегда первое фото. Новые фото сжимаются в WebP (960 и 480 px) при сохранении.</p>
               <div class="gal">
                 {p.photos.map((ph, i) => (
+                  <>
+                  {vids.map((m, n) => (Math.min(m.pos, maxPos) === i ? vtile(m, n) : null))}
                   <figure class="gal__item">
                     <img src={`${imgBase}/${ph.name}-s.webp`} alt="" onError={(e) => ((e.target as HTMLImageElement).src = `${imgBase}/${ph.name}.webp`)} />
-                    {i === 0 && <span class="gal__cover">Обложка</span>}
+                    {i === 0 && !vids.some((m) => m.pos === 0) && <span class="gal__cover">Обложка</span>}
                     <button class="gal__del" title="Убрать фото" onClick={() => setP({ ...p, photos: p.photos.filter((_, n) => n !== i) })}>×</button>
                     <span style="position:absolute;left:6px;bottom:6px;display:flex;gap:4px">
                       <button class="btn" style="height:26px;padding:0 8px" title="Левее" onClick={() => move(i, -1)}>←</button>
                       <button class="btn" style="height:26px;padding:0 8px" title="Правее" onClick={() => move(i, 1)}>→</button>
                     </span>
                   </figure>
+                  </>
                 ))}
+                {vids.map((m, n) => (m.pos >= maxPos && maxPos > 0 ? vtile(m, n) : null))}
+                {maxPos === 0 && vids.map((m, n) => vtile(m, n))}
                 {files.map((f, i) => (
                   <figure class="gal__item gal__item--new">
                     <img src={f.url} alt="" />
@@ -156,28 +187,6 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
 
               <h3 style="margin:22px 0 10px;font-size:15px">Видео</h3>
               <div class="gal">
-                {vids.map((m, i) => (
-                  <figure class={`gal__item gal__item--video${m.base64 ? ' gal__item--new' : ''}`}>
-                    <video src={m.src} poster={m.poster?.src} muted autoplay loop playsInline preload="metadata" />
-                    {m.base64 && <span class="gal__badge">загрузится при сохранении</span>}
-                    <button class="gal__del" title="Убрать видео" onClick={() => setVids(vids.filter((_, n) => n !== i))}>×</button>
-                    <span style="position:absolute;left:6px;top:6px;display:flex;gap:4px">
-                      <button class="btn" style="height:26px;padding:0 8px" title="Левее" disabled={i === 0} onClick={() => moveVid(i, i - 1)}>←</button>
-                      <button class="btn" style="height:26px;padding:0 8px" title="Правее" disabled={i === vids.length - 1} onClick={() => moveVid(i, i + 1)}>→</button>
-                    </span>
-                    <div class="gal__vopts">
-                      {/* «Главное в товаре» (владелец 11.12.2026): на странице товара видео первым и само, в каталоге – при наведении; главное – одно */}
-                      <label title="Видео первым на странице товара, в каталоге играет при наведении"><input type="checkbox" checked={!!m.main} onChange={(e) => { const on = (e.target as HTMLInputElement).checked; setVids(vids.map((x, n) => ({ ...x, main: n === i ? on : on ? false : x.main }))); }} /> Главное в товаре</label>
-                      <label><input type="checkbox" checked={!!m.sound} onChange={(e) => setVids(vids.map((x, n) => (n === i ? { ...x, sound: (e.target as HTMLInputElement).checked } : x)))} /> Со звуком</label>
-                      <label class="gal__poster"><span>{m.poster ? 'Превью: заменить' : 'Загрузить превью'}</span>
-                        <input type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={async (e) => {
-                          const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return;
-                          try { const r = await preparePoster(f, `v-${m.file.split('.')[0]}-${Date.now().toString(36)}`); setVids(vids.map((x, n) => (n === i ? { ...x, poster: { name: r.name, src: r.url, base64: r.base64 } } : x))); setVerrs([]); }
-                          catch (er: any) { setVerrs([er.message]); }
-                        }} /></label>
-                    </div>
-                  </figure>
-                ))}
                 {vids.length < VIDEO.maxCount && <label class={`gal__add${vnote ? ' is-busy' : ''}`}>
                   <input type="file" disabled={!!vnote} accept={VIDEO_ACCEPT} multiple={VIDEO.maxCount > 1} hidden onChange={(e) => { const fl = [...((e.target as HTMLInputElement).files || [])]; (e.target as HTMLInputElement).value = ''; addVideos(fl); }} />
                   <b>+</b><span>Загрузить видео</span><small>любой формат</small>

@@ -7,7 +7,7 @@ import ProductCard from '../ProductCard.astro';
 import ProductBuy from '../islands/ProductBuy';
 import { BASE_RATE, HIDE_LK, PROGRAM } from '../loyalty';
 import { FREE_DELIVERY_RULE } from '../delivery';
-import { v1, img, ogImg, asset, srcset, rub, byUid, homeSection, sectionName, sections, infoPages, metaDescription, minPrice, priceVaries, BRAND, type Product } from '../site';
+import { v1, img, ogImg, asset, srcset, rub, byUid, homeSection, sectionName, sections, infoPages, metaDescription, minPrice, priceVaries, BRAND, galleryOf, type Product } from '../site';
 
 interface Props { p: Product }
 const { p } = Astro.props;
@@ -48,9 +48,8 @@ const ld = [
 ];
 const first = p.photos[0];
 /* видео товара – после обложки, само и без звука; звук – только по кнопке (браузеры не дают запускать со звуком) */
-/* «Главное в товаре» – это видео идёт первым и запускается само; остальные – после обложки, как раньше */
-const mainV = (p.videos ?? []).find((v) => v.file && v.main);
-const videos = (p.videos ?? []).filter((v) => v.file && v !== mainV);
+/* галерея в порядке из админки (владелец 11.12.2026): видео на любом месте среди фото, на первом – обложка, играет само */
+const gallery = galleryOf(p);
 ---
 
 <V1
@@ -64,37 +63,24 @@ const videos = (p.videos ?? []).filter((v) => v.file && v !== mainV);
     </nav>
     <div class="pp">
       <div class="pp__gallery">
-        {mainV && (
-          <figure class="pp__video">
-            <video src={asset(`v1/video/p/${mainV.file}`)} poster={mainV.poster ? img(mainV.poster) : undefined} autoplay muted loop playsinline preload="auto" aria-label={`${p.title}, видео`} />
-            {mainV.sound && <button type="button" class="pp__sound" data-unmute aria-label="Включить звук">🔇 Включить звук</button>}
-          </figure>
-        )}
         {
-          p.photos.map((ph, i) => (
-            <>
+          gallery.map((g, n) =>
+            g.k === 'ph' ? (
               <figure>
                 <img
-                  src={img(ph.name + '-s')} srcset={srcset(ph)} sizes={i === 0 ? '(max-width: 900px) 82vw, 52vw' : '(max-width: 900px) 82vw, 26vw'}
-                  width={ph.w} height={ph.h} alt={i === 0 ? p.title : `${p.title}, фото ${i + 1}`}
-                  loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} decoding="async"
+                  src={img(g.ph.name + '-s')} srcset={srcset(g.ph)} sizes={n === 0 ? '(max-width: 900px) 82vw, 52vw' : '(max-width: 900px) 82vw, 26vw'}
+                  width={g.ph.w} height={g.ph.h} alt={g.i === 0 ? p.title : `${p.title}, фото ${g.i + 1}`}
+                  loading={n === 0 ? 'eager' : 'lazy'} fetchpriority={n === 0 ? 'high' : undefined} decoding="async"
                 />
               </figure>
-              {(i === 0) && videos.map((v) => (
-                <figure class="pp__video">
-                  <video src={asset(`v1/video/p/${v.file}`)} poster={v.poster ? img(v.poster) : undefined} autoplay muted loop playsinline preload="metadata" aria-label={`${p.title}, видео`} />
-                  {v.sound && <button type="button" class="pp__sound" data-unmute aria-label="Включить звук">🔇 Включить звук</button>}
-                </figure>
-              ))}
-            </>
-          ))
+            ) : (
+              <figure class="pp__video">
+                <video src={asset(`v1/video/p/${g.v.file}`)} poster={g.v.poster ? img(g.v.poster) : undefined} autoplay muted loop playsinline preload={n === 0 ? 'auto' : 'metadata'} aria-label={`${p.title}, видео`} />
+                {g.v.sound && <button type="button" class="pp__sound" data-unmute aria-label="Включить звук">🔇 Включить звук</button>}
+              </figure>
+            ),
+          )
         }
-        {p.photos.length === 0 && videos.map((v) => (
-          <figure class="pp__video">
-            <video src={asset(`v1/video/p/${v.file}`)} poster={v.poster ? img(v.poster) : undefined} autoplay muted loop playsinline preload="metadata" aria-label={`${p.title}, видео`} />
-            {v.sound && <button type="button" class="pp__sound" data-unmute aria-label="Включить звук">🔇 Включить звук</button>}
-          </figure>
-        ))}
       </div>
       <div class="pp__info">
         <h1>{p.title}</h1>
