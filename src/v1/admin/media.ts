@@ -19,10 +19,10 @@ export type Upload = { path: string; base64: string };
 const mb = (b: number) => (b / 2 ** 20).toFixed(1).replace('.', ',');
 
 /** Любое видео → MP4 H.264 (перевод в браузере) → проверка, что получившееся играет. Имя – по содержимому. */
-export async function prepareVideo(f: File, note: (text: string) => void): Promise<Ready & { notes: string[] }> {
+export async function prepareVideo(f: File, note: (text: string, pct?: number) => void): Promise<Ready & { notes: string[] }> {
   if (f.size > VIDEO.maxInMb * 2 ** 20) throw new Error(`«${f.name}»: ${mb(f.size)} МБ – больше ${VIDEO.maxInMb} МБ. Обрежьте видео до ${VIDEO.maxSec} секунд на телефоне или пересохраните его`);
   note(`Читаю «${f.name}»…`);
-  const { blob, notes } = await toMp4(f, (pct) => note(`Перевожу «${f.name}» в MP4… ${pct}%`));
+  const { blob, notes } = await toMp4(f, (pct) => note(`Готовлю видео «${f.name}» – не закрывайте вкладку`, pct));
   const url = URL.createObjectURL(blob);
   const bad = (text: string) => { URL.revokeObjectURL(url); return new Error(`«${f.name}»: ${text}`); };
   await new Promise<void>((ok, fail) => {

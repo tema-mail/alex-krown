@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import Progress, { useLeaveGuard } from './Progress';
 import { VIDEO, VIDEO_RULE, VIDEO_ACCEPT, prepareVideo, firstFrame, preparePoster, uploadsOf, type Video, type Upload } from './media';
 
 /* Редактор товара магазина «Вариант 1» – вкладки как у эталона Elite Rose (src/islands/admin/ProductEditor.tsx):
@@ -33,6 +34,8 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
   const [vids, setVids] = useState<VMedia[]>(product.videos.map((v) => ({ file: v.file, src: `${vidBase}/${v.file}`, sound: v.sound, pos: v.main ? 0 : (v.pos ?? 1),
     poster: v.poster ? { name: v.poster, src: `${imgBase}/${v.poster}.webp` } : undefined })));
   const [vnote, setVnote] = useState('');
+  const [vpct, setVpct] = useState<number | undefined>();
+  useLeaveGuard(!!vnote); // пока видео готовится в браузере, закрыть вкладку – потерять его
   const [verrs, setVerrs] = useState<string[]>([]);
   const [vinfo, setVinfo] = useState<string[]>([]);
   const addVideos = async (list: File[]) => {
@@ -42,7 +45,7 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
     for (const f of list) {
       if (vids.length + out.length >= VIDEO.maxCount) { errs.push(`«${f.name}»: у товара уже есть видео – сначала уберите его (×)`); continue; }
       try {
-        const r = await prepareVideo(f, setVnote);
+        const r = await prepareVideo(f, (t, pct) => { setVnote(t); setVpct(pct); });
         infos.push(...r.notes);
         if ([...vids, ...out].some((m) => m.file === r.name)) { errs.push(`«${f.name}»: такое видео уже есть у товара`); continue; }
         let poster: VMedia['poster'];
@@ -50,7 +53,7 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
         out.push({ file: r.name, src: r.url, base64: r.base64, sound: false, pos: p.photos.length ? 1 : 0, poster });
       } catch (e: any) { errs.push(e.message); }
     }
-    setVids([...vids, ...out]); setVerrs(errs); setVinfo(infos); setVnote('');
+    setVids([...vids, ...out]); setVerrs(errs); setVinfo(infos); setVnote(''); setVpct(undefined);
   };
   /* место видео в общем ряду с фото: 0 – обложка, n – после n-го фото (владелец 11.12.2026) */
   const maxPos = p.photos.length;
@@ -113,7 +116,7 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
             <span />{p.hidden ? 'Скрыт' : 'Опубликован'}
           </label>
           <button class="btn" onClick={onClose}>Закрыть</button>
-          <button class="btn primary" onClick={doSave}>Сохранить</button>
+          <button class="btn primary" disabled={!!vnote} title={vnote ? 'Дождитесь, пока видео подготовится' : undefined} onClick={doSave}>Сохранить</button>
         </header>
         <nav class="ed__tabs">{TABS.map((t) => <button class={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</nav>
 
@@ -193,7 +196,7 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
                 </label>}
               </div>
               <p class="muted" style="margin:8px 0 0;font-size:12px">{VIDEO_RULE}</p>
-              {vnote && <p class="muted" style="margin:10px 0 0">{vnote}</p>}
+              {vnote && <Progress text={vnote} pct={vpct} hint="Видео готовится прямо в браузере. Потом нажмите «Сохранить» – начнётся загрузка на сервер." />}
               {vinfo.length > 0 && <p class="muted" style="margin:10px 0 0">{vinfo.join(' · ')}</p>}
               {verrs.length > 0 && <div class="gal__err" role="alert"><b>Не загружено:</b><ul>{verrs.map((x) => <li>{x}</li>)}</ul></div>}
             </div>

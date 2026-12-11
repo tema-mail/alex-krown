@@ -225,3 +225,23 @@ details.pcat[open] .caret{transform:rotate(90deg)}
 .cmt i{display:block;font-style:normal;font-size:11.5px;color:#8a938f;margin-bottom:2px}
 .oc textarea{width:100%;min-height:72px;padding:10px;border:1px solid #d9dedc;border-radius:8px;font:inherit;font-size:16px;resize:vertical}
 @media(max-width:700px){.kpi4{grid-template-columns:1fr 1fr}.oc .row{flex-direction:column;gap:2px}.oc .row>span:first-child{flex:none;font-size:12.5px}.ed__body{padding:14px}}
+/* Прогресс загрузки видео и фото (11.12.2026): «не закрывайте вкладку» / «можно закрыть»; на телефоне – у низа экрана */
+.upl{margin:0 0 14px;padding:12px 14px;border:1px solid #e2e5e3;border-radius:10px;background:#fff;font-size:13.5px}
+.upl--wait{border-color:#1c201f}
+.upl--ok{border-color:#b9dcc4;background:#eef8f1}
+.upl--err{border-color:#f1c2c2;background:#fff5f5;color:#8a1f1f}
+.upl__row{display:flex;align-items:baseline;gap:10px}
+.upl__row b{flex:1;min-width:0;font-weight:600}
+.upl__pct{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px}
+.upl__bar{height:8px;margin-top:9px;border-radius:5px;background:#e9ecea;overflow:hidden;position:relative}
+.upl__bar span{display:block;height:100%;background:#1c201f;border-radius:5px;transition:width .3s}
+.upl__bar--run span{width:35%;position:absolute;animation:uplrun 1.2s ease-in-out infinite}
+@keyframes uplrun{0%{left:-35%}100%{left:100%}}
+.upl__hint{margin:7px 0 0;font-size:12.5px;color:#55605d}
+.upl--err .upl__hint{color:#8a1f1f}
+.sync+.upl{position:sticky;top:60px;z-index:20}
+@media(max-width:700px){
+  .sync+.upl{position:fixed;left:10px;right:10px;bottom:10px;top:auto;z-index:70;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+  .ed__body .upl{position:sticky;bottom:0;z-index:5;box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+}
+@media(prefers-reduced-motion:reduce){.upl__bar--run span{animation:none;width:100%;opacity:.4}}
