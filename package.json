@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/schet-stranits.mjs",
     "preview": "astro preview",
     "port": "node scripts/tilda-port.mjs",
     "test": "node --test scripts/*.test.mjs"
