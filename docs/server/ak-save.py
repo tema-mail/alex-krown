@@ -177,8 +177,10 @@ def crm_change(body, login: str) -> tuple[int, dict]:
     return ak_crm.apply(body, login, known)
 
 
-def metrika() -> dict:
-    """Итог сбора Метрики и идёт ли сейчас обновление (флаг кнопки ещё не снят службой или сбор занят)."""
+def metrika(since: str = '') -> dict:
+    """Итог сбора Метрики и идёт ли сейчас обновление (флаг кнопки ещё не снят службой или сбор занят).
+    since – время итога, который уже есть у админки: не изменился – короткий ответ same без вкладок
+    (страница показывает Метрику сразу из своего кэша и только сверяется с сервером, 11.12.2026)."""
     try:
         data = json.load(open(METRIKA, encoding='utf-8'))
         if not isinstance(data, dict):
@@ -188,6 +190,8 @@ def metrika() -> dict:
     except ValueError:
         data = {'views': {}, 'fetched_at': None, 'last_error': 'итог сбора повреждён – нажмите «Обновить»'}
     data['running'] = _flag_fresh() or _metrika_busy()
+    if since and data.get('fetched_at') and since == data['fetched_at']:
+        return {'same': True, 'fetched_at': data['fetched_at'], 'running': data['running'], 'last_error': data.get('last_error')}
     return data
 
 
@@ -330,7 +334,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(500, {'error': 'не удалось прочитать заявки – попробуйте обновить'})
         if path == '/metrika':
             try:
-                return self.send_json(200, metrika())
+                return self.send_json(200, metrika(args.get('since', '')))
             except Exception as e:
                 print(f'метрика не прочиталась: {e}', flush=True)
                 return self.send_json(500, {'error': 'не удалось прочитать Метрику – попробуйте обновить'})

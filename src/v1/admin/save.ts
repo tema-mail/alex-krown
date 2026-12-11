@@ -160,6 +160,7 @@ const MAP: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd
 export const slugify = (s: string) => s.toLowerCase().split('').map((c) => MAP[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'item';
 
 /** Раздел «Метрика»: вкладки EV, собранные службой ak-metrika на сервере (раз в сутки и по «Обновить»). */
-export interface MetrikaLive { fetched_at: string | null; last_error?: string | null; errors?: string[]; views: Record<string, string>; running: boolean }
-export const metrika = () => ask<MetrikaLive>('/metrika');
+export interface MetrikaLive { fetched_at: string | null; last_error?: string | null; errors?: string[]; views: Record<string, string>; running: boolean; same?: boolean }
+/** since – время итога из кэша страницы: не изменился – сервер ответит коротко { same: true } */
+export const metrika = (since = '') => ask<MetrikaLive>(since ? `/metrika?since=${encodeURIComponent(since)}` : '/metrika');
 export const metrikaRefresh = () => ask<{ ok: boolean; running: boolean; note?: string }>('/metrika/refresh', { method: 'POST' });

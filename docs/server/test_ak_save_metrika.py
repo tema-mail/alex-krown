@@ -42,6 +42,13 @@ class Metrika(unittest.TestCase):
         self.assertEqual(d['views']['ind:month'], '<b>1</b>')
         self.assertFalse(d['running'])
 
+    def test_tot_zhe_itog_korotko(self):
+        json.dump({'fetched_at': '2026-12-11T05:30', 'views': {'ind:month': '<b>1</b>'}}, open(self.m.METRIKA, 'w'))
+        d = self.m.metrika('2026-12-11T05:30')
+        self.assertTrue(d['same'])
+        self.assertNotIn('views', d)
+        self.assertIn('views', self.m.metrika('2026-12-10T05:30'))
+
     def test_knopka_kladet_flag_i_ne_chashe_pauzy(self):
         code, body = self.m.metrika_refresh(now=1000.0)
         self.assertEqual(code, 202)
