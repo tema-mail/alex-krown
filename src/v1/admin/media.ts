@@ -1,11 +1,13 @@
-// Видео товара в админке – перенесено из TEYES (~/Sites/teyes-sibir-kod/site/src/islands/admin/media.ts), 19.11.2026:
-// проверка файла до загрузки (формат, вес, длительность, что браузер его проигрывает) с понятной ошибкой,
-// превью – первый кадр или своё фото. Видео кладётся как есть – строгий потолок по весу (Pages ограничен 1 ГБ).
+// Видео товара в админке – перенесено из TEYES (~/Sites/teyes-sibir-kod/site/src/islands/admin/media.ts), 19.11.2026.
+// С 11.12.2026 принимается любое видео: админка сама переводит его в MP4 (H.264) и сжимает (video-convert.ts),
+// превью – первый кадр или своё фото.
 import { IMG_DIR, toWebp } from './save';
+import { OUT, toMp4 } from './video-convert';
 
 export const VIDEO_DIR = 'public/v1/video/p';
-export const VIDEO = { types: ['video/mp4', 'video/webm'], maxMb: 20, maxSec: 90, maxCount: 3 };
-export const VIDEO_RULE = `Видео: MP4 (H.264) или WebM, до ${VIDEO.maxMb} МБ и ${VIDEO.maxSec} секунд, до ${VIDEO.maxCount} шт. На сайте запускается само и без звука; «Со звуком» – покупатель может включить звук. Превью – первый кадр или своё фото.`;
+export const VIDEO = { maxInMb: 2048, maxSec: OUT.maxSec, maxCount: 3 };
+export const VIDEO_ACCEPT = 'video/*,.mov,.mp4,.m4v,.webm,.mkv,.avi,.3gp,.mts,.wmv';
+export const VIDEO_RULE = `Видео – любое, с телефона или компьютера (MP4, MOV с iPhone, WebM, MKV…): админка сама переведёт его в MP4 для всех браузеров и сожмёт. Длиннее ${VIDEO.maxSec} секунд – останутся первые ${VIDEO.maxSec}. До ${VIDEO.maxCount} видео у товара. На сайте запускается само и без звука; «Со звуком» – покупатель может включить звук. Превью – первый кадр или своё фото.`;
 
 /** Видео в данных товара: файл в public/v1/video/p, превью – имя фото в public/v1/img (без .webp). */
 export type Video = { file: string; poster: string; sound: boolean };
@@ -13,31 +15,27 @@ export type Ready = { name: string; base64: string; url: string };
 export type Upload = { path: string; base64: string };
 
 const mb = (b: number) => (b / 2 ** 20).toFixed(1).replace('.', ',');
-const ext = (f: File) => (f.name.split('.').pop() || '').toLowerCase();
 
-/** Видео: формат, вес, длительность и то, что браузер его реально проигрывает. Имя – по содержимому. */
-export async function prepareVideo(f: File): Promise<Ready> {
-  if (ext(f) === 'mov' || f.type === 'video/quicktime')
-    throw new Error(`«${f.name}»: MOV (видео с iPhone) играет не во всех браузерах – сохраните как MP4 (H.264)`);
-  if (!VIDEO.types.includes(f.type)) throw new Error(`«${f.name}»: не видео в MP4 или WebM`);
-  if (f.size > VIDEO.maxMb * 2 ** 20) throw new Error(`«${f.name}»: ${mb(f.size)} МБ – больше ${VIDEO.maxMb} МБ, сожмите видео`);
-  const url = URL.createObjectURL(f);
+/** Любое видео → MP4 H.264 (перевод в браузере) → проверка, что получившееся играет. Имя – по содержимому. */
+export async function prepareVideo(f: File, note: (text: string) => void): Promise<Ready & { notes: string[] }> {
+  if (f.size > VIDEO.maxInMb * 2 ** 20) throw new Error(`«${f.name}»: ${mb(f.size)} МБ – слишком большой файл, больше 2 ГБ`);
+  note(`Читаю «${f.name}»…`);
+  const { blob, notes } = await toMp4(f, (pct) => note(`Перевожу «${f.name}» в MP4… ${pct}%`));
+  const url = URL.createObjectURL(blob);
   const bad = (text: string) => { URL.revokeObjectURL(url); return new Error(`«${f.name}»: ${text}`); };
-  const sec = await new Promise<number>((ok, fail) => {
+  await new Promise<void>((ok, fail) => {
     const v = document.createElement('video');
-    const t = setTimeout(() => fail(bad('браузер не смог прочитать видео за 15 секунд – сохраните как MP4 (H.264)')), 15000);
+    const t = setTimeout(() => fail(bad('готовое видео не открылось за 15 секунд – попробуйте ещё раз')), 15000);
     v.preload = 'metadata'; v.muted = true;
-    v.onloadedmetadata = () => { clearTimeout(t); ok(v.duration); };
-    v.onerror = () => { clearTimeout(t); fail(bad('браузер не может проиграть это видео – нужен MP4 с кодеком H.264')); };
+    v.onloadedmetadata = () => { clearTimeout(t); ok(); };
+    v.onerror = () => { clearTimeout(t); fail(bad('готовое видео не открылось в браузере – попробуйте ещё раз или другой браузер')); };
     v.src = url;
   });
-  if (!isFinite(sec)) throw bad('у видео не записана длительность (так бывает у записи экрана) – пересохраните его как MP4');
-  if (sec > VIDEO.maxSec) throw bad(`${Math.round(sec)} с – длиннее ${VIDEO.maxSec} секунд`);
-  const buf = new Uint8Array(await f.arrayBuffer());
+  const buf = new Uint8Array(await blob.arrayBuffer());
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-1', buf))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
   let bin = '';
   for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  return { name: `${hash}.${f.type === 'video/webm' ? 'webm' : 'mp4'}`, base64: btoa(bin), url };
+  return { name: `${hash}.mp4`, base64: btoa(bin), url, notes };
 }
 
 /** Превью видео – первый кадр (0,1 с, чтобы не взять чёрный), сжатый в WebP 960 px как фото товара. */

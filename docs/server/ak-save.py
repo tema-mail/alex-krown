@@ -37,7 +37,7 @@ BIND = os.environ.get('AK_BIND', '172.18.0.1')
 
 # что админке разрешено менять (всё остальное – только через разработчика)
 ALLOW_FILES = {'src/data/v1/products.json', 'src/data/v1/sections.json', 'src/data/v1/loyalty.json'}
-ALLOW_DIRS = ('public/v1/img/', 'public/v1/og/')
+ALLOW_DIRS = ('public/v1/img/', 'public/v1/og/', 'public/v1/video/p/')  # видео товаров – с 11.12.2026
 MAX_BODY = 40 * 1024 * 1024
 MAX_FILES = 80
 

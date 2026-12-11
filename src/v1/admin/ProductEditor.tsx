@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { VIDEO, VIDEO_RULE, prepareVideo, firstFrame, preparePoster, uploadsOf, type Video, type Upload } from './media';
+import { VIDEO, VIDEO_RULE, VIDEO_ACCEPT, prepareVideo, firstFrame, preparePoster, uploadsOf, type Video, type Upload } from './media';
 
 /* Редактор товара магазина «Вариант 1» – вкладки как у эталона Elite Rose (src/islands/admin/ProductEditor.tsx):
    «Основное», «Фото», «Разделы», «Варианты», «Размеры и вес», «SEO». Варианты – размеры одежды со своей ценой.
@@ -34,21 +34,23 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
     poster: v.poster ? { name: v.poster, src: `${imgBase}/${v.poster}.webp` } : undefined })));
   const [vnote, setVnote] = useState('');
   const [verrs, setVerrs] = useState<string[]>([]);
+  const [vinfo, setVinfo] = useState<string[]>([]);
   const addVideos = async (list: File[]) => {
     if (vnote) return;
-    const errs: string[] = [], out: VMedia[] = [];
+    const errs: string[] = [], infos: string[] = [], out: VMedia[] = [];
     setVnote('Проверяю видео…');
     for (const f of list) {
       if (vids.length + out.length >= VIDEO.maxCount) { errs.push(`«${f.name}»: у товара уже ${VIDEO.maxCount} видео – больше нельзя`); continue; }
       try {
-        const r = await prepareVideo(f);
+        const r = await prepareVideo(f, setVnote);
+        infos.push(...r.notes);
         if ([...vids, ...out].some((m) => m.file === r.name)) { errs.push(`«${f.name}»: такое видео уже есть у товара`); continue; }
         let poster: VMedia['poster'];
         try { const fr = await firstFrame(r.url, `v-${r.name.split('.')[0]}`); poster = { name: fr.name, src: fr.url, base64: fr.base64 }; } catch { /* без превью – браузер покажет кадр сам */ }
         out.push({ file: r.name, src: r.url, base64: r.base64, sound: false, poster });
       } catch (e: any) { errs.push(e.message); }
     }
-    setVids([...vids, ...out]); setVerrs(errs); setVnote('');
+    setVids([...vids, ...out]); setVerrs(errs); setVinfo(infos); setVnote('');
   };
   const moveVid = (i: number, j: number) => { if (j < 0 || j >= vids.length) return; const a = [...vids]; [a[i], a[j]] = [a[j], a[i]]; setVids(a); };
   const doSave = () => onSave({ ...p, videos: vids.map((m) => ({ file: m.file, poster: m.poster?.name || '', sound: !!m.sound })) }, files.map((f) => f.file), uploadsOf(vids));
@@ -175,12 +177,13 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
                   </figure>
                 ))}
                 <label class={`gal__add${vnote ? ' is-busy' : ''}`}>
-                  <input type="file" disabled={!!vnote} accept="video/mp4,video/webm,.mov" multiple hidden onChange={(e) => { const fl = [...((e.target as HTMLInputElement).files || [])]; (e.target as HTMLInputElement).value = ''; addVideos(fl); }} />
-                  <b>+</b><span>Загрузить видео</span><small>MP4 или WebM</small>
+                  <input type="file" disabled={!!vnote} accept={VIDEO_ACCEPT} multiple hidden onChange={(e) => { const fl = [...((e.target as HTMLInputElement).files || [])]; (e.target as HTMLInputElement).value = ''; addVideos(fl); }} />
+                  <b>+</b><span>Загрузить видео</span><small>любой формат</small>
                 </label>
               </div>
               <p class="muted" style="margin:8px 0 0;font-size:12px">{VIDEO_RULE}</p>
               {vnote && <p class="muted" style="margin:10px 0 0">{vnote}</p>}
+              {vinfo.length > 0 && <p class="muted" style="margin:10px 0 0">{vinfo.join(' · ')}</p>}
               {verrs.length > 0 && <div class="gal__err" role="alert"><b>Не загружено:</b><ul>{verrs.map((x) => <li>{x}</li>)}</ul></div>}
             </div>
           )}

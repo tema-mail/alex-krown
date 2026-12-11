@@ -12,6 +12,7 @@ on:
       - src/data/v1/**
       - public/v1/img/**
       - public/v1/og/**
+      - public/v1/video/**
   workflow_dispatch:
 
 permissions:

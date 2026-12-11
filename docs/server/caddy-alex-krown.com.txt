@@ -36,13 +36,13 @@ alex-krown.com {
 		# Метрике нужны не только скрипт и запросы, но и картинки-пиксели (mc.yandex.com/sync_cookie_image_check,
 		# metrika/advert.gif) и служебный фрейм mc.yandex.com – без них счётчик ругается в консоли и часть
 		# данных не доходит (09.12.2026). Чужие картинки и фреймы, кроме Метрики, по-прежнему запрещены.
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://mc.yandex.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://mc.yandex.ru https://mc.yandex.com; media-src 'self'; connect-src 'self' https://mc.yandex.ru https://mc.yandex.com; frame-src https://mc.yandex.ru https://mc.yandex.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://mc.yandex.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://mc.yandex.ru https://mc.yandex.com; media-src 'self' blob:; connect-src 'self' https://mc.yandex.ru https://mc.yandex.com; frame-src https://mc.yandex.ru https://mc.yandex.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		-Server
 	}
 
 	# Файлы магазина физически лежат в /v1/ (фото товаров, картинки «О бренде», иконки) – их отдаём,
 	# а не редиректим: без этого исключения правило ниже уводило каждое фото на /img/… и ломало картинки.
-	@v1_files path /v1/img/* /v1/about/* /v1/favicon.ico /v1/favicon.png
+	@v1_files path /v1/img/* /v1/video/* /v1/about/* /v1/favicon.ico /v1/favicon.png
 	handle @v1_files {
 		reverse_proxy shop-ak-prod:8080
 	}
