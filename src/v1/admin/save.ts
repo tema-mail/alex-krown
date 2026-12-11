@@ -73,10 +73,29 @@ export async function readJson<T>(path: string): Promise<T> {
 
 export interface FileChange { path: string; text?: string; base64?: string }
 
-/** Все изменения – одним коммитом, чтобы сайт пересобирался один раз. */
-export async function commit(files: FileChange[], message: string): Promise<string> {
-  const r = await ask<{ sha: string }>('/commit', { method: 'POST', body: JSON.stringify({ files, message }) });
-  return r.sha;
+/** Все изменения – одним коммитом, чтобы сайт пересобирался один раз. onSent – доля отправленного (0–100):
+    fetch не умеет показывать отправку, поэтому с ним – XMLHttpRequest (прогресс видео и фото, 11.12.2026). */
+export async function commit(files: FileChange[], message: string, onSent?: (pct: number) => void): Promise<string> {
+  const body = JSON.stringify({ files, message });
+  if (!onSent) return (await ask<{ sha: string }>('/commit', { method: 'POST', body })).sha;
+  const c = creds();
+  if (!c) throw new Error('Вход в админку не найден – войдите заново');
+  return new Promise<string>((ok, fail) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', API + '/commit');
+    x.setRequestHeader('Authorization', basic(c));
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onSent(Math.min(99, (e.loaded / e.total) * 100)); };
+    x.onload = () => {
+      let data: any = {};
+      try { data = JSON.parse(x.responseText); } catch {}
+      if (x.status >= 200 && x.status < 300 && data.sha) { onSent(100); ok(data.sha); }
+      else fail(new Error(`${x.status}: ${data.error || x.statusText || 'нет ответа'}`));
+    };
+    x.onerror = () => fail(new Error('Failed to fetch'));
+    x.ontimeout = () => fail(new Error('Failed to fetch'));
+    x.send(body);
+  });
 }
 
 /** Заявка (заказ) магазина – как её отдаёт сервер: ak-zayavki.sql, только то, что оставил покупатель. */

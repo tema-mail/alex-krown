@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import ProductEditor, { type AdmProduct, type SectionOpt } from './ProductEditor';
 import CsvImport, { downloadCsv } from './CsvImport';
 import type { Upload } from './media';
+import Progress, { useLeaveGuard } from './Progress';
 import { IMG_DIR, PRODUCTS_PATH, SECTIONS_PATH, buildOf, canSave, commit, humanError, readJson, slugify, toWebp, type FileChange } from './save';
 
 /* «Каталоги и товары» магазина «Вариант 1» (по образцу Тильды и админки Elite Rose). Каталоги – из
@@ -11,7 +12,7 @@ import { IMG_DIR, PRODUCTS_PATH, SECTIONS_PATH, buildOf, canSave, commit, humanE
 
 type Raw = Record<string, any> & { uid: string; path: string; title: string; price: number; priceOld: number | null; sizes: any[]; photos: any[]; hidden?: boolean };
 type Sec = { path: string; title: string; h1: string; name: string | null; uids: string[] } & Record<string, any>;
-type Status = { kind: 'idle' | 'saving' | 'building' | 'done' | 'error'; text: string; sha?: string };
+type Status = { kind: 'idle' | 'saving' | 'building' | 'done' | 'error'; text: string; sha?: string; pct?: number; media?: boolean };
 
 const fmt = (n: number | null) => (n == null ? '–' : n.toLocaleString('ru-RU').replace(/ /g, ' ') + ' ₽');
 
@@ -47,6 +48,14 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
       reload().catch((e) => setStatus({ kind: 'error', text: `Не удалось загрузить свежие данные: ${humanError(e)}` }));
     }
   }, []);
+
+  /* пока сжимаем и отправляем – вкладку не закрывать (браузер переспросит); готовое «Сайт обновлён» само уходит */
+  useLeaveGuard(status.kind === 'saving');
+  useEffect(() => {
+    if (status.kind !== 'done') return;
+    const t = setTimeout(() => setStatus({ kind: 'idle', text: '' }), 12000);
+    return () => clearTimeout(t);
+  }, [status.kind]);
 
   /* ждём, пока правка выложится на сайт: сервер говорит, какой коммит уже на бою */
   useEffect(() => {
@@ -111,17 +120,19 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
     setRaw(nextRaw);
     setSections(nextSecs);
     if (!connected) return setStatus({ kind: 'error', text: 'Изменение видно только у вас – войдите в админку заново, чтобы оно попало на сайт' });
-    setStatus({ kind: 'saving', text: 'Сохраняем…' });
+    const media = extra.length > 0;
+    const sending = media ? 'Загружаем на сервер – не закрывайте вкладку' : 'Сохраняем…';
+    setStatus({ kind: 'saving', text: sending, pct: media ? 0 : undefined, media });
     try {
       const files: FileChange[] = [
         { path: PRODUCTS_PATH, text: JSON.stringify(nextRaw) },
         { path: SECTIONS_PATH, text: JSON.stringify(nextSecs, null, 1) },
         ...extra,
       ];
-      const sha = await commit(files, `Админка: ${message}`);
-      setStatus({ kind: 'building', text: 'Сохранено. Сайт обновляется – обычно 3–5 минут', sha });
+      const sha = await commit(files, `Админка: ${message}`, media ? (pct) => setStatus({ kind: 'saving', text: sending, pct, media }) : undefined);
+      setStatus({ kind: 'building', text: media ? 'Загружено на сервер – вкладку можно закрыть' : 'Сохранено – вкладку можно закрыть', sha, media });
     } catch (e: any) {
-      setStatus({ kind: 'error', text: `Не сохранилось: ${humanError(e)}` });
+      setStatus({ kind: 'error', text: `Не сохранилось: ${humanError(e)}`, media });
     }
   };
 
@@ -151,9 +162,10 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
     const photos = [...a.photos];
     const uploads: FileChange[] = [...extra]; // видео и их превью (media.ts)
     let n = photos.reduce((m, ph) => Math.max(m, Number(ph.name.match(/-(\d+)$/)?.[1] ?? 0)), 0) + 1;
-    setStatus({ kind: 'saving', text: files.length ? 'Сжимаем фото…' : 'Сохраняем…' });
+    setStatus({ kind: 'saving', text: files.length ? 'Сжимаем фото – не закрывайте вкладку' : 'Сохраняем…', pct: files.length ? 0 : undefined, media: files.length > 0 });
     try {
-      for (const f of files) {
+      for (const [k, f] of files.entries()) {
+        setStatus({ kind: 'saving', text: 'Сжимаем фото – не закрывайте вкладку', pct: (k / files.length) * 100, media: true });
         const big = await toWebp(f, 960);
         const small = await toWebp(f, 480);
         const name = `${uid}-${n++}`;
@@ -161,7 +173,7 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
         photos.push({ name, w: big.w, h: big.h });
       }
     } catch (e: any) {
-      return setStatus({ kind: 'error', text: `Фото не сохранились: ${e.message}` });
+      return setStatus({ kind: 'error', text: `Фото не сохранились: ${e.message}`, media: true });
     }
     const old = raw.find((x) => x.uid === uid);
     const sizes = a.sizes.filter((s) => s.size.trim()).map((s) => ({ ...s, size: s.size.trim(), price: s.price || a.price }));
@@ -255,8 +267,18 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
       <div class={`sync sync--${connected ? 'on' : 'off'}`}>
         <span class="sync__dot" />
         <span>{connected ? 'Изменения попадают на сайт' : 'Режим просмотра: изменения не сохраняются – войдите в админку заново'}</span>
-        {status.kind !== 'idle' && <span class={`sync__st sync__st--${status.kind}`}>{status.text}</span>}
+        {status.kind !== 'idle' && !status.media && status.kind !== 'building' && status.kind !== 'done' && <span class={`sync__st sync__st--${status.kind}`}>{status.text}</span>}
       </div>
+      {(status.media || status.kind === 'building' || status.kind === 'done') && status.kind !== 'idle' && (
+        <Progress
+          text={status.text}
+          pct={status.kind === 'saving' ? status.pct : undefined}
+          tone={status.kind === 'error' ? 'err' : status.kind === 'saving' ? 'wait' : 'ok'}
+          hint={status.kind === 'saving' ? 'Если закрыть вкладку сейчас, видео и фото не сохранятся.'
+            : status.kind === 'building' ? 'Сайт обновится сам за 3–5 минут – ждать здесь не нужно.'
+            : status.kind === 'error' && status.media ? 'Видео и фото не загрузились – откройте товар и добавьте их заново.' : undefined}
+        />
+      )}
 
       <div class="pa">
         <aside class="pa__side">
