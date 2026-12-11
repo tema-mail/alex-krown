@@ -3,7 +3,7 @@
     сердечко избранного (v1/client.ts), название, цена и старая цена, бейдж скидки, «+N баллов» с короной
     (docs/ПЛАН-ЛК.md, решение 3: в HTML – по проценту гостя, вошедшему client.ts пересчитывает по data-pts).
     eager – для карточек первого экрана; остальные картинки ставит скрипт за 600 px до появления. */
-import { v1, img, srcset, rub, minPrice, priceVaries, type Product } from './site';
+import { v1, img, srcset, rub, minPrice, priceVaries, mainVideo, videoUrl, type Product } from './site';
 import { BASE_RATE, HIDE_LK, earnFor, pointsWord } from './loyalty';
 
 interface Props {
@@ -22,7 +22,11 @@ interface Props {
 const { p, eager = false, sizes = '(max-width: 900px) 46vw, 23vw', video, bw = false, level = 'h3', first = false } = Astro.props;
 const H = level;
 const href = v1(p.path);
-const [a, b] = p.photos;
+/* «Главное в товаре» – видео играет при наведении (телефон – когда карточка на экране), второе фото тогда не нужно */
+const mv = mainVideo(p);
+const hover = video ?? (mv ? videoUrl(mv.file) : undefined);
+const [a, b0] = p.photos;
+const b = hover ? undefined : b0;
 const fav = JSON.stringify({ uid: p.uid, title: p.title, price: p.price, priceOld: p.priceOld, img: a ? img(a.name + '-s') : '', path: href });
 const off = p.priceOld && p.priceOld > p.price ? Math.round((1 - p.price / p.priceOld) * 100) : 0;
 const ptsPrice = minPrice(p);
@@ -32,7 +36,7 @@ const attrs = (ph: typeof a) =>
 ---
 
 <article class="prod">
-  <a href={href} class="prod__img" data-hover-video={video} aria-label={p.title}>
+  <a href={href} class="prod__img" data-hover-video={hover} aria-label={p.title}>
     {off > 0 && <span class="prod__badge">−{off}%</span>}
     {a && <img class={bw ? 'bw' : undefined} {...attrs(a)} fetchpriority={first ? 'high' : undefined} sizes={sizes} width={a.w} height={a.h} alt={p.title} decoding="async" />}
     {/* второе фото видно только при наведении мыши – грузится при первом наведении (v1/client.ts) */}

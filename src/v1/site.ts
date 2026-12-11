@@ -14,7 +14,8 @@ export interface Product {
   kind: string; color: string; descr: string; composition: string; sizeChart: Photo | null;
   parts: string[]; sort: number; photos: Photo[];
   /** видео товара (админка, как в TEYES): файл в public/v1/video/p, превью – фото в public/v1/img */
-  videos?: { file: string; poster: string; sound: boolean }[];
+  /** main – «Главное в товаре» (владелец 11.12.2026): видео первым на странице товара и в карточке каталога при наведении */
+  videos?: { file: string; poster: string; sound: boolean; main?: boolean }[];
   /** скрыт с сайта (админка) */
   hidden?: boolean;
   seoTitle?: string;
@@ -97,6 +98,9 @@ export const v1 = (path = '') => {
 };
 /** Адрес файла из public/ с учётом подпапки */
 export const asset = (p: string) => `${BASE}/${p.replace(/^\//, '')}`;
+/** главное видео товара («Главное в товаре» в админке) – или ничего */
+export const mainVideo = (p: Product) => (p.videos ?? []).find((v) => v.file && v.main);
+export const videoUrl = (file: string) => asset(`v1/video/p/${file}`);
 export const img = (name: string) => asset(`v1/img/${name}.webp`);
 /** превью товара для ссылок в соцсетях: 1200x630 JPEG, собирает scripts/og-products.mjs */
 export const ogImg = (name: string) => asset(`v1/og/${name}.jpg`);

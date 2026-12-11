@@ -48,7 +48,9 @@ const ld = [
 ];
 const first = p.photos[0];
 /* видео товара – после обложки, само и без звука; звук – только по кнопке (браузеры не дают запускать со звуком) */
-const videos = (p.videos ?? []).filter((v) => v.file);
+/* «Главное в товаре» – это видео идёт первым и запускается само; остальные – после обложки, как раньше */
+const mainV = (p.videos ?? []).find((v) => v.file && v.main);
+const videos = (p.videos ?? []).filter((v) => v.file && v !== mainV);
 ---
 
 <V1
@@ -62,6 +64,12 @@ const videos = (p.videos ?? []).filter((v) => v.file);
     </nav>
     <div class="pp">
       <div class="pp__gallery">
+        {mainV && (
+          <figure class="pp__video">
+            <video src={asset(`v1/video/p/${mainV.file}`)} poster={mainV.poster ? img(mainV.poster) : undefined} autoplay muted loop playsinline preload="auto" aria-label={`${p.title}, видео`} />
+            {mainV.sound && <button type="button" class="pp__sound" data-unmute aria-label="Включить звук">🔇 Включить звук</button>}
+          </figure>
+        )}
         {
           p.photos.map((ph, i) => (
             <>

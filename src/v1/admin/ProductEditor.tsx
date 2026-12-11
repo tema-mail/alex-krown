@@ -18,7 +18,7 @@ export interface AdmProduct {
 }
 export interface SectionOpt { path: string; label: string; depth: number }
 /** видео в ленте редактора: уже на сайте (src – адрес) или новое (base64 – загрузится при сохранении) */
-type VMedia = { file: string; src: string; base64?: string; sound: boolean; poster?: { name: string; src: string; base64?: string } };
+type VMedia = { file: string; src: string; base64?: string; sound: boolean; main?: boolean; poster?: { name: string; src: string; base64?: string } };
 
 const TABS = ['Основное', 'Фото', 'Разделы', 'Варианты', 'Размеры и вес', 'SEO'] as const;
 const digits = (v: string) => v.replace(/\D/g, '');
@@ -30,7 +30,7 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
   const [p, setP] = useState<AdmProduct>(product);
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
   const vidBase = imgBase.replace(/img\/?$/, 'video/p');
-  const [vids, setVids] = useState<VMedia[]>(product.videos.map((v) => ({ file: v.file, src: `${vidBase}/${v.file}`, sound: v.sound,
+  const [vids, setVids] = useState<VMedia[]>(product.videos.map((v) => ({ file: v.file, src: `${vidBase}/${v.file}`, sound: v.sound, main: !!v.main,
     poster: v.poster ? { name: v.poster, src: `${imgBase}/${v.poster}.webp` } : undefined })));
   const [vnote, setVnote] = useState('');
   const [verrs, setVerrs] = useState<string[]>([]);
@@ -53,7 +53,7 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
     setVids([...vids, ...out]); setVerrs(errs); setVinfo(infos); setVnote('');
   };
   const moveVid = (i: number, j: number) => { if (j < 0 || j >= vids.length) return; const a = [...vids]; [a[i], a[j]] = [a[j], a[i]]; setVids(a); };
-  const doSave = () => onSave({ ...p, videos: vids.map((m) => ({ file: m.file, poster: m.poster?.name || '', sound: !!m.sound })) }, files.map((f) => f.file), uploadsOf(vids));
+  const doSave = () => onSave({ ...p, videos: vids.map((m) => ({ file: m.file, poster: m.poster?.name || '', sound: !!m.sound, ...(m.main ? { main: true } : {}) })) }, files.map((f) => f.file), uploadsOf(vids));
   const [tab, setTab] = useState<(typeof TABS)[number]>('Основное');
   const isNew = !product.uid;
   useEffect(() => setP(product), [product]);
@@ -166,6 +166,8 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
                       <button class="btn" style="height:26px;padding:0 8px" title="Правее" disabled={i === vids.length - 1} onClick={() => moveVid(i, i + 1)}>→</button>
                     </span>
                     <div class="gal__vopts">
+                      {/* «Главное в товаре» (владелец 11.12.2026): на странице товара видео первым и само, в каталоге – при наведении; главное – одно */}
+                      <label title="Видео первым на странице товара, в каталоге играет при наведении"><input type="checkbox" checked={!!m.main} onChange={(e) => { const on = (e.target as HTMLInputElement).checked; setVids(vids.map((x, n) => ({ ...x, main: n === i ? on : on ? false : x.main }))); }} /> Главное в товаре</label>
                       <label><input type="checkbox" checked={!!m.sound} onChange={(e) => setVids(vids.map((x, n) => (n === i ? { ...x, sound: (e.target as HTMLInputElement).checked } : x)))} /> Со звуком</label>
                       <label class="gal__poster"><span>{m.poster ? 'Превью: заменить' : 'Загрузить превью'}</span>
                         <input type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={async (e) => {
