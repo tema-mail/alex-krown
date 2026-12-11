@@ -37,6 +37,16 @@ test('вписывает число и дописывает страницы, к
   assert.match(r.html, /Другие страницы сайта <span>2<\/span>.*Новая страница.*<\/div><\/main>$/);
 });
 
+test('на Pages (/alex-krown/v1/) и на бою (/) список узнаёт свои страницы', () => {
+  const dist = sborka();
+  const pages = stranitsy(join(dist, 'v1'), dist);
+  for (const base of ['/alex-krown/v1/', '/']) {
+    const html = `<main><span class="muted">1 страниц</span><a class="btn" href="${base}" target="_blank">Открыть сайт ↗</a><div>`
+      + `<a class="purl" href="${base}">x</a><a class="purl" href="${base}catalog/man/">x</a><a class="purl" href="https://alex-krown.com${base}novaya/">x</a></div></main>`;
+    assert.deepEqual(vpisat(html, pages).novye.map((x) => x.path), ['404'], base);
+  }
+});
+
 test('без строки «N страниц» падает, а не молчит', () => {
   assert.throws(() => vpisat('<main></main>', []), /нет строки/);
 });

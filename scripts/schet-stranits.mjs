@@ -58,8 +58,13 @@ export function stranitsy(shop = SHOP, dist = DIST) {
   }).sort((a, b) => a.path.localeCompare(b.path));
 }
 
-/** путь страницы из ссылки раздела «Страницы»: /v1/catalog/x/ → catalog/x, корневая раскладка – без /v1 */
-const norm = (href) => decodeURI(href).replace(/^https?:\/\/[^/]+/, '').replace(/^\/v1(?=\/|$)/, '').replace(/^\/|\/$/g, '');
+/** путь страницы из ссылки раздела «Страницы» без корня магазина base: /alex-krown/v1/catalog/x/ → catalog/x
+    (base – ссылка «Открыть сайт»: /v1/ локально, /alex-krown/v1/ на Pages, / на бою) */
+const norm = (href, base) => {
+  let p = decodeURI(href).replace(/^https?:\/\/[^/]+/, '');
+  if (p.startsWith(base)) p = p.slice(base.length);
+  return p.replace(/^\/|\/$/g, '');
+};
 
 export function vpisat(html, pages) {
   const n = pages.length;
@@ -68,8 +73,8 @@ export function vpisat(html, pages) {
   if (!re.test(html)) throw new Error('в разделе «Страницы» нет строки «N страниц» – разметка index.astro поменялась');
   html = html.replace(re, `$1${n} ${sklon}`);
 
-  const est = new Set([...html.matchAll(/class="purl" href="([^"]+)"/g)].map((m) => norm(unesc(m[1]))));
-  const base = html.match(/<a class="btn" href="([^"]*)"[^>]*>Открыть сайт/)?.[1] || '/v1/';
+  const base = unesc(html.match(/<a class="btn" href="([^"]*)"[^>]*>Открыть сайт/)?.[1] || '/v1/');
+  const est = new Set([...html.matchAll(/class="purl" href="([^"]+)"/g)].map((m) => norm(unesc(m[1]), base)));
   const novye = pages.filter((p) => !est.has(p.path));
   if (novye.length) {
     const href = (p) => (p.file404 ? '/404.html' : base + (p.path ? p.path + '/' : ''));
