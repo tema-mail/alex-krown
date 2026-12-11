@@ -29,6 +29,12 @@ import AdminV1 from '../../../layouts/AdminV1.astro';
   const box = document.getElementById('mk-live')!;
   const POLL = 10_000, WAIT = 6 * 60_000;
   let polling = false;
+  /* Метрика собирается раз в сутки – страница показывает последний итог сразу из браузера, а с сервером
+     только сверяется в фоне; новые цифры подменяются тихо (владелец 11.12.2026: «зачем её так загружать,
+     если она обновляется раз в сутки»). «Загружаю» – только при самом первом открытии на устройстве. */
+  const CACHE = 'ak_metrika_cache';
+  const cached = (): MetrikaLive | null => { try { return JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch { return null; } };
+  const keep = (d: MetrikaLive) => { if (d.fetched_at && Object.keys(d.views || {}).length) try { localStorage.setItem(CACHE, JSON.stringify({ ...d, running: false, same: undefined })); } catch {} };
 
   const keyOf = (q: URLSearchParams) =>
     q.get('v') === 'cmp' || (!q.get('v') && q.get('c')) ? 'cmp:' + (q.get('c') || 'yoy') : 'ind:' + (q.get('p') || 'month');
@@ -93,7 +99,7 @@ import AdminV1 from '../../../layouts/AdminV1.astro';
         const d = await metrika();
         // флаг кнопки и замок сбора сервер показывает как running с нажатия до конца; кончилось без новых цифр –
         // причина в last_error, её покажет render
-        if (!d.running) return render(d);
+        if (!d.running) { keep(d); return render(d); }
       }
       box.prepend(msg('Обновление идёт дольше 6 минут – показаны прежние цифры, загляните позже.', true));
       busy(false);
@@ -106,15 +112,27 @@ import AdminV1 from '../../../layouts/AdminV1.astro';
   }
 
   async function load() {
+    const old = cached();
+    if (old) render(old); // сразу, без ожидания сервера
     try {
-      const d = await metrika();
-      render(d);
+      const d = await metrika(old?.fetched_at || '');
+      if (d.same && old) {
+        if (d.last_error) box.prepend(msg(`Последнее обновление не удалось: ${d.last_error}. Показаны прежние цифры.`, true));
+        busy(!!d.running);
+      } else {
+        const y = scrollY;
+        keep(d);
+        render(d); // новые цифры – тихо, на той же вкладке и прокрутке
+        scrollTo(0, y);
+      }
       if (d.running) waitFresh();
     } catch (e) {
       const m = String((e as Error)?.message || e);
-      box.replaceChildren(msg(m.startsWith('404') || /Failed to fetch/.test(m)
+      const text = m.startsWith('404') || /Failed to fetch/.test(m)
         ? 'Метрика работает на самом сайте – откройте alex-krown.com/admin/metrika.'
-        : humanError(e), true));
+        : humanError(e);
+      if (old) box.prepend(msg(`Не удалось сверить с сервером: ${text}. Показаны сохранённые цифры.`, true));
+      else box.replaceChildren(msg(text, true));
     }
   }
 
