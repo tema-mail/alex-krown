@@ -17,7 +17,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/ak-save
+ReadWritePaths=/opt/ak-save /opt/ak-metrika/refresh
 ReadOnlyPaths=/opt/shop-alexkrown/dist-prod /opt/ak-prod-deploy
 MemoryMax=300M
 

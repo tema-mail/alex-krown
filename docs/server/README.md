@@ -11,3 +11,11 @@
   Прошлая папка – `/opt/ak-prod-deploy/prev`, откат – `ak-deploy.sh rollback`.
 - Ключ выкладки `akdeploy` (forced command в authorized_keys) нужен только для ручной отправки
   папки со стороны; обычный путь – таймер. Подробности – docs/БОЕВАЯ-ВЫКЛАДКА.md.
+
+# Метрика для админки – служба ak-metrika (11.12.2026)
+- Сбор – `scripts/ak-metrika.py` кодом EV (модули в `/opt/ak-metrika/ev`), итог `/opt/ak-metrika/out/metrika.json`,
+  отдаёт ak-save: `GET /ak-save/metrika`, кнопка «Обновить» – `POST /ak-save/metrika/refresh` (флаг `/opt/ak-metrika/refresh/flag`).
+- Запуск: `ak-metrika.timer` (каждый день 05:30 МСК) и `ak-metrika.path` (флаг кнопки), пользователь akmetrika, MemoryMax=300M.
+- Секреты: `/opt/ak-metrika/secrets/metrika.env` (токен Метрики только на чтение), `gsc.json` (Search Console), 600.
+- «Заявки – все» – заказы магазина из `/opt/ak-prod-deploy/zayavki.json` (таймер ak-zayavki), не цель Метрики.
+- Установка/обновление – `ak-metrika-install.sh` (от root из папки с файлами), вручную – `systemctl start ak-metrika`, журнал – `journalctl -u ak-metrika`.

@@ -64,6 +64,9 @@ def _counter_info() -> tuple[str, dict]:
 
 
 metrika.counter_info = _counter_info
+# «сегодня / вчера» у заказов EV по умолчанию считает по Новосибирску – у ALEX KROWN время счётчика московское
+_leads_live = metrika.leads_live
+metrika.leads_live = lambda tz="Europe/Moscow": _leads_live(tz)
 
 
 def source_to_ref(source: str) -> tuple[str, str]:
@@ -108,6 +111,8 @@ def build_leads_db(zayavki_path: str, db_path: pathlib.Path) -> int:
 FIXES = [
     ("Заявки с форм – все, из базы сайта.", "Заказы и заявки – все, из базы магазина."),
     ("Все заявки из базы сайта – форма записи и окно скидки.", "Все заказы и заявки из базы магазина – оформление заказа и формы."),
+    # EV считает «прямо сейчас» при каждом показе, у нас разметка собирается при обновлении – так и пишем
+    ("<b>Заявки с форм, прямо сейчас:</b>", "<b>Заказы и заявки на момент обновления:</b>"),
 ]
 
 

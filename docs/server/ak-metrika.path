@@ -1,0 +1,10 @@
+# Кнопка «Обновить» в админке: ak-save кладёт флаг, служба сбора его снимает и собирает Метрику
+[Unit]
+Description=Метрика для админки ALEX KROWN – по кнопке «Обновить»
+
+[Path]
+PathExists=/opt/ak-metrika/refresh/flag
+Unit=ak-metrika.service
+
+[Install]
+WantedBy=paths.target

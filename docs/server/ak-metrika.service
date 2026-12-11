@@ -1,0 +1,29 @@
+# Метрика для админки ALEX KROWN: сбор кодом EV (scripts/ak-metrika.py) → /opt/ak-metrika/out/metrika.json,
+# откуда его отдаёт админке ak-save (GET /ak-save/metrika). Запуск – таймер раз в сутки и флаг кнопки «Обновить».
+[Unit]
+Description=Метрика для админки ALEX KROWN (сбор кодом EV)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=akmetrika
+Group=akmetrika
+UMask=0022
+Environment=EV_SERVER=/opt/ak-metrika/ev
+Environment=AK_METRIKA_OUT=/opt/ak-metrika/out/metrika.json
+Environment=AK_ZAYAVKI=/opt/ak-prod-deploy/zayavki.json
+Environment=AK_METRIKA_FLAG=/opt/ak-metrika/refresh/flag
+Environment=METRIKA_ENV=/opt/ak-metrika/secrets/metrika.env
+Environment=GSC_SA=/opt/ak-metrika/secrets/gsc.json
+# флаг кнопки снять до запуска Python: даже если сбор упадёт, .path не зациклится
+ExecStartPre=/bin/rm -f /opt/ak-metrika/refresh/flag
+ExecStart=/usr/bin/python3 /opt/ak-metrika/ak-metrika.py
+TimeoutStartSec=15min
+MemoryMax=300M
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/opt/ak-metrika/out /opt/ak-metrika/refresh

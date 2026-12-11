@@ -34,8 +34,9 @@ STATE = os.environ.get('AK_STATE', '/opt/ak-prod-deploy/state.json')
 ZAYAVKI = os.environ.get('AK_ZAYAVKI', '/opt/ak-prod-deploy/zayavki.json')
 # Метрика: итог собирает служба ak-metrika (таймер раз в сутки); «Обновить» кладёт флаг, его ждёт ak-metrika.path
 METRIKA = os.environ.get('AK_METRIKA', '/opt/ak-metrika/out/metrika.json')
-METRIKA_FLAG = os.environ.get('AK_METRIKA_FLAG', '/opt/ak-prod-deploy/metrika-refresh/flag')
+METRIKA_FLAG = os.environ.get('AK_METRIKA_FLAG', '/opt/ak-metrika/refresh/flag')
 METRIKA_PAUSE = 180  # кнопку – не чаще раза в 3 минуты: сбор идёт ~1,5 минуты, квота Метрики общая
+METRIKA_FLAG_TTL = 15 * 60  # флаг старше 15 минут – служба его не забрала (не установлена, упала): не «идёт»
 PORT = int(os.environ.get('AK_PORT', '8793'))
 # адрес шлюза сети docker: служба видна Caddy и самому серверу, из интернета – нет
 BIND = os.environ.get('AK_BIND', '172.18.0.1')
@@ -169,9 +170,25 @@ def zayavki() -> dict:
 
 def metrika() -> dict:
     """Итог сбора Метрики и идёт ли сейчас обновление (флаг кнопки ещё не снят службой или сбор занят)."""
-    data = json.load(open(METRIKA, encoding='utf-8'))
-    data['running'] = os.path.exists(METRIKA_FLAG) or _metrika_busy()
+    try:
+        data = json.load(open(METRIKA, encoding='utf-8'))
+        if not isinstance(data, dict):
+            raise ValueError('не объект')
+    except FileNotFoundError:
+        data = {'views': {}, 'fetched_at': None}
+    except ValueError:
+        data = {'views': {}, 'fetched_at': None, 'last_error': 'итог сбора повреждён – нажмите «Обновить»'}
+    data['running'] = _flag_fresh() or _metrika_busy()
     return data
+
+
+def _flag_fresh(now: float | None = None) -> bool:
+    """Флаг кнопки есть и не старше METRIKA_FLAG_TTL."""
+    try:
+        age = (time.time() if now is None else now) - os.path.getmtime(METRIKA_FLAG)
+    except OSError:
+        return False
+    return age < METRIKA_FLAG_TTL
 
 
 def _metrika_busy() -> bool:
@@ -195,8 +212,11 @@ def metrika_refresh(now: float | None = None) -> tuple[int, dict]:
         last = os.path.getmtime(METRIKA_FLAG + '.last')
     except OSError:
         last = 0.0
-    if os.path.exists(METRIKA_FLAG) or now - last < METRIKA_PAUSE:
+    if _flag_fresh(now) or _metrika_busy():
         return 202, {'ok': True, 'running': True, 'note': 'обновление уже идёт'}
+    if now - last < METRIKA_PAUSE:
+        wait = int(METRIKA_PAUSE - (now - last)) + 1
+        return 429, {'error': f'Метрику только что обновляли – повторить можно через {wait} с'}
     for f in (METRIKA_FLAG + '.last', METRIKA_FLAG):
         with open(f, 'w') as fh:
             fh.write(str(int(now)))
@@ -302,8 +322,6 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/metrika':
             try:
                 return self.send_json(200, metrika())
-            except FileNotFoundError:
-                return self.send_json(200, {'views': {}, 'fetched_at': None, 'running': os.path.exists(METRIKA_FLAG)})
             except Exception as e:
                 print(f'метрика не прочиталась: {e}', flush=True)
                 return self.send_json(500, {'error': 'не удалось прочитать Метрику – попробуйте обновить'})

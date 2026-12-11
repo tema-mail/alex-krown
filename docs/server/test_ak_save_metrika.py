@@ -47,11 +47,21 @@ class Metrika(unittest.TestCase):
         self.assertEqual(code, 202)
         self.assertTrue(os.path.exists(self.m.METRIKA_FLAG))
         os.remove(self.m.METRIKA_FLAG)  # служба сняла флаг
-        self.m.metrika_refresh(now=1000.0 + 10)  # через 10 с – флаг не кладётся снова
+        code, body = self.m.metrika_refresh(now=1000.0 + 10)  # через 10 с – пауза, честно, без «идёт»
+        self.assertEqual(code, 429)
         self.assertFalse(os.path.exists(self.m.METRIKA_FLAG))
         os.utime(self.m.METRIKA_FLAG + '.last', (1000, 1000))
         self.m.metrika_refresh(now=1000.0 + self.m.METRIKA_PAUSE + 1)
         self.assertTrue(os.path.exists(self.m.METRIKA_FLAG))
+
+    def test_staryi_flag_ne_idet_i_bityi_itog(self):
+        open(self.m.METRIKA_FLAG, 'w').close()
+        os.utime(self.m.METRIKA_FLAG, (1, 1))  # служба флаг не забрала давно
+        self.assertFalse(self.m.metrika()['running'])
+        open(self.m.METRIKA, 'w').write('[1,2')
+        d = self.m.metrika()
+        self.assertEqual(d['views'], {})
+        self.assertIn('повреждён', d['last_error'])
 
     def test_idet_sbor_po_zamku(self):
         json.dump({'views': {}}, open(self.m.METRIKA, 'w'))
