@@ -198,3 +198,30 @@ details.pcat[open] .caret{transform:rotate(90deg)}
 .gal__vopts label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:28px}
 .gal__poster span{text-decoration:underline}
 .gal__item--video .gal__badge{bottom:auto;top:38px}
+/* Заявки и Продажи как у EV (11.12.2026): карточка заказа, метки, выбор этапа – в цветах админки */
+.kb__card{cursor:pointer}
+.kb__card:focus-visible{outline:2px solid #1c201f;outline-offset:1px}
+.kb__ph{font-weight:500}
+.kb__goods{color:#55605d;overflow-wrap:anywhere}
+.kb__sum{font-weight:600;font-size:14px}
+.tag{display:inline-flex;align-items:center;min-height:20px;padding:1px 7px;border-radius:5px;background:#f0f2f1;color:#55605d;font-size:11.5px;font-weight:400;margin:2px 4px 2px 0;vertical-align:middle}
+.tag--paid{background:#e3f4ea;color:#1f6a3e;font-weight:600}
+.tag--bad{background:#fbe5e7;color:#9b2533}
+.tag--in{background:#eceeed;color:#1c201f}
+.kpi4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.oc__sec{border:1px solid #e2e5e3;border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.oc__sec h3{margin:0 0 8px;font-size:14px;font-weight:600}
+.oc .row{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #f0f2f1;font-size:14px}
+.oc .row:last-child{border-bottom:0}
+.oc .row>span:first-child{flex:0 0 160px;color:#77817e}
+.oc .row>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.oc .vt{margin-bottom:6px}
+.oc .ed__head h2{white-space:normal}
+.pick{display:flex;gap:7px;flex-wrap:wrap}
+.pick button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #d5dad8;background:#fff;font-size:13px}
+.pick button.on{background:#1c201f;border-color:#1c201f;color:#fff;font-weight:600}
+.pick button:disabled{opacity:.55;cursor:default}
+.cmt{border-left:3px solid #d9dedc;padding:2px 0 2px 10px;margin-bottom:10px;font-size:14px;overflow-wrap:anywhere}
+.cmt i{display:block;font-style:normal;font-size:11.5px;color:#8a938f;margin-bottom:2px}
+.oc textarea{width:100%;min-height:72px;padding:10px;border:1px solid #d9dedc;border-radius:8px;font:inherit;font-size:16px;resize:vertical}
+@media(max-width:700px){.kpi4{grid-template-columns:1fr 1fr}.oc .row{flex-direction:column;gap:2px}.oc .row>span:first-child{flex:none;font-size:12.5px}.ed__body{padding:14px}}
