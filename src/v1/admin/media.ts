@@ -5,9 +5,10 @@ import { IMG_DIR, toWebp } from './save';
 import { OUT, toMp4 } from './video-convert';
 
 export const VIDEO_DIR = 'public/v1/video/p';
-export const VIDEO = { maxInMb: 2048, maxSec: OUT.maxSec, maxCount: 3 };
+/* владелец 11.12.2026: файл до 100 МБ, одно видео у товара (несколько – закрыто, не вырезано: поднять maxCount), до 15 с */
+export const VIDEO = { maxInMb: 100, maxSec: OUT.maxSec, maxCount: 1 };
 export const VIDEO_ACCEPT = 'video/*,.mov,.mp4,.m4v,.webm,.mkv,.avi,.3gp,.mts,.wmv';
-export const VIDEO_RULE = `Видео – любое, с телефона или компьютера (MP4, MOV с iPhone, WebM, MKV…): админка сама переведёт его в MP4 для всех браузеров и сожмёт. Длиннее ${VIDEO.maxSec} секунд – останутся первые ${VIDEO.maxSec}. До ${VIDEO.maxCount} видео у товара. На сайте запускается само и без звука; «Со звуком» – покупатель может включить звук. Превью – первый кадр или своё фото.`;
+export const VIDEO_RULE = `Видео – любое, с телефона или компьютера (MP4, MOV с iPhone, WebM, MKV…): админка сама переведёт его в MP4 для всех браузеров и сожмёт. Файл до ${VIDEO.maxInMb} МБ. Длиннее ${VIDEO.maxSec} секунд – останутся первые ${VIDEO.maxSec}. У товара одно видео. На сайте запускается само и без звука; «Со звуком» – покупатель может включить звук. Превью – первый кадр или своё фото.`;
 
 /** Видео в данных товара: файл в public/v1/video/p, превью – имя фото в public/v1/img (без .webp). */
 export type Video = { file: string; poster: string; sound: boolean };
@@ -18,7 +19,7 @@ const mb = (b: number) => (b / 2 ** 20).toFixed(1).replace('.', ',');
 
 /** Любое видео → MP4 H.264 (перевод в браузере) → проверка, что получившееся играет. Имя – по содержимому. */
 export async function prepareVideo(f: File, note: (text: string) => void): Promise<Ready & { notes: string[] }> {
-  if (f.size > VIDEO.maxInMb * 2 ** 20) throw new Error(`«${f.name}»: ${mb(f.size)} МБ – слишком большой файл, больше 2 ГБ`);
+  if (f.size > VIDEO.maxInMb * 2 ** 20) throw new Error(`«${f.name}»: ${mb(f.size)} МБ – больше ${VIDEO.maxInMb} МБ. Обрежьте видео до ${VIDEO.maxSec} секунд на телефоне или пересохраните его`);
   note(`Читаю «${f.name}»…`);
   const { blob, notes } = await toMp4(f, (pct) => note(`Перевожу «${f.name}» в MP4… ${pct}%`));
   const url = URL.createObjectURL(blob);

@@ -40,7 +40,7 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
     const errs: string[] = [], infos: string[] = [], out: VMedia[] = [];
     setVnote('Проверяю видео…');
     for (const f of list) {
-      if (vids.length + out.length >= VIDEO.maxCount) { errs.push(`«${f.name}»: у товара уже ${VIDEO.maxCount} видео – больше нельзя`); continue; }
+      if (vids.length + out.length >= VIDEO.maxCount) { errs.push(`«${f.name}»: у товара уже есть видео – сначала уберите его (×)`); continue; }
       try {
         const r = await prepareVideo(f, setVnote);
         infos.push(...r.notes);
@@ -176,10 +176,10 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
                     </div>
                   </figure>
                 ))}
-                <label class={`gal__add${vnote ? ' is-busy' : ''}`}>
-                  <input type="file" disabled={!!vnote} accept={VIDEO_ACCEPT} multiple hidden onChange={(e) => { const fl = [...((e.target as HTMLInputElement).files || [])]; (e.target as HTMLInputElement).value = ''; addVideos(fl); }} />
+                {vids.length < VIDEO.maxCount && <label class={`gal__add${vnote ? ' is-busy' : ''}`}>
+                  <input type="file" disabled={!!vnote} accept={VIDEO_ACCEPT} multiple={VIDEO.maxCount > 1} hidden onChange={(e) => { const fl = [...((e.target as HTMLInputElement).files || [])]; (e.target as HTMLInputElement).value = ''; addVideos(fl); }} />
                   <b>+</b><span>Загрузить видео</span><small>любой формат</small>
-                </label>
+                </label>}
               </div>
               <p class="muted" style="margin:8px 0 0;font-size:12px">{VIDEO_RULE}</p>
               {vnote && <p class="muted" style="margin:10px 0 0">{vnote}</p>}
