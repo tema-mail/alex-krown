@@ -34,6 +34,20 @@ class Leads(unittest.TestCase):
         self.assertEqual(rows[0], (1, '2026-12-07 16:26:31', '/checkout', '', 'ig'))  # раньше – меньший id
         self.assertEqual(rows[1], (2, '2026-12-10 06:53:18', '/catalog/man/', 'https://yandex.ru/', ''))
 
+    def test_prodazhi(self):
+        orders = [{'paidAt': '2026-12-01T21:30:00Z', 'total': 5000},   # 2 декабря по Москве
+                  {'paidAt': '2026-11-30T10:00:00Z', 'total': 3000},
+                  {'paidAt': None, 'total': 9999}]                        # не оплачен – не продажа
+        self.assertEqual(ak.sales(orders, '2026-12-02', '2026-12-10', 'Europe/Moscow'), {'n': 1, 'sum': 5000.0})
+        self.assertEqual(ak.sales(orders, '2026-11-01', '2026-11-30', 'Europe/Moscow'), {'n': 1, 'sum': 3000.0})
+        html = ak.sales_html({'n': 2, 'sum': 8000.0}, 400, {'n': 1, 'sum': 3000.0}, 200)
+        self.assertIn('8\u00a0000\u00a0₽', html)
+        self.assertIn('▲ +100%', html)          # продаж вдвое больше
+        self.assertIn('0,50%', html)            # 2 из 400 визитов
+        views = {'ind:month': '<p>x</p>' + ak.SVODKA + '</section>'}
+        ak.add_sales(views, {'tz': 'Europe/Moscow', 'periods': {'month': {'date1': '2026-11-01', 'date2': '2026-12-10', 'summary': {'visits': 100}}}}, orders)
+        self.assertLess(views['ind:month'].index('aria-label="Продажи"'), views['ind:month'].index('aria-label="Сводка"'))
+
     def test_net_fayla_zakazov(self):
         self.assertEqual(ak.build_leads_db('', pathlib.Path(TMP, 'pusto.db')), 0)
 

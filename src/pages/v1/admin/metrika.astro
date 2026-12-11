@@ -15,6 +15,12 @@ import AdminV1 from '../../../layouts/AdminV1.astro';
   .mk-msg{max-width:1160px;margin:0 auto 16px;padding:14px 16px;border:1px solid #dfe4e3;border-radius:12px;background:#fff;font-size:14px;color:#55605d}
   .mk-msg.err{border-color:#f0c4c4;background:#fff6f6;color:#8a2a2a}
   .mk-refresh button[disabled]{opacity:.6;cursor:progress}
+  /* кнопки управления – цвета нашей админки (тёмный #1c201f, как шапка и .btn.primary), а не зелёный и жёлтый EV
+     (владелец 11.12.2026: «кнопки сверху – цвета как админка, это правило»); цифры и графики EV не трогаем */
+  #mk-live .mk-switch{background:#e9ebea}
+  #mk-live .mk-switch a.on,#mk-live .mk-modes a.on,#mk-live .mk-periods a.on{background:#1c201f;color:#fff;font-weight:600}
+  #mk-live .mk-btn{background:#1c201f;color:#fff}
+  #mk-live .mk-btn:hover:not([disabled]){background:#000}
 </style>
 
 <script>

@@ -116,6 +116,77 @@ FIXES = [
 ]
 
 
+def load_orders(path: str) -> list:
+    return json.load(open(path, encoding="utf-8")) if path and os.path.exists(path) else []
+
+
+def sales(orders: list, d1: str, d2: str, tz: str) -> dict:
+    """Продажи за дни d1..d2 (время счётчика): оплаченные заказы магазина – есть paidAt (эквайринг)."""
+    from zoneinfo import ZoneInfo
+    zone, n, total = ZoneInfo(tz), 0, 0.0
+    a, b = dt.date.fromisoformat(d1), dt.date.fromisoformat(d2)
+    for o in orders:
+        if not o.get("paidAt"):
+            continue
+        day = dt.datetime.strptime(o["paidAt"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).astimezone(zone).date()
+        if a <= day <= b:
+            n += 1
+            total += float(o.get("total") or 0)
+    return {"n": n, "sum": total}
+
+
+def _num(v: float) -> str:
+    return f"{round(v):,}".replace(",", "\u00a0")
+
+
+def _delta(now: float, prev: float | None) -> str:
+    if prev is None:
+        return ""
+    if not prev:
+        return '<span class="mk-d">не с чем сравнить</span>' if now else '<span class="mk-d">0 и 0</span>'
+    pct = (now - prev) / prev * 100
+    cls, arrow = ("up", "▲") if pct >= 0 else ("down", "▼")
+    return f'<span class="mk-d {cls}">{arrow} {"+" if pct >= 0 else "−"}{abs(round(pct))}%</span>'
+
+
+def sales_html(cur: dict, visits: float | None, prev: dict | None = None, prev_visits: float | None = None) -> str:
+    """Строка «Продажи» над сводкой EV (владелец 11.12.2026: «продажи – ключевой показатель интернет-магазина»)."""
+    avg = cur["sum"] / cur["n"] if cur["n"] else 0
+    pavg = (prev["sum"] / prev["n"] if prev and prev["n"] else 0) if prev else None
+    cr = cur["n"] / visits * 100 if visits else None
+    pcr = (prev["n"] / prev_visits * 100 if prev and prev_visits else None) if prev else None
+    cr_txt = f"{cr:.2f}".replace(".", ",") + "%" if cr is not None else "–"
+    cards = [
+        ("Продажи – оплаченные заказы", _num(cur["n"]), _delta(cur["n"], prev["n"] if prev else None)),
+        ("Выручка", f"{_num(cur['sum'])}\u00a0₽", _delta(cur["sum"], prev["sum"] if prev else None)),
+        ("Средний чек", f"{_num(avg)}\u00a0₽" if cur["n"] else "–", _delta(avg, pavg) if cur["n"] else ""),
+        ("Конверсия визитов в продажу", cr_txt, _delta(cr, pcr) if cr is not None and pcr is not None else ""),
+    ]
+    body = "".join(f'<div class="mk-kpi{" main" if i == 0 else ""}"><span class="mk-muted">{t}</span><b>{v}</b>{d}</div>'
+                   for i, (t, v, d) in enumerate(cards))
+    return (f'<section class="mk-kpis" aria-label="Продажи" style="margin-bottom:12px">{body}</section>')
+
+
+SVODKA = '<section class="mk-kpis" aria-label="Сводка">'
+
+
+def add_sales(views: dict, cache: dict, orders: list) -> None:
+    """Вставляет строку «Продажи» в каждую вкладку: показатели – за период, сравнение – с прошлым периодом."""
+    tz = cache.get("tz") or "Europe/Moscow"
+    for key, p in (cache.get("periods") or {}).items():
+        k = f"ind:{key}"
+        if k in views and p.get("date1"):
+            row = sales_html(sales(orders, p["date1"], p["date2"], tz), (p.get("summary") or {}).get("visits"))
+            views[k] = views[k].replace(SVODKA, row + SVODKA, 1)
+    for key, m in (cache.get("modes") or {}).items():
+        k = f"cmp:{key}"
+        if k in views and m.get("date1"):
+            sm = m.get("summary") or {}
+            row = sales_html(sales(orders, m["date1"], m["date2"], tz), (sm.get("now") or {}).get("visits"),
+                             sales(orders, m["prev1"], m["prev2"], tz), (sm.get("prev") or {}).get("visits"))
+            views[k] = views[k].replace(SVODKA, row + SVODKA, 1)
+
+
 def render(cache: dict) -> dict:
     views = {}
     for key, *_ in metrika_periods.PERIODS:
@@ -156,6 +227,7 @@ def main() -> int:
             return 1
         out = {"fetched_at": cache.get("fetched_at"), "last_error": cache.get("last_error"),
                "errors": cache.get("errors") or [], "leads": n, "views": render(cache)}
+        add_sales(out["views"], cache, load_orders(ZAYAVKI))
         tmp = OUT_FILE.with_suffix(".tmp")
         tmp.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
         tmp.chmod(0o644)
