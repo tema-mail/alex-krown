@@ -1,57 +1,117 @@
 ---
-/** Админка → Метрика. Верх – раздел «Метрика и каналы» кабинета EV SIBIR один в один: его же код собирает
-    цифры и разметку (scripts/metrika-ev.py → src/data/v1/analytics/metrika-ev.json). Рядом – раздел «Товарный
-    спрос» с теми же «Показатели | Сравнение»: DemandView.astro и DemandCompare.astro (scripts/demand-collect.mjs → demand.json).
-    Данные коммерческие: в публичной сборке раздел закрыт паролем (v1/admin/Vault.astro). */
+/** Админка → Метрика. Раздел «Метрика и каналы» кабинета EV SIBIR один в один, живой (владелец 11.12.2026:
+    «вот такая метрика нужна на каждом кабинете… „Обновить“ – обновляется, а так раз в сутки сами»).
+    Цифры и разметку собирает на сервере служба ak-metrika кодом EV (scripts/ak-metrika.py, docs/server/ak-metrika.*),
+    админка берёт их у ak-save (GET /ak-save/metrika) под входом в админку – в сборке сайта цифр нет.
+    «Товарный спрос» скрыт (владелец 11.12.2026, ТЕХДОЛГ): код – v1/admin/Demand*.astro, scripts/demand-collect.mjs. */
 import AdminV1 from '../../../layouts/AdminV1.astro';
-import Vault from '../../../v1/admin/Vault.astro';
-import DemandView from '../../../v1/admin/DemandView.astro';
-import DemandCompare from '../../../v1/admin/DemandCompare.astro';
-import type { Slice } from '../../../v1/admin/demand';
-type Ev = { fetched_at: string; views: Record<string, string> };
-const evFiles = import.meta.glob<Ev>('../../../data/v1/analytics/metrika-ev.json', { eager: true, import: 'default' });
-type Period = Slice & { date1: string; date2: string };
-type Mode = { label: string; prevLabel: string; date1: string; date2: string; prev1: string; prev2: string; now: Slice; prev: Slice };
-type Dm = { collectedAt: string; periods: Record<string, Period>; modes: Record<string, Mode> };
-const dmFiles = import.meta.glob<Dm>('../../../data/v1/analytics/demand.json', { eager: true, import: 'default' });
-const ev = Object.values(evFiles)[0];
-const dm = Object.values(dmFiles)[0];
 ---
 
 <AdminV1 title="Метрика" active="metrika">
-  {/* верхний уровень (владелец 17.10.2026): «Метрика и каналы» и «Товарный спрос» – у каждого свои «Показатели | Сравнение» */}
-  <nav class="mk-top" aria-label="Раздел"><a href="/admin/metrika?v=ind" data-sec="mk" class="on">Метрика и каналы</a><a href="/admin/metrika?s=demand&v=ind" data-sec="dm">Товарный спрос</a></nav>
-  <Vault name="metrika" open={!!ev}>
-    {ev && Object.entries(ev.views).map(([k, html]) => <div class="mk-view" data-view={k} hidden={k !== 'ind:month'} set:html={html} />)}
-    {dm && Object.entries(dm.periods).map(([k, p]) => <div class="mk-view" data-view={`dm:ind:${k}`} hidden><DemandView slice={p} period={k} collectedAt={dm.collectedAt} /></div>)}
-    {dm && Object.entries(dm.modes).map(([k, md]) => <div class="mk-view" data-view={`dm:cmp:${k}`} hidden><DemandCompare mode={md} modeKey={k} collectedAt={dm.collectedAt} /></div>)}
-  </Vault>
+  <div id="mk-live" aria-live="polite"><p class="mk-msg">Загружаю Метрику…</p></div>
 </AdminV1>
 
 <style is:global>
-  .mk-later{margin:0}
-  .mk-top{display:flex;gap:4px;max-width:1160px;margin:0 auto 16px;padding:4px;border-radius:12px;background:#1c201f;overflow-x:auto}
-  .mk-top a{flex:1;text-align:center;padding:11px 18px;border-radius:9px;color:rgba(255,255,255,.75);text-decoration:none;font-size:15px;font-weight:500;white-space:nowrap}
-  .mk-top a.on{background:#fff;color:#1c201f;font-weight:600}
+  .mk-msg{max-width:1160px;margin:0 auto 16px;padding:14px 16px;border:1px solid #dfe4e3;border-radius:12px;background:#fff;font-size:14px;color:#55605d}
+  .mk-msg.err{border-color:#f0c4c4;background:#fff6f6;color:#8a2a2a}
+  .mk-refresh button[disabled]{opacity:.6;cursor:progress}
 </style>
 
 <script>
-  // Ссылки ведут на /admin/metrika?[s=demand&]v=…&p=…|c=… – все вкладки уже на странице, показываем нужную.
-  // s=demand – «Товарный спрос» (ключи dm:…), без него – «Метрика и каналы» EV (ключи ind:…, cmp:…)
+  import { metrika, metrikaRefresh, humanError, type MetrikaLive } from '../../../v1/admin/save';
+
+  const box = document.getElementById('mk-live')!;
+  const POLL = 10_000, WAIT = 6 * 60_000;
+  let polling = false;
+
   const keyOf = (q: URLSearchParams) =>
-    (q.get('s') === 'demand' ? 'dm:' : '') + (q.get('v') === 'cmp' || (!q.get('v') && q.get('c')) ? 'cmp:' + (q.get('c') || 'yoy') : 'ind:' + (q.get('p') || 'month'));
+    q.get('v') === 'cmp' || (!q.get('v') && q.get('c')) ? 'cmp:' + (q.get('c') || 'yoy') : 'ind:' + (q.get('p') || 'month');
+
   function show(key: string) {
-    const views = document.querySelectorAll<HTMLElement>('.mk-view');
+    const views = box.querySelectorAll<HTMLElement>('.mk-view');
     if (![...views].some((v) => v.dataset.view === key)) return false;
     views.forEach((v) => (v.hidden = v.dataset.view !== key));
-    const sec = key.startsWith('dm:') ? 'dm' : 'mk';
-    document.querySelectorAll<HTMLElement>('.mk-top a').forEach((a) => a.classList.toggle('on', a.dataset.sec === sec));
     return true;
   }
-  // данные уже на странице (сборка с выгрузкой) – показать сразу; в публичной – после расшифровки (vault:open)
-  const fromUrl = () => show(keyOf(new URLSearchParams(location.search)));
-  fromUrl();
-  document.addEventListener('vault:open', fromUrl);
+
+  function msg(text: string, err = false) {
+    const p = document.createElement('p');
+    p.className = 'mk-msg' + (err ? ' err' : '');
+    p.textContent = text;
+    return p;
+  }
+
+  /** кнопки «Обновить» во всех вкладках: во время сбора – неактивны и с понятным текстом */
+  function busy(on: boolean) {
+    box.querySelectorAll<HTMLButtonElement>('.mk-refresh button').forEach((b) => {
+      b.disabled = on;
+      b.textContent = on ? 'Идёт обновление…' : 'Обновить';
+    });
+  }
+
+  function render(d: MetrikaLive) {
+    box.replaceChildren();
+    const keys = Object.keys(d.views || {});
+    if (!keys.length) {
+      box.append(msg(d.running ? 'Метрика собирается – это 1–2 минуты, страница обновится сама.' : 'Данных Метрики пока нет. Сервер собирает их раз в сутки; можно не ждать:'));
+      if (!d.running) {
+        const f = document.createElement('form');
+        f.className = 'mk-refresh';
+        f.innerHTML = '<button class="mk-btn" type="submit">Обновить</button>';
+        box.append(f);
+      }
+    }
+    if (d.last_error) box.append(msg(`Последнее обновление не удалось: ${d.last_error}. Показаны прежние цифры.`, true));
+    // разметку вкладок рисует код EV на нашем сервере, всё из API там экранировано (metrika_view)
+    for (const k of keys) {
+      const div = document.createElement('div');
+      div.className = 'mk-view';
+      div.dataset.view = k;
+      div.hidden = true;
+      div.innerHTML = d.views[k];
+      box.append(div);
+    }
+    if (keys.length && !show(keyOf(new URLSearchParams(location.search)))) show('ind:month');
+    busy(!!d.running);
+  }
+
+  /** ждём, пока сервер закончит сбор, и перерисовываем вкладки */
+  async function waitFresh() {
+    if (polling) return;
+    polling = true;
+    busy(true);
+    const until = Date.now() + WAIT;
+    try {
+      while (Date.now() < until) {
+        await new Promise((r) => setTimeout(r, POLL));
+        const d = await metrika();
+        // флаг кнопки и замок сбора сервер показывает как running с нажатия до конца; кончилось без новых цифр –
+        // причина в last_error, её покажет render
+        if (!d.running) return render(d);
+      }
+      box.prepend(msg('Обновление идёт дольше 6 минут – показаны прежние цифры, загляните позже.', true));
+      busy(false);
+    } catch (e) {
+      box.prepend(msg(humanError(e), true));
+      busy(false);
+    } finally {
+      polling = false;
+    }
+  }
+
+  async function load() {
+    try {
+      const d = await metrika();
+      render(d);
+      if (d.running) waitFresh();
+    } catch (e) {
+      const m = String((e as Error)?.message || e);
+      box.replaceChildren(msg(m.startsWith('404') || /Failed to fetch/.test(m)
+        ? 'Метрика работает на самом сайте – откройте alex-krown.com/admin/metrika.'
+        : humanError(e), true));
+    }
+  }
+
   document.addEventListener('click', (e) => {
     const a = (e.target as Element).closest?.('a');
     const href = a?.getAttribute('href') || '';
@@ -60,18 +120,26 @@ const dm = Object.values(dmFiles)[0];
       const q = new URLSearchParams(href.split('?')[1] || '');
       if (show(keyOf(q))) history.replaceState(null, '', '?' + q.toString());
     } else if (href.startsWith('#')) {
-      const target = document.querySelector(`.mk-view:not([hidden]) ${href}`);
+      const target = box.querySelector(`.mk-view:not([hidden]) ${href}`);
       if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
     }
   });
-  // «Обновить» в EV – запрос к серверу админки; у ALEX KROWN сервера нет, цифры собираются с компьютера
-  document.addEventListener('submit', (e) => {
+
+  // «Обновить» (форма EV .mk-refresh): сервер ставит сбор в очередь, ждём свежие цифры
+  document.addEventListener('submit', async (e) => {
     const f = e.target as HTMLFormElement;
     if (!f.classList?.contains('mk-refresh')) return;
     e.preventDefault();
-    const bar = f.closest('.mk-bar');
-    if (bar && !bar.parentElement!.querySelector('.mk-later')) {
-      bar.insertAdjacentHTML('afterend', '<div class="mk-note mk-later">Своего сервера у админки пока нет, поэтому кнопка не опрашивает Метрику сама. Свежие цифры собираются командой на компьютере: скажите Claude «обнови метрику ALEX KROWN». Когда появится сервер, кнопка заработает как в EV.</div>');
+    if (polling) return;
+    busy(true);
+    try {
+      await metrikaRefresh();
+      waitFresh();
+    } catch (err) {
+      busy(false);
+      box.prepend(msg(humanError(err), true));
     }
   });
+
+  load();
 </script>
