@@ -4,6 +4,7 @@
 Админка (страница /admin/ боевого сайта) присылает сюда товары, каталоги, бонусы и фото, а также
 читает отсюда заявки и заказы магазина (`GET /ak-save/zayavki`, фиксированный запрос только на чтение)
 и раздел «Метрика» (`GET /ak-save/metrika` – итог службы ak-metrika, `POST /ak-save/metrika/refresh` – кнопка «Обновить»).
+Этапы заявок, статусы продаж и комментарии к заказам – `POST /ak-save/crm` (модуль ak_crm.py, с 11.12.2026).
 Служба проверяет логин и пароль входа в админку, кладёт правку коммитом в tema-mail/alex-krown
 (ветка main) – дальше Actions собирают боевую папку, а таймер ak-prod-pull выкладывает её на сайт.
 
@@ -25,6 +26,8 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+import ak_crm
 
 REPO_DIR = os.environ.get('AK_REPO', '/opt/ak-save/repo')
 BRANCH = 'main'
@@ -165,7 +168,13 @@ def zayavki() -> dict:
     """Заявки и заказы магазина из файла таймера: список и время, когда его собрали."""
     data = json.load(open(ZAYAVKI, encoding='utf-8'))
     at = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(os.path.getmtime(ZAYAVKI)))
-    return {'orders': data, 'at': at}
+    return {'orders': ak_crm.merge(data), 'at': at}
+
+
+def crm_change(body, login: str) -> tuple[int, dict]:
+    """Правка заказа из админки: номер должен быть в текущем списке заказов."""
+    known = {str(o.get('num')) for o in json.load(open(ZAYAVKI, encoding='utf-8'))}
+    return ak_crm.apply(body, login, known)
 
 
 def metrika() -> dict:
@@ -350,6 +359,20 @@ class Handler(BaseHTTPRequestHandler):
                 print(f'флаг обновления Метрики не создан: {e}', flush=True)
                 return self.send_json(500, {'error': 'не удалось запустить обновление'})
             return self.send_json(code, body)
+        if path == '/crm':
+            size = int(self.headers.get('Content-Length') or 0)
+            if size <= 0 or size > ak_crm.MAX_BODY:
+                return self.send_json(413, {'error': 'слишком большая правка'})
+            try:
+                body = json.loads(self.rfile.read(size))
+            except ValueError:
+                return self.send_json(400, {'error': 'не разобрать запрос'})
+            try:
+                code, out = crm_change(body, login)
+            except Exception as e:
+                print(f'правка заказа не сохранилась: {e}', flush=True)
+                return self.send_json(500, {'error': 'не удалось сохранить – попробуйте ещё раз'})
+            return self.send_json(code, out)
         if path != '/commit':
             return self.send_json(404, {'error': 'нет такого адреса'})
         size = int(self.headers.get('Content-Length') or 0)

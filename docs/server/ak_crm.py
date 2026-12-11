@@ -1,0 +1,98 @@
+"""Работа с заказами из админки ALEX KROWN (с 11.12.2026): этап заявки на доске, статус продажи,
+комментарии и история изменений.
+
+Заказы живут в базе магазина, служба ak-save их только читает (файл таймера ak-zayavki). То, что
+менеджер делает в админке – двигает карточку, ставит «Доставлен», пишет комментарий, – лежит
+отдельно, в /opt/ak-save/crm.json, по номеру заказа. Админка получает это вместе с заказами
+(поле crm) и сама решает этап по умолчанию: оплаченный заказ – «Выполнено» с отметкой «Оплачен»,
+продажа – «Оплачен» (выигран).
+
+Что можно записать – белый список ниже; номер заказа должен быть в текущем списке заказов.
+"""
+import json
+import os
+import threading
+import time
+
+CRM = os.environ.get('AK_CRM', '/opt/ak-save/crm.json')
+
+STAGES = {'new': 'Новые', 'work': 'В работе', 'done': 'Выполнено', 'lost': 'Отказ'}
+STATUSES = {'paid': 'Оплачен', 'sent': 'Отправлен', 'delivered': 'Доставлен', 'return': 'Возврат', 'cancelled': 'Отменён'}
+MAX_TEXT = 2000
+MAX_LIST = 200
+MAX_BODY = 16 * 1024
+
+_lock = threading.Lock()
+
+
+def load(path: str | None = None) -> dict:
+    try:
+        with open(path or CRM, encoding='utf-8') as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write(data: dict, path: str) -> None:
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
+
+
+def _push(entry: dict, key: str, item: dict) -> None:
+    items = entry.setdefault(key, [])
+    items.append(item)
+    del items[:-MAX_LIST]
+
+
+def apply(body, login: str, known: set[str], path: str | None = None, now: float | None = None) -> tuple[int, dict]:
+    """Одна правка: {num, kind: stage|status|comment, value}. Ответ – код и запись заказа."""
+    if not isinstance(body, dict):
+        return 400, {'error': 'не разобрать запрос'}
+    num = str(body.get('num', '')).strip()
+    kind = body.get('kind')
+    value = body.get('value')
+    if not num or num not in known:
+        return 404, {'error': 'такого заказа нет в списке – обновите страницу'}
+    at = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now))
+    p = path or CRM
+    with _lock:
+        data = load(p)
+        entry = data.get(num) if isinstance(data.get(num), dict) else {}
+        if kind == 'stage':
+            if value not in STAGES:
+                return 400, {'error': 'нет такого этапа'}
+            entry['stage'] = value
+            _push(entry, 'log', {'at': at, 'who': login, 'text': f'Этап: {STAGES[value]}'})
+        elif kind == 'status':
+            if value not in STATUSES:
+                return 400, {'error': 'нет такого статуса'}
+            entry['status'] = value
+            if value == 'delivered':
+                entry['deliveredAt'] = at
+            else:
+                entry.pop('deliveredAt', None)
+            _push(entry, 'log', {'at': at, 'who': login, 'text': f'Статус: {STATUSES[value]}'})
+        elif kind == 'comment':
+            text = str(value or '').strip()[:MAX_TEXT]
+            if not text:
+                return 400, {'error': 'пустой комментарий'}
+            _push(entry, 'comments', {'at': at, 'who': login, 'text': text})
+        else:
+            return 400, {'error': 'нельзя менять это поле'}
+        entry['at'] = at
+        data[num] = entry
+        _write(data, p)
+    return 200, {'num': num, 'crm': entry}
+
+
+def merge(orders: list, path: str | None = None) -> list:
+    """К каждому заказу – то, что с ним делали в админке (поле crm), если делали."""
+    data = load(path)
+    for o in orders:
+        entry = data.get(str(o.get('num')))
+        if isinstance(entry, dict):
+            o['crm'] = entry
+    return orders
