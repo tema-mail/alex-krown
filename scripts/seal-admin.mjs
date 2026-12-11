@@ -1,4 +1,4 @@
-// Шифрует данные разделов Метрика и SEO-аналитика логином и паролем владельца – теми же, что
+// Шифрует данные разделов Метрика логином и паролем владельца – теми же, что
 // открывают весь кабинет (scripts/lock-admin.mjs); после входа браузер расшифровывает их сам.
 // Репозиторий и показ публичные, сервера нет: сборка с выгрузкой аналитики рисует разделы целиком,
 // этот скрипт вынимает их разметку из dist, шифрует (PBKDF2-SHA256 + AES-256-GCM, как расшифровывает
@@ -13,7 +13,7 @@ import path from 'node:path';
 import { makeRing, sealRing, secrets } from './admin-crypto.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const NAMES = ['metrika', 'seo']; // «Точку А» в ЛК не ставим (владелец 11.12.2026)
+const NAMES = ['metrika']; // SEO-аналитика и «Точка А» из ЛК убраны (владелец 11.12.2026)
 const OUT = path.join(ROOT, 'public', 'v1', 'admin', 'vault');
 
 if (!process.argv.includes('--no-build')) {
