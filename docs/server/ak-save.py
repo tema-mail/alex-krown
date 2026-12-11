@@ -2,7 +2,8 @@
 """Сохранение из админки сайта ALEX KROWN без ключа GitHub.
 
 Админка (страница /admin/ боевого сайта) присылает сюда товары, каталоги, бонусы и фото, а также
-читает отсюда заявки и заказы магазина (`GET /ak-save/zayavki`, фиксированный запрос только на чтение).
+читает отсюда заявки и заказы магазина (`GET /ak-save/zayavki`, фиксированный запрос только на чтение)
+и раздел «Метрика» (`GET /ak-save/metrika` – итог службы ak-metrika, `POST /ak-save/metrika/refresh` – кнопка «Обновить»).
 Служба проверяет логин и пароль входа в админку, кладёт правку коммитом в tema-mail/alex-krown
 (ветка main) – дальше Actions собирают боевую папку, а таймер ak-prod-pull выкладывает её на сайт.
 
@@ -31,6 +32,10 @@ ADMIN_HTML = os.environ.get('AK_ADMIN_HTML', '/opt/shop-alexkrown/dist-prod/admi
 STATE = os.environ.get('AK_STATE', '/opt/ak-prod-deploy/state.json')
 # заявки и заказы магазина: файл обновляет таймер ak-zayavki (root), служба только читает
 ZAYAVKI = os.environ.get('AK_ZAYAVKI', '/opt/ak-prod-deploy/zayavki.json')
+# Метрика: итог собирает служба ak-metrika (таймер раз в сутки); «Обновить» кладёт флаг, его ждёт ak-metrika.path
+METRIKA = os.environ.get('AK_METRIKA', '/opt/ak-metrika/out/metrika.json')
+METRIKA_FLAG = os.environ.get('AK_METRIKA_FLAG', '/opt/ak-prod-deploy/metrika-refresh/flag')
+METRIKA_PAUSE = 180  # кнопку – не чаще раза в 3 минуты: сбор идёт ~1,5 минуты, квота Метрики общая
 PORT = int(os.environ.get('AK_PORT', '8793'))
 # адрес шлюза сети docker: служба видна Caddy и самому серверу, из интернета – нет
 BIND = os.environ.get('AK_BIND', '172.18.0.1')
@@ -162,6 +167,42 @@ def zayavki() -> dict:
     return {'orders': data, 'at': at}
 
 
+def metrika() -> dict:
+    """Итог сбора Метрики и идёт ли сейчас обновление (флаг кнопки ещё не снят службой или сбор занят)."""
+    data = json.load(open(METRIKA, encoding='utf-8'))
+    data['running'] = os.path.exists(METRIKA_FLAG) or _metrika_busy()
+    return data
+
+
+def _metrika_busy() -> bool:
+    """Сбор держит замок .ak-metrika.lock рядом с итогом – если его не взять, сбор идёт."""
+    import fcntl
+    try:
+        with open(os.path.join(os.path.dirname(METRIKA), '.ak-metrika.lock')) as f:
+            try:
+                fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                return False
+            except BlockingIOError:
+                return True
+    except OSError:
+        return False
+
+
+def metrika_refresh(now: float | None = None) -> tuple[int, dict]:
+    """Кнопка «Обновить»: флаг для ak-metrika.path. Не чаще раза в METRIKA_PAUSE секунд."""
+    now = time.time() if now is None else now
+    try:
+        last = os.path.getmtime(METRIKA_FLAG + '.last')
+    except OSError:
+        last = 0.0
+    if os.path.exists(METRIKA_FLAG) or now - last < METRIKA_PAUSE:
+        return 202, {'ok': True, 'running': True, 'note': 'обновление уже идёт'}
+    for f in (METRIKA_FLAG + '.last', METRIKA_FLAG):
+        with open(f, 'w') as fh:
+            fh.write(str(int(now)))
+    return 202, {'ok': True, 'running': True}
+
+
 def state(sha: str = '') -> dict:
     out = {'head': '', 'deployed': '', 'at': '', 'done': False, 'failed': False}
     try:
@@ -258,6 +299,14 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 print(f'заявки не прочитались: {e}', flush=True)
                 return self.send_json(500, {'error': 'не удалось прочитать заявки – попробуйте обновить'})
+        if path == '/metrika':
+            try:
+                return self.send_json(200, metrika())
+            except FileNotFoundError:
+                return self.send_json(200, {'views': {}, 'fetched_at': None, 'running': os.path.exists(METRIKA_FLAG)})
+            except Exception as e:
+                print(f'метрика не прочиталась: {e}', flush=True)
+                return self.send_json(500, {'error': 'не удалось прочитать Метрику – попробуйте обновить'})
         if path == '/file':
             p = args.get('path', '')
             if not allowed(p):
@@ -276,6 +325,13 @@ class Handler(BaseHTTPRequestHandler):
         login = self.who()
         if not login:
             return self.send_json(401, {'error': 'Нужен вход в админку'})
+        if path == '/metrika/refresh':
+            try:
+                code, body = metrika_refresh()
+            except OSError as e:
+                print(f'флаг обновления Метрики не создан: {e}', flush=True)
+                return self.send_json(500, {'error': 'не удалось запустить обновление'})
+            return self.send_json(code, body)
         if path != '/commit':
             return self.send_json(404, {'error': 'нет такого адреса'})
         size = int(self.headers.get('Content-Length') or 0)
