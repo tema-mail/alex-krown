@@ -1,7 +1,7 @@
 #!/bin/sh
 # Установка службы Метрики ALEX KROWN на сервер боя (firstvds-msk). Запуск от root из папки, куда скопированы:
 #   ak-metrika.py, ev/ (модули EV: gsc lead_handler metrika metrika_periods metrika_report metrika_view
-#   metrika_view_ind own_counter rsa_sign ywm), ak-metrika.{service,timer,path}, ak-save.py, ak-save.service (+ запись в /opt/ak-metrika/refresh),
+#   metrika_view_ind own_counter rsa_sign ywm), ak-metrika.{service,timer,path}, ak-save.py + ak_crm.py, ak-save.service (+ запись в /opt/ak-metrika/refresh),
 #   secrets/metrika.env (YANDEX_METRIKA_TOKEN, только чтение), secrets/gsc.json (ключ Search Console).
 # Копия прежнего ak-save.py – в /opt/deploy-backups/alexkrown/. Caddy и контейнеры не трогает.
 set -eu
@@ -23,6 +23,8 @@ install -m 644 "$SRC/ak-metrika.service" "$SRC/ak-metrika.timer" "$SRC/ak-metrik
 mkdir -p /opt/deploy-backups/alexkrown
 cp -p /usr/local/sbin/ak-save.py "/opt/deploy-backups/alexkrown/ak-save.py.$STAMP"
 install -o root -g root -m 755 "$SRC/ak-save.py" /usr/local/sbin/ak-save.py
+# ak_crm.py – этапы заявок, статусы продаж, комментарии (11.12.2026); ak-save.py без него не стартует
+install -o root -g root -m 644 "$SRC/ak_crm.py" /usr/local/sbin/ak_crm.py
 systemctl daemon-reload
 systemctl enable --now ak-metrika.timer ak-metrika.path
 systemctl restart ak-save

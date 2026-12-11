@@ -25,20 +25,41 @@ MAX_BODY = 16 * 1024
 _lock = threading.Lock()
 
 
-def load(path: str | None = None) -> dict:
+def load(path: str | None = None, strict: bool = False) -> dict:
+    """Записи по заказам. Файла нет – пусто. Файл битый или не читается: для показа – пусто (заказы
+    должны открываться всегда), для записи (strict) – ошибка, чтобы apply отложил битый файл в сторону."""
     try:
         with open(path or CRM, encoding='utf-8') as f:
             data = json.load(f)
     except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as e:
+        if strict:
+            raise
+        print(f'crm.json не прочитался, показываю заказы без правок: {e}', flush=True)
         return {}
     return data if isinstance(data, dict) else {}
 
 
 def _write(data: dict, path: str) -> None:
     tmp = path + '.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f:
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # внутри телефоны и комментарии – только службе
+    with os.fdopen(fd, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, path)
+
+
+def _load_for_write(path: str) -> dict:
+    """Битый файл не мешает работать: откладываем его рядом (.broken-<время>) и начинаем заново."""
+    try:
+        return load(path, strict=True)
+    except ValueError:
+        aside = f'{path}.broken-{time.strftime("%Y%m%d-%H%M%S")}'
+        os.replace(path, aside)
+        print(f'crm.json был испорчен – отложен в {aside}', flush=True)
+        return {}
 
 
 def _push(entry: dict, key: str, item: dict) -> None:
@@ -59,7 +80,7 @@ def apply(body, login: str, known: set[str], path: str | None = None, now: float
     at = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now))
     p = path or CRM
     with _lock:
-        data = load(p)
+        data = _load_for_write(p)
         entry = data.get(num) if isinstance(data.get(num), dict) else {}
         if kind == 'stage':
             if value not in STAGES:

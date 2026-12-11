@@ -47,6 +47,14 @@ class Crm(unittest.TestCase):
         self.assertEqual(orders[0]['crm']['comments'][0]['who'], 'admin')
         self.assertNotIn('crm', orders[1])
 
+    def test_broken_file(self):
+        open(self.path, 'w').write('{битый')
+        self.assertEqual(ak_crm.merge([{'num': 101}], path=self.path), [{'num': 101}])
+        code, out = self.ap({'num': '101', 'kind': 'stage', 'value': 'lost'})
+        self.assertEqual(code, 200)
+        self.assertTrue(any(n.startswith('crm.json.broken-') for n in os.listdir(self.dir)))
+        self.assertEqual(oct(os.stat(self.path).st_mode & 0o777), '0o600')
+
     def test_no_file(self):
         self.assertEqual(ak_crm.merge([{'num': 1}], path=os.path.join(self.dir, 'nope.json')), [{'num': 1}])
 
