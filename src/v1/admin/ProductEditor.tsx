@@ -35,9 +35,10 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
     poster: v.poster ? { name: v.poster, src: `${imgBase}/${v.poster}.webp` } : undefined })));
   const [vnote, setVnote] = useState('');
   const [vpct, setVpct] = useState<number | undefined>();
-  useLeaveGuard(!!vnote); // пока видео готовится в браузере, закрыть вкладку – потерять его
   const [verrs, setVerrs] = useState<string[]>([]);
   const [vinfo, setVinfo] = useState<string[]>([]);
+  // видео готовится в браузере или готово, но не сохранено – закрыть вкладку значит потерять его
+  useLeaveGuard(!!vnote || vids.some((m) => m.base64));
   const addVideos = async (list: File[]) => {
     if (vnote) return;
     const errs: string[] = [], infos: string[] = [], out: VMedia[] = [];
