@@ -68,8 +68,8 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
       try {
         const b = await buildOf(sha);
         if (b && b.status === 'completed') {
-          setStatus(b.conclusion === 'success'
-            ? { kind: 'done', text: 'Сайт обновлён – изменения уже на сайте' }
+          setStatus((cur) => b.conclusion === 'success'
+            ? { kind: 'done', text: 'Сайт обновлён – изменения уже на сайте', media: cur.media }
             : { kind: 'error', text: 'Выложить на сайт не получилось – напишите разработчику' });
           return;
         }
@@ -267,13 +267,14 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
       <div class={`sync sync--${connected ? 'on' : 'off'}`}>
         <span class="sync__dot" />
         <span>{connected ? 'Изменения попадают на сайт' : 'Режим просмотра: изменения не сохраняются – войдите в админку заново'}</span>
-        {status.kind !== 'idle' && !status.media && status.kind !== 'building' && status.kind !== 'done' && <span class={`sync__st sync__st--${status.kind}`}>{status.text}</span>}
+        {status.kind !== 'idle' && !status.media && <span class={`sync__st sync__st--${status.kind}`}>{status.text}</span>}
       </div>
-      {(status.media || status.kind === 'building' || status.kind === 'done') && status.kind !== 'idle' && (
+      {status.media && status.kind !== 'idle' && (
         <Progress
           text={status.text}
           pct={status.kind === 'saving' ? status.pct : undefined}
           tone={status.kind === 'error' ? 'err' : status.kind === 'saving' ? 'wait' : 'ok'}
+          onClose={status.kind === 'saving' ? undefined : () => setStatus({ kind: 'idle', text: '' })}
           hint={status.kind === 'saving' ? 'Если закрыть вкладку сейчас, видео и фото не сохранятся.'
             : status.kind === 'building' ? 'Сайт обновится сам за 3–5 минут – ждать здесь не нужно.'
             : status.kind === 'error' && status.media ? 'Видео и фото не загрузились – откройте товар и добавьте их заново.' : undefined}

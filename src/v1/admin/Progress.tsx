@@ -7,13 +7,14 @@ import { useEffect } from 'preact/hooks';
    На телефоне полоса прибита к низу экрана, чтобы была видна при любой прокрутке. */
 export type Tone = 'wait' | 'ok' | 'err';
 
-export default function Progress({ text, pct, tone = 'wait', hint }: { text: string; pct?: number; tone?: Tone; hint?: string }) {
+export default function Progress({ text, pct, tone = 'wait', hint, onClose }: { text: string; pct?: number; tone?: Tone; hint?: string; onClose?: () => void }) {
   const known = typeof pct === 'number';
   return (
     <div class={`upl upl--${tone}`} role="status" aria-live="polite">
       <div class="upl__row">
         <b>{text}</b>
         {known && <span class="upl__pct">{Math.round(pct!)}%</span>}
+        {onClose && <button class="upl__x" type="button" aria-label="Скрыть" onClick={onClose}>×</button>}
       </div>
       {tone === 'wait' && (
         <div class={`upl__bar${known ? '' : ' upl__bar--run'}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={known ? Math.round(pct!) : undefined}>

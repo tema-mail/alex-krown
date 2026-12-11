@@ -44,9 +44,14 @@ export async function prepareVideo(f: File, note: (text: string, pct?: number) =
 export async function firstFrame(url: string, name: string): Promise<Ready> {
   const v = document.createElement('video');
   v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
-  await new Promise<void>((ok, fail) => { v.onloadeddata = () => ok(); v.onerror = () => fail(new Error('не удалось взять кадр из видео')); });
+  /* без таймаута iPhone может не прислать событие никогда – и «Сохранить» висела бы заблокированной */
+  const wait = (arm: (ok: () => void, fail: (e: Error) => void) => void) => new Promise<void>((ok, fail) => {
+    const t = setTimeout(() => fail(new Error('кадр из видео не получен за 8 секунд')), 8000);
+    arm(() => { clearTimeout(t); ok(); }, (e) => { clearTimeout(t); fail(e); });
+  });
+  await wait((ok, fail) => { v.onloadeddata = () => ok(); v.onerror = () => fail(new Error('не удалось взять кадр из видео')); v.load(); });
   v.currentTime = Math.min(0.1, (v.duration || 1) / 2);
-  await new Promise<void>((ok) => { v.onseeked = () => ok(); });
+  await wait((ok) => { v.onseeked = () => ok(); });
   const c = document.createElement('canvas');
   c.width = v.videoWidth; c.height = v.videoHeight;
   c.getContext('2d')!.drawImage(v, 0, 0);
