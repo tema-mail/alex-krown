@@ -248,4 +248,5 @@ details.pcat[open] .caret{transform:rotate(90deg)}
   .adm main:has(.sync+.upl){padding-bottom:150px}
   .ed__body .upl{position:sticky;bottom:0;z-index:5;box-shadow:0 -6px 18px rgba(0,0,0,.08)}
 }
+.sync+.upl.upl--over{position:fixed;top:auto;left:50%;right:auto;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 20px));z-index:70;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.22)}
 @media(prefers-reduced-motion:reduce){.upl__bar--run span{animation:none;width:100%;opacity:.4}}

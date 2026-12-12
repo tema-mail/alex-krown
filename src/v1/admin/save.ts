@@ -131,19 +131,34 @@ export async function buildOf(sha: string): Promise<{ status: string; conclusion
   return { status: 'in_progress', conclusion: null, url: '' };
 }
 
-/** Фото → WebP нужной ширины (canvas) в base64; Safari без WebP-кодировщика – понятная ошибка. */
+/** Фото → WebP нужной ширины в base64. Chrome, Android, Firefox – штатно через canvas; Safari и любой браузер
+    на iPhone canvas в WebP не сохраняют – там WebP собирается из кадра VP8 (webp-vp8.ts). */
 export async function toWebp(f: File, width: number): Promise<{ base64: string; w: number; h: number }> {
   const bmp = await createImageBitmap(f);
-  const w = Math.min(width, bmp.width);
-  const h = Math.round((bmp.height * w) / bmp.width);
+  let w = Math.min(width, bmp.width);
+  let h = Math.round((bmp.height * w) / bmp.width);
   const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
   c.getContext('2d')!.drawImage(bmp, 0, 0, w, h);
-  const blob: Blob = await new Promise((ok) => c.toBlob((b) => ok(b!), 'image/webp', 0.8));
-  if (blob.type !== 'image/webp') throw new Error('Этот браузер не умеет сохранять WebP – загрузите фото из Chrome');
+  bmp.close?.();
+  let blob: Blob | null = await new Promise((ok) => c.toBlob((b) => ok(b), 'image/webp', 0.8));
+  if (!blob || blob.type !== 'image/webp') {
+    if (w < 2 || h < 2) throw new Error(`«${f.name}» слишком маленькое – нужно фото хотя бы 2×2 px`);
+    const { vp8Supported, canvasToWebpVp8 } = await import('./webp-vp8');
+    if (!(await vp8Supported(w, h))) throw new Error('этот браузер не умеет сжимать фото – обновите iOS до 16.4 или новее либо загрузите фото с компьютера');
+    // VP8 – только чётные стороны и без прозрачности: лишний пиксель срезаем, прозрачное – на белом
+    w &= ~1; h &= ~1;
+    const e = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const g = e.getContext('2d')!;
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, w, h);
+    g.drawImage(c, 0, 0);
+    blob = await canvasToWebpVp8(e);
+  }
+  const done = blob;
   const base64 = await new Promise<string>((ok) => {
     const rd = new FileReader();
     rd.onload = () => ok(String(rd.result).split(',')[1]);
-    rd.readAsDataURL(blob);
+    rd.readAsDataURL(done);
   });
   return { base64, w, h };
 }

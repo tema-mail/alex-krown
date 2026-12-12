@@ -7,10 +7,11 @@ import { useEffect } from 'preact/hooks';
    На телефоне полоса прибита к низу экрана, чтобы была видна при любой прокрутке. */
 export type Tone = 'wait' | 'ok' | 'err';
 
-export default function Progress({ text, pct, tone = 'wait', hint, onClose }: { text: string; pct?: number; tone?: Tone; hint?: string; onClose?: () => void }) {
+/** over – поверх открытого окна товара (иначе ошибка и сжатие фото прячутся под ним, 12.12.2026). */
+export default function Progress({ text, pct, tone = 'wait', hint, onClose, over }: { text: string; pct?: number; tone?: Tone; hint?: string; onClose?: () => void; over?: boolean }) {
   const known = typeof pct === 'number';
   return (
-    <div class={`upl upl--${tone}`} role="status" aria-live="polite">
+    <div class={`upl upl--${tone}${over ? ' upl--over' : ''}`} role="status" aria-live="polite">
       <div class="upl__row">
         <b>{text}</b>
         {known && <span class="upl__pct">{Math.round(pct!)}%</span>}

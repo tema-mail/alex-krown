@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import ProductEditor, { type AdmProduct, type SectionOpt } from './ProductEditor';
 import CsvImport, { downloadCsv } from './CsvImport';
 import type { Upload } from './media';
@@ -12,7 +12,8 @@ import { IMG_DIR, PRODUCTS_PATH, SECTIONS_PATH, buildOf, canSave, commit, humanE
 
 type Raw = Record<string, any> & { uid: string; path: string; title: string; price: number; priceOld: number | null; sizes: any[]; photos: any[]; hidden?: boolean };
 type Sec = { path: string; title: string; h1: string; name: string | null; uids: string[] } & Record<string, any>;
-type Status = { kind: 'idle' | 'saving' | 'building' | 'done' | 'error'; text: string; sha?: string; pct?: number; media?: boolean };
+/* retry – файлы остались в окне товара, «Сохранить» можно нажать ещё раз (подсказка только тогда) */
+type Status = { kind: 'idle' | 'saving' | 'building' | 'done' | 'error'; text: string; sha?: string; pct?: number; media?: boolean; retry?: boolean };
 
 const fmt = (n: number | null) => (n == null ? '–' : n.toLocaleString('ru-RU').replace(/ /g, ' ') + ' ₽');
 
@@ -30,6 +31,8 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
   const [csv, setCsv] = useState(false);
   const [newSec, setNewSec] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>({ kind: 'idle', text: '' });
+  const busy = useRef(false); // идёт отправка на сервер – другие правки ждут, иначе откат одной сотрёт другую
+  const newUid = useRef<{ for: AdmProduct | null; uid: string }>({ for: null, uid: '' }); // повтор нового товара – тот же uid, без дублей
   /* порядок товаров в открытом разделе: правится локально (перетаскивание, ↑ ↓ «Наверх»), на сайт уходит
      одним коммитом по «Сохранить порядок» – иначе каждое движение = отдельная пересборка сайта */
   const [order, setOrder] = useState<string[] | null>(null);
@@ -116,13 +119,22 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
   }, [raw, sections, cur, q, sort, order]);
 
   /** сохранить товары и каталоги (и новые фото) одним коммитом */
-  const persist = async (nextRaw: Raw[], nextSecs: Sec[], message: string, extra: FileChange[] = []) => {
+  /** rollback – правка из открытого окна товара с фото или видео: при отказе список откатывается,
+      а окно с выбранными файлами остаётся – можно нажать «Сохранить» ещё раз (владелец 12.12.2026). */
+  const persist = async (nextRaw: Raw[], nextSecs: Sec[], message: string, extra: FileChange[] = [], rollback = false): Promise<boolean> => {
+    if (busy.current) { setStatus((s) => (s.kind === 'saving' ? s : { kind: 'error', text: 'Дождитесь, пока закончится загрузка', media: true })); return false; }
+    const prevRaw = raw, prevSecs = sections;
     setRaw(nextRaw);
     setSections(nextSecs);
-    if (!connected) return setStatus({ kind: 'error', text: 'Изменение видно только у вас – войдите в админку заново, чтобы оно попало на сайт' });
+    if (!connected) {
+      if (rollback) { setRaw(prevRaw); setSections(prevSecs); }
+      setStatus({ kind: 'error', text: rollback ? 'Не сохранилось: войдите в админку заново' : 'Изменение видно только у вас – войдите в админку заново, чтобы оно попало на сайт', media: rollback, retry: rollback });
+      return !rollback;
+    }
     const media = extra.length > 0;
     const sending = media ? 'Загружаем на сервер – не закрывайте вкладку' : 'Сохраняем…';
     setStatus({ kind: 'saving', text: sending, pct: media ? 0 : undefined, media });
+    busy.current = true;
     try {
       const files: FileChange[] = [
         { path: PRODUCTS_PATH, text: JSON.stringify(nextRaw) },
@@ -131,8 +143,13 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
       ];
       const sha = await commit(files, `Админка: ${message}`, media ? (pct) => setStatus({ kind: 'saving', text: sending, pct, media }) : undefined);
       setStatus({ kind: 'building', text: media ? 'Загружено на сервер – вкладку можно закрыть' : 'Сохранено – вкладку можно закрыть', sha, media });
+      return true;
     } catch (e: any) {
-      setStatus({ kind: 'error', text: `Не сохранилось: ${humanError(e)}`, media });
+      if (rollback) { setRaw(prevRaw); setSections(prevSecs); }
+      setStatus({ kind: 'error', text: `Не сохранилось: ${humanError(e)}`, media, retry: rollback });
+      return false;
+    } finally {
+      busy.current = false;
     }
   };
 
@@ -153,10 +170,14 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
   });
 
   const save = async (a: AdmProduct, files: File[], extra: Upload[] = []) => {
-    if (!a.title.trim()) return setStatus({ kind: 'error', text: 'Укажите название товара' });
-    if (!a.price && !a.sizes.some((s) => s.price)) return setStatus({ kind: 'error', text: 'Укажите цену' });
+    if (status.kind === 'saving' || busy.current) return; // второе нажатие «Сохранить», пока сжимаются или уходят фото
+    // media: true – ошибка видна поверх окна товара, а не под ним
+    if (!a.title.trim()) return setStatus({ kind: 'error', text: 'Укажите название товара', media: true });
+    if (!a.price && !a.sizes.some((s) => s.price)) return setStatus({ kind: 'error', text: 'Укажите цену', media: true });
+    const opened = edit;
     const isNew = !a.uid;
-    const uid = isNew ? String(Date.now()) : a.uid;
+    if (isNew && newUid.current.for !== opened) newUid.current = { for: opened, uid: String(Date.now()) };
+    const uid = isNew ? newUid.current.uid : a.uid;
     const top = a.sections.find((s) => s.startsWith('catalog/man')) ? 'catalog/man' : a.sections.find((s) => s.startsWith('catalog/woman')) ? 'catalog/woman' : 'catalog';
     const path = a.path || `${top}/tproduct/${uid}-${slugify(a.title)}`;
     const photos = [...a.photos];
@@ -186,8 +207,10 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
       videos: a.videos.length ? a.videos : undefined,
     };
     const nextRaw = isNew ? [next, ...raw] : raw.map((x) => (x.uid === uid ? next : x));
-    setEdit(null);
-    await persist(nextRaw, placeIn(sections, uid, a.sections), `${isNew ? 'новый товар' : 'товар'} «${next.title}»`, uploads);
+    const keep = uploads.length > 0; // с файлами окно закрывается только после ответа сервера
+    if (!keep) setEdit(null);
+    // закрываем только то же окно: пока шла загрузка, владелец мог открыть другой товар
+    if (await persist(nextRaw, placeIn(sections, uid, a.sections), `${isNew ? 'новый товар' : 'товар'} «${next.title}»`, uploads, keep)) setEdit((e) => (e === opened ? null : e));
   };
 
   const remove = async (a: AdmProduct) => {
@@ -274,10 +297,12 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
           text={status.text}
           pct={status.kind === 'saving' ? status.pct : undefined}
           tone={status.kind === 'error' ? 'err' : status.kind === 'saving' ? 'wait' : 'ok'}
+          over={!!edit}
           onClose={status.kind === 'saving' ? undefined : () => setStatus({ kind: 'idle', text: '' })}
           hint={status.kind === 'saving' ? 'Если закрыть вкладку сейчас, видео и фото не сохранятся.'
             : status.kind === 'building' ? 'Сайт обновится сам за 3–5 минут – ждать здесь не нужно.'
-            : status.kind === 'error' && status.media ? 'Видео и фото не загрузились – откройте товар и добавьте их заново.' : undefined}
+            : status.kind === 'error' && status.retry && edit ? 'Фото и видео остались в окне товара – можно нажать «Сохранить» ещё раз.'
+            : status.kind === 'error' && !edit && /^(Фото|Не сохранилось)/.test(status.text) ? 'Видео и фото не загрузились – откройте товар и добавьте их заново.' : undefined}
         />
       )}
 
