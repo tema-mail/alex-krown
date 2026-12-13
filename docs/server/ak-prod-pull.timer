@@ -1,10 +1,10 @@
 [Unit]
-Description=Проверять новую боевую сборку alex-krown.com раз в минуту
+Description=Проверять новую боевую сборку alex-krown.com раз в 15 секунд
 
 [Timer]
 OnBootSec=2min
-OnUnitInactiveSec=1min
-AccuracySec=15s
+OnUnitInactiveSec=15s
+AccuracySec=3s
 Unit=ak-prod-pull.service
 
 [Install]
