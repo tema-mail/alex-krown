@@ -250,7 +250,7 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, si
         {!isNew && (
           <footer class="ed__foot">
             <button class="btn ghost" style="color:#b0333f" onClick={() => onDelete(p)}>Удалить товар</button>
-            {/* адрес – по сохранённым разделам и видимости, не по несохранённой правке в окне; после сохранения сайт обновляется 3–5 минут */}
+            {/* адрес – по сохранённым разделам и видимости, не по несохранённой правке в окне; после сохранения сайт обновляется 1–2 минуты */}
             {savedHidden
               ? <span class="ed__note">Товар скрыт – на сайте его не видно</span>
               : <a class="btn" href={`${siteBase}/${sitePath(product.path)}/`} target="_blank" rel="noopener">Открыть на сайте ↗</a>}

@@ -10,7 +10,7 @@ import { IMG_DIR, PRODUCTS_PATH, SECTIONS_PATH, buildOf, canSave, commit, humanE
 /* «Каталоги и товары» магазина «Вариант 1» (по образцу Тильды и админки Elite Rose). Каталоги – из
    src/data/v1/sections.json (товар = uid в списке раздела, может стоять в нескольких), товары –
    src/data/v1/products.json. Сохранение идёт на сервер магазина под тем же входом, что и в админку:
-   правка уходит одним коммитом и сама выкладывается на боевой сайт – обычно 3–5 минут. */
+   правка уходит одним коммитом и сама выкладывается на боевой сайт – обычно 1–2 минуты. */
 
 type Raw = Record<string, any> & { uid: string; path: string; title: string; price: number; priceOld: number | null; sizes: any[]; photos: any[]; hidden?: boolean };
 type Sec = { path: string; title: string; h1: string; name: string | null; uids: string[] } & Record<string, any>;
@@ -305,7 +305,7 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
           pct={status.kind === 'saving' ? status.pct : undefined}
           onClose={status.kind === 'saving' ? undefined : () => setStatus({ kind: 'idle', text: '' })}
           hint={status.kind === 'saving' ? 'Не закрывайте вкладку и не блокируйте телефон, пока идёт загрузка.'
-            : status.kind === 'building' ? 'Сайт обновится сам за 3–5 минут – ждать здесь не нужно, окно можно закрыть.'
+            : status.kind === 'building' ? 'Сайт обновится сам за 1–2 минуты – ждать здесь не нужно, окно можно закрыть.'
             : status.kind === 'error' && status.retry && edit ? 'Фото и видео остались в окне товара – нажмите «Понятно», затем «Сохранить» ещё раз.'
             : status.kind === 'error' && status.step && !edit ? 'Видео и фото не загрузились – откройте товар и добавьте их заново.' : undefined}
         />

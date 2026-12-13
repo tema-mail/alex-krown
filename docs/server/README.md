@@ -8,7 +8,7 @@
   кладёт правку коммитом в репозиторий. Клон – `/opt/ak-save/repo`, ключ пуша – `/opt/ak-save/repo-key`.
   Этапы заявок, статусы продаж и комментарии – `POST /ak-save/crm`, модуль `/usr/local/sbin/ak_crm.py`
   (ставить вместе с ak-save.py, без него служба не стартует), данные – `/opt/ak-save/crm.json` (600, битый файл откладывается в `.broken-*`).
-- `ak-prod-pull` (таймер, раз в минуту) + `ak-deploy.sh` – забирают готовую боевую папку из файла
+- `ak-prod-pull` (таймер, раз в 15 секунд) + `ak-deploy.sh` – забирают готовую боевую папку из файла
   релиза `boevaya-posledniaya` и выкладывают её в `/opt/shop-alexkrown/dist-prod`.
   Прошлая папка – `/opt/ak-prod-deploy/prev`, откат – `ak-deploy.sh rollback`.
 - Ключ выкладки `akdeploy` (forced command в authorized_keys) нужен только для ручной отправки

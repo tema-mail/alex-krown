@@ -106,7 +106,7 @@ export default function BonusAdmin({ initial }: { initial: Program }) {
     try {
       const sha = await commit([{ path: LOYALTY_PATH, text: JSON.stringify(p, null, 2) + '\n' }], `Админка: правила бонусной программы – баллами до ${p.maxRedeemPercent}%, статусы ${p.levels.map((l) => `${l.title} ${l.percent}%`).join(' / ')}`);
       setSaved(p);
-      setStatus({ kind: 'building', text: 'Сохранено. Сайт обновляется – обычно 3–5 минут', sha });
+      setStatus({ kind: 'building', text: 'Сохранено. Сайт обновляется – обычно 1–2 минуты', sha });
     } catch (e: any) {
       setStatus({ kind: 'error', text: `Не сохранилось: ${humanError(e)}` });
     }
