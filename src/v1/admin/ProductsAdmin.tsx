@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import ProductEditor, { type AdmProduct, type SectionOpt } from './ProductEditor';
 import CsvImport, { downloadCsv } from './CsvImport';
 import type { Upload } from './media';
-import Progress, { useLeaveGuard } from './Progress';
+import { useLeaveGuard } from './Progress';
+import UploadPopup, { type Step } from './UploadPopup';
 import { IMG_DIR, PRODUCTS_PATH, SECTIONS_PATH, buildOf, canSave, commit, humanError, readJson, slugify, toWebp, type FileChange } from './save';
 
 /* «Каталоги и товары» магазина «Вариант 1» (по образцу Тильды и админки Elite Rose). Каталоги – из
@@ -13,7 +14,7 @@ import { IMG_DIR, PRODUCTS_PATH, SECTIONS_PATH, buildOf, canSave, commit, humanE
 type Raw = Record<string, any> & { uid: string; path: string; title: string; price: number; priceOld: number | null; sizes: any[]; photos: any[]; hidden?: boolean };
 type Sec = { path: string; title: string; h1: string; name: string | null; uids: string[] } & Record<string, any>;
 /* retry – файлы остались в окне товара, «Сохранить» можно нажать ещё раз (подсказка только тогда) */
-type Status = { kind: 'idle' | 'saving' | 'building' | 'done' | 'error'; text: string; sha?: string; pct?: number; media?: boolean; retry?: boolean };
+type Status = { kind: 'idle' | 'saving' | 'building' | 'done' | 'error'; text: string; sha?: string; pct?: number; media?: boolean; retry?: boolean; step?: Step };
 
 const fmt = (n: number | null) => (n == null ? '–' : n.toLocaleString('ru-RU').replace(/ /g, ' ') + ' ₽');
 
@@ -72,8 +73,8 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
         const b = await buildOf(sha);
         if (b && b.status === 'completed') {
           setStatus((cur) => b.conclusion === 'success'
-            ? { kind: 'done', text: 'Сайт обновлён – изменения уже на сайте', media: cur.media }
-            : { kind: 'error', text: 'Выложить на сайт не получилось – напишите разработчику' });
+            ? { kind: 'done', text: 'Сайт обновлён – изменения уже на сайте', media: cur.media, step: 3 }
+            : { kind: 'error', text: 'Выложить на сайт не получилось – напишите разработчику', media: cur.media, step: 3 });
           return;
         }
       } catch {}
@@ -133,7 +134,7 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
     }
     const media = extra.length > 0;
     const sending = media ? 'Загружаем на сервер – не закрывайте вкладку' : 'Сохраняем…';
-    setStatus({ kind: 'saving', text: sending, pct: media ? 0 : undefined, media });
+    setStatus({ kind: 'saving', text: sending, pct: media ? 0 : undefined, media, step: 2 });
     busy.current = true;
     try {
       const files: FileChange[] = [
@@ -141,12 +142,12 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
         { path: SECTIONS_PATH, text: JSON.stringify(nextSecs, null, 1) },
         ...extra,
       ];
-      const sha = await commit(files, `Админка: ${message}`, media ? (pct) => setStatus({ kind: 'saving', text: sending, pct, media }) : undefined);
-      setStatus({ kind: 'building', text: media ? 'Загружено на сервер – вкладку можно закрыть' : 'Сохранено – вкладку можно закрыть', sha, media });
+      const sha = await commit(files, `Админка: ${message}`, media ? (pct) => setStatus({ kind: 'saving', text: pct >= 100 ? 'Сервер сохраняет файлы…' : sending, pct, media, step: 2 }) : undefined);
+      setStatus({ kind: 'building', text: media ? 'Фото и видео на сервере – вкладку можно закрыть' : 'Сохранено – вкладку можно закрыть', sha, media, step: 3 });
       return true;
     } catch (e: any) {
       if (rollback) { setRaw(prevRaw); setSections(prevSecs); }
-      setStatus({ kind: 'error', text: `Не сохранилось: ${humanError(e)}`, media, retry: rollback });
+      setStatus({ kind: 'error', text: humanError(e), media, retry: rollback, step: 2 });
       return false;
     } finally {
       busy.current = false;
@@ -183,10 +184,10 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
     const photos = [...a.photos];
     const uploads: FileChange[] = [...extra]; // видео и их превью (media.ts)
     let n = photos.reduce((m, ph) => Math.max(m, Number(ph.name.match(/-(\d+)$/)?.[1] ?? 0)), 0) + 1;
-    setStatus({ kind: 'saving', text: files.length ? 'Сжимаем фото – не закрывайте вкладку' : 'Сохраняем…', pct: files.length ? 0 : undefined, media: files.length > 0 });
+    setStatus({ kind: 'saving', text: files.length ? `Сжимаем фото 1 из ${files.length}` : 'Сохраняем…', pct: files.length ? 0 : undefined, media: files.length > 0, step: 1 });
     try {
       for (const [k, f] of files.entries()) {
-        setStatus({ kind: 'saving', text: 'Сжимаем фото – не закрывайте вкладку', pct: (k / files.length) * 100, media: true });
+        setStatus({ kind: 'saving', text: `Сжимаем фото ${k + 1} из ${files.length}`, pct: (k / files.length) * 100, media: true, step: 1 });
         const big = await toWebp(f, 960);
         const small = await toWebp(f, 480);
         const name = `${uid}-${n++}`;
@@ -194,7 +195,7 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
         photos.push({ name, w: big.w, h: big.h });
       }
     } catch (e: any) {
-      return setStatus({ kind: 'error', text: `Фото не сохранились: ${e.message}`, media: true });
+      return setStatus({ kind: 'error', text: `Фото не сжались: ${e.message}`, media: true, step: 1, retry: true });
     }
     const old = raw.find((x) => x.uid === uid);
     const sizes = a.sizes.filter((s) => s.size.trim()).map((s) => ({ ...s, size: s.size.trim(), price: s.price || a.price }));
@@ -293,16 +294,16 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
         {status.kind !== 'idle' && !status.media && <span class={`sync__st sync__st--${status.kind}`}>{status.text}</span>}
       </div>
       {status.media && status.kind !== 'idle' && (
-        <Progress
+        <UploadPopup
+          state={status.kind === 'saving' ? 'work' : status.kind === 'error' ? 'err' : status.kind === 'done' ? 'done' : 'ok'}
+          step={status.step}
           text={status.text}
           pct={status.kind === 'saving' ? status.pct : undefined}
-          tone={status.kind === 'error' ? 'err' : status.kind === 'saving' ? 'wait' : 'ok'}
-          over={!!edit}
           onClose={status.kind === 'saving' ? undefined : () => setStatus({ kind: 'idle', text: '' })}
-          hint={status.kind === 'saving' ? 'Если закрыть вкладку сейчас, видео и фото не сохранятся.'
-            : status.kind === 'building' ? 'Сайт обновится сам за 3–5 минут – ждать здесь не нужно.'
-            : status.kind === 'error' && status.retry && edit ? 'Фото и видео остались в окне товара – можно нажать «Сохранить» ещё раз.'
-            : status.kind === 'error' && !edit && /^(Фото|Не сохранилось)/.test(status.text) ? 'Видео и фото не загрузились – откройте товар и добавьте их заново.' : undefined}
+          hint={status.kind === 'saving' ? 'Не закрывайте вкладку и не блокируйте телефон, пока идёт загрузка.'
+            : status.kind === 'building' ? 'Сайт обновится сам за 3–5 минут – ждать здесь не нужно, окно можно закрыть.'
+            : status.kind === 'error' && status.retry && edit ? 'Фото и видео остались в окне товара – нажмите «Понятно», затем «Сохранить» ещё раз.'
+            : status.kind === 'error' && status.step && !edit ? 'Видео и фото не загрузились – откройте товар и добавьте их заново.' : undefined}
         />
       )}
 
