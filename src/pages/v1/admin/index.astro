@@ -10,13 +10,14 @@ const tech = [['Оформление заказа', 'checkout'], ['Избран�
 const feeds = [['Фид Google Merchant', 'feeds/google.xml'], ['Фид Яндекса (YML)', 'feeds/yandex.xml'], ['Карта сайта', 'sitemap.xml']];
 const hidden = allProducts.filter((p) => p.hidden).length;
 const total = 1 + allSections.length + allProducts.length - hidden + infoPages.length + tech.length;
+const plural = (n: number, one: string, few: string, many: string) => { const t = n % 100, d = n % 10; return t > 10 && t < 20 ? many : d === 1 ? one : d >= 2 && d <= 4 ? few : many; };
 const order = (p: string) => MENU.findIndex(([, m]) => m === p);
 ---
 
 <AdminV1 title="Страницы" active="pages">
   <div class="tools">
     <h1>Страницы сайта</h1>
-    <span class="muted">{total} страниц{hidden ? ` · ${hidden} товаров скрыто` : ''}</span>
+    <span class="muted">{total} {plural(total, 'страница', 'страницы', 'страниц')}{hidden ? ` · ${hidden} ${plural(hidden, 'товар скрыт', 'товара скрыто', 'товаров скрыто')}` : ''}</span>
     <a class="btn" href={v1('')} target="_blank">Открыть сайт ↗</a>
   </div>
   <div class="pages">

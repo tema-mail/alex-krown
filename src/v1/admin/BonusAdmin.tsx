@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { LOYALTY_PATH, buildOf, canSave, commit, humanError, readJson } from './save';
+/** Режим сборки: бой – кабинет выключен (PUBLIC_HIDE_LK=1), стенд – кабинет на сервере, Pages – демо в браузере. */
+const HIDE_LK = import.meta.env.PUBLIC_HIDE_LK === '1';
+const API_MODE = import.meta.env.PUBLIC_LOYALTY === 'api';
 
 /* Админка → «Бонусы»: правила программы лояльности (src/data/v1/loyalty.json) – поля и подписи как на экране настроек
    демо-стенда shop-modules (apps/demo/src/components/Settings.tsx: «Статусы», «Бонусы», «Заказы»). Проверки – те же,
@@ -125,7 +128,7 @@ export default function BonusAdmin({ initial }: { initial: Program }) {
         <button class="btn" disabled={!changed} onClick={() => setD(toDraft(saved))}>Отменить изменения</button>
         <button class="btn primary" disabled={!changed || errs.length > 0 || status.kind === 'saving'} onClick={save}>Сохранить</button>
       </div>
-      <p class="demo-note">Кабинет покупателя сейчас демо: баллы хранятся в браузере покупателя. Новые правила действуют на новые заказы; уже оформленные считаются по правилам на момент заказа.</p>
+      <p class="demo-note">{HIDE_LK ? 'Кабинет покупателя на сайте сейчас выключен: покупатели не видят баллы и не могут ими платить. Правила вступят в силу, когда кабинет включим.' : API_MODE ? 'Новые правила действуют на новые заказы; уже оформленные считаются по правилам на момент заказа.' : 'Кабинет покупателя сейчас демо: баллы хранятся в браузере покупателя. Новые правила действуют на новые заказы; уже оформленные считаются по правилам на момент заказа.'}</p>
       {errs.length > 0 && <div class="demo-note" role="alert" style="border-color:#e6b4b4;background:#fdf2f2;color:#8c1c2c;display:block">{errs.map((x) => <div>{x}</div>)}</div>}
 
       <div class="panel">
