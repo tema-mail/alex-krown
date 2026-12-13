@@ -88,7 +88,8 @@ def steps(status: str, value: str) -> list[str]:
 def sync(order: dict, value: str) -> dict | None:
     """Отметить заказ в магазине. None – магазину делать нечего; иначе {ok, message} для админки."""
     todo = steps(str(order.get('status') or ''), value)
-    if not todo or not order.get('id'):
+    # нет файла входа робота – связка не включена: статус живёт только в админке сайта, как до 13.12.2026
+    if not todo or not order.get('id') or not os.path.exists(ROBOT):
         return None
     try:
         for i, action in enumerate(todo):

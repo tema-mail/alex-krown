@@ -79,6 +79,8 @@ class Sync(unittest.TestCase):
         self.assertNotIn('secret', out['message'])
         self.assertIsNone(ak_shop.sync({'id': '7', 'status': 'awaiting_payment'}, 'delivered'))
         self.assertIsNone(ak_shop.sync({'id': '7', 'status': 'paid'}, 'return'))
+        with mock.patch.object(ak_shop, 'ROBOT', '/nope/robot'):
+            self.assertIsNone(ak_shop.sync({'id': '7', 'status': 'paid'}, 'delivered'))
 
 
 if __name__ == '__main__':
