@@ -47,10 +47,10 @@ export const csvRow = (p: P, cats: string[], photoUrl: (name: string) => string,
 export const csvFile = (rows: string[]) => '﻿' + [COLS.join(';'), ...rows].join('\r\n');
 
 /** «Экспорт CSV»: все товары, включая скрытые, – файл скачивается из браузера, в формате окна импорта */
-export function downloadCsv(raw: P[], secs: S[], imgBase: string, siteBase: string) {
+export function downloadCsv(raw: P[], secs: S[], imgBase: string, siteBase: string, sitePath: (path: string) => string) {
   const abs = (u: string) => new URL(u, location.origin).href;
   const rows = raw.map((p) => csvRow(p, secs.filter((s) => s.path !== 'catalog' && s.uids.includes(p.uid)).map((s) => s.path),
-    (name) => abs(`${imgBase}/${name}.webp`), abs(`${siteBase}/${p.path}/`)));
+    (name) => abs(`${imgBase}/${name}.webp`), abs(`${siteBase}/${sitePath(p.path)}/`)));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csvFile(rows)], { type: 'text/csv;charset=utf-8' }));
   a.download = 'products.csv';
@@ -171,8 +171,8 @@ function plan(text: string, raw: P[], secs: S[], opts: Opts, placeIn: (s: S[], u
   return { raw: nextRaw, secs: nextSecs, changes, warns };
 }
 
-export default function CsvImport({ raw, secs, siteBase, imgBase, placeIn, onApply, onClose }: {
-  raw: P[]; secs: S[]; siteBase: string; imgBase: string;
+export default function CsvImport({ raw, secs, siteBase, sitePath, imgBase, placeIn, onApply, onClose }: {
+  raw: P[]; secs: S[]; siteBase: string; sitePath: (path: string) => string; imgBase: string;
   placeIn: (s: S[], uid: string, want: string[]) => S[];
   onApply: (raw: P[], secs: S[], message: string) => void; onClose: () => void;
 }) {
@@ -216,7 +216,7 @@ export default function CsvImport({ raw, secs, siteBase, imgBase, placeIn, onApp
                 {file ? <><b>{file.name}</b><span>Найдено строк с товарами: {Math.max(0, parseCsv(file.text).length - 1)}</span></> : <><b>Выберите CSV-файл</b><span>или перетащите его сюда · кодировка UTF-8, разделитель «;»</span></>}
               </label>
               <p class="muted" style="margin:8px 0 0;font-size:12.5px">
-                <a href={template} download="products-template.csv">Скачать шаблон</a> · <a href="#" onClick={(e) => { e.preventDefault(); downloadCsv(raw, secs, imgBase, siteBase); }}>Выгрузить текущие товары</a> ({raw.length} шт.) – их можно поправить в Excel и загрузить обратно.
+                <a href={template} download="products-template.csv">Скачать шаблон</a> · <a href="#" onClick={(e) => { e.preventDefault(); downloadCsv(raw, secs, imgBase, siteBase, sitePath); }}>Выгрузить текущие товары</a> ({raw.length} шт.) – их можно поправить в Excel и загрузить обратно.
               </p>
             </li>
             <li>

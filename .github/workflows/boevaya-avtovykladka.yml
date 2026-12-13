@@ -74,6 +74,8 @@ jobs:
 
       - name: Архив сборки
         run: |
+          # номер коммита и внутри архива: сервер сверяет его с меткой и не выложит чужую (старую) сборку
+          echo "${{ github.sha }}" > dist/build-sha.txt
           tar -czf dist-prod.tar.gz -C dist .
           echo "${{ github.sha }}" > sha.txt
           ls -lh dist-prod.tar.gz
@@ -88,5 +90,7 @@ jobs:
                  --notes 'Папка сайта для сервера. Собирается автоматически после правок в админке.' --latest=false
           # сначала папка, потом метка коммита: сервер смотрит на метку и не возьмёт полусобранное
           gh release upload boevaya-posledniaya dist-prod.tar.gz --clobber
+          # 13.12.2026: через 8 с после замены ссылка релиза ещё отдала старый архив – скрытый товар остался на сайте
+          sleep 45
           gh release upload boevaya-posledniaya sha.txt --clobber
           gh release edit boevaya-posledniaya --notes "Коммит ${{ github.sha }}, собрано $(date -u +%FT%TZ)"

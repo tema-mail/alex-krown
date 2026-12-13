@@ -4,7 +4,7 @@
 import productsJson from '../data/v1/products.json';
 import sectionsJson from '../data/v1/sections.json';
 import pagesJson from '../data/v1/pages.json';
-import { productSlug, sectionUrl, trimPath } from './urls';
+import { homeSectionOf, productUrlMap, sectionUrl, trimPath } from './urls';
 import { LEGAL, PRIVACY_EXTRA } from './legal';
 
 export interface Photo { name: string; w: number; h: number }
@@ -65,19 +65,7 @@ export const SHOP = import.meta.env.PUBLIC_SHOP_ROOT === '1' ? '' : '/v1';
 /* Адрес товара «каталог/раздел/подраздел/товар» (владелец 17.11.2026): в данных путь как на Тильде
    (catalog/man/tproduct/<номер>-<название>), на сайте – самый узкий раздел товара + название без номера:
    /catalog/man/t-shirts/futbolka-black-cross/. Совпадение названий в одном разделе – суффикс -2, -3. */
-const productUrls = new Map<string, string>();
-{
-  const used = new Set(sections.map((s) => sectionUrl(s.path)));
-  for (const p of allProducts) {
-    const home = p.hidden ? undefined : homeSection(p);
-    const base = home ? sectionUrl(home.path) : sectionUrl(p.path.split('/tproduct/')[0]);
-    const slug = productSlug(p.path);
-    let url = `${base}/${slug}`;
-    for (let k = 2; used.has(url); k++) url = `${base}/${slug}-${k}`;
-    used.add(url);
-    productUrls.set(trimPath(p.path), url);
-  }
-}
+const productUrls = productUrlMap(allProducts, sections);
 /** Путь страницы на сайте: товар – по таблице выше, раздел – внутри каталога, остальное как есть */
 export const pagePath = (path: string) => productUrls.get(trimPath(path)) ?? sectionUrl(path);
 /** Старые адреса товаров (Тильда) → новые – для перенаправлений 301 */
@@ -123,16 +111,8 @@ export const rub = (n: number) => n.toLocaleString('ru-RU').replace(/ /g, ' ') 
 export const section = (path: string) => sections.find((s) => s.path === path);
 /** Подразделы раздела: catalog/man → catalog/man/hoodie… (только непустые) */
 export const subsOf = (path: string) => sections.filter((s) => s.path.startsWith(path + '/') && !s.path.slice(path.length + 1).includes('/') && s.uids.length);
-/** Самый узкий раздел товара – для хлебных крошек и «похожих» */
-export function homeSection(p: Product): Section | undefined {
-  /* сначала – раздел, где товар лежит в данных (hats, catalog/man…), и его подразделы: бейсболка из «Головных уборов»
-     не уезжает в «Мужскую одежду» (17.11.2026, адрес «каталог/раздел/подраздел/товар»); нет таких – любой раздел */
-  const origin = p.path.split('/tproduct/')[0];
-  const all = sections.filter((s) => s.uids.includes(p.uid) && s.path !== 'catalog' && s.path !== 'sale');
-  const mine = all.filter((s) => s.path === origin || s.path.startsWith(origin + '/'));
-  const own = mine.length ? mine : all;
-  return own.sort((a, b) => b.path.split('/').length - a.path.split('/').length || a.uids.length - b.uids.length)[0];
-}
+/** Самый узкий раздел товара – для хлебных крошек и «похожих» (расчёт – urls.ts, общий с админкой) */
+export const homeSection = (p: Product): Section | undefined => homeSectionOf(p, sections);
 /** Короткое имя раздела для меню и крошек */
 export function sectionName(s: Section) {
   const m = MENU.find(([, p]) => p === s.path);

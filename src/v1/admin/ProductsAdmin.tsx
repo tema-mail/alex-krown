@@ -4,6 +4,7 @@ import CsvImport, { downloadCsv } from './CsvImport';
 import type { Upload } from './media';
 import { useLeaveGuard } from './Progress';
 import UploadPopup, { type Step } from './UploadPopup';
+import { productUrlMap, trimPath } from '../urls';
 import { IMG_DIR, PRODUCTS_PATH, SECTIONS_PATH, buildOf, canSave, commit, humanError, readJson, slugify, toWebp, type FileChange } from './save';
 
 /* «Каталоги и товары» магазина «Вариант 1» (по образцу Тильды и админки Elite Rose). Каталоги – из
@@ -37,6 +38,9 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
   /* порядок товаров в открытом разделе: правится локально (перетаскивание, ↑ ↓ «Наверх»), на сайт уходит
      одним коммитом по «Сохранить порядок» – иначе каждое движение = отдельная пересборка сайта */
   const [order, setOrder] = useState<string[] | null>(null);
+  /* адрес товара на сайте – тем же расчётом, что и сама сборка сайта (urls.ts), по свежим данным */
+  const urlMap = useMemo(() => productUrlMap(raw, sections), [raw, sections]);
+  const sitePath = (path: string) => urlMap.get(trimPath(path)) ?? trimPath(path);
   const [dragUid, setDragUid] = useState<string | null>(null);
   const [overUid, setOverUid] = useState<string | null>(null);
 
@@ -336,7 +340,7 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
               <option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option>
             </select>
             <button class="btn" onClick={() => setCsv(true)}>⇪ Импорт CSV</button>
-            <button class="btn" onClick={() => downloadCsv(raw, sections, imgBase, siteBase)}>⇩ Экспорт CSV</button>
+            <button class="btn" onClick={() => downloadCsv(raw, sections, imgBase, siteBase, sitePath)}>⇩ Экспорт CSV</button>
             <button class="btn primary" onClick={() => setEdit(blank())}>+ Добавить товар</button>
           </div>
 
@@ -407,8 +411,8 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
         </section>
       </div>
 
-      {edit && <ProductEditor product={edit} sections={tree} imgBase={imgBase} siteBase={siteBase} onClose={() => setEdit(null)} onSave={save} onDelete={remove} />}
-      {csv && <CsvImport raw={raw} secs={sections} siteBase={siteBase} imgBase={imgBase} placeIn={(s, u, w) => placeIn(s as Sec[], u, w)} onApply={(r, s, m) => persist(r as Raw[], s as Sec[], m)} onClose={() => setCsv(false)} />}
+      {edit && <ProductEditor product={edit} sections={tree} imgBase={imgBase} siteBase={siteBase} sitePath={sitePath} savedHidden={raw.find((r) => r.uid === edit.uid)?.hidden ?? edit.hidden} onClose={() => setEdit(null)} onSave={save} onDelete={remove} />}
+      {csv && <CsvImport raw={raw} secs={sections} siteBase={siteBase} sitePath={sitePath} imgBase={imgBase} placeIn={(s, u, w) => placeIn(s as Sec[], u, w)} onApply={(r, s, m) => persist(r as Raw[], s as Sec[], m)} onClose={() => setCsv(false)} />}
     </div>
   );
 }

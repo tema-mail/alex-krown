@@ -24,8 +24,9 @@ type VMedia = { file: string; src: string; base64?: string; sound: boolean; pos:
 const TABS = ['Основное', 'Фото', 'Разделы', 'Варианты', 'Размеры и вес', 'SEO'] as const;
 const digits = (v: string) => v.replace(/\D/g, '');
 
-export default function ProductEditor({ product, sections, imgBase, siteBase, onClose, onSave, onDelete }: {
-  product: AdmProduct; sections: SectionOpt[]; imgBase: string; siteBase: string;
+export default function ProductEditor({ product, sections, imgBase, siteBase, sitePath, savedHidden, onClose, onSave, onDelete }: {
+  product: AdmProduct; sections: SectionOpt[]; imgBase: string; siteBase: string; sitePath: (path: string) => string;
+  /** видимость по последнему сохранению (окно после сохранения с фото остаётся открытым) */ savedHidden: boolean;
   onClose: () => void; onSave: (p: AdmProduct, files: File[], extra: Upload[]) => void; onDelete: (p: AdmProduct) => void;
 }) {
   const [p, setP] = useState<AdmProduct>(product);
@@ -239,7 +240,7 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
               <label class="f f--wide"><span>Title <em>{p.seoTitle.length}/70 · пусто – соберётся сам из названия и цены</em></span><input value={p.seoTitle} onInput={set('seoTitle')} /></label>
               <label class="f f--wide"><span>Description <em>{p.seoDescr.length}/160 · пусто – из описания, размеров и цены</em></span><textarea rows={3} value={p.seoDescr} onInput={set('seoDescr')} /></label>
               <div class="snip f--wide">
-                <span class="snip__url">alex-krown.com › {p.path.split('/').slice(0, 2).join(' › ')}</span>
+                <span class="snip__url">alex-krown.com › {(p.path ? sitePath(p.path).split('/').slice(0, -1) : ['catalog']).join(' › ')}</span>
                 <span class="snip__t">{p.seoTitle || `${p.title} – купить | ALEX KROWN`}</span>
                 <span class="snip__d">{p.seoDescr || p.descr.slice(0, 160) || 'Описание для поиска появится здесь.'}</span>
               </div>
@@ -249,7 +250,10 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, on
         {!isNew && (
           <footer class="ed__foot">
             <button class="btn ghost" style="color:#b0333f" onClick={() => onDelete(p)}>Удалить товар</button>
-            <a class="btn" href={`${siteBase}/${p.path}/`} target="_blank" rel="noopener">Открыть на сайте ↗</a>
+            {/* адрес – по сохранённым разделам и видимости, не по несохранённой правке в окне; после сохранения сайт обновляется 3–5 минут */}
+            {savedHidden
+              ? <span class="ed__note">Товар скрыт – на сайте его не видно</span>
+              : <a class="btn" href={`${siteBase}/${sitePath(product.path)}/`} target="_blank" rel="noopener">Открыть на сайте ↗</a>}
           </footer>
         )}
       </div>
