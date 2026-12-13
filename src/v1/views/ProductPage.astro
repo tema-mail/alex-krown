@@ -7,6 +7,7 @@ import ProductCard from '../ProductCard.astro';
 import ProductBuy from '../islands/ProductBuy';
 import { BASE_RATE, HIDE_LK, PROGRAM } from '../loyalty';
 import { FREE_DELIVERY_RULE } from '../delivery';
+import PhotoViewer from './PhotoViewer.astro';
 import { v1, img, ogImg, asset, srcset, rub, byUid, homeSection, sectionName, sections, infoPages, metaDescription, minPrice, priceVaries, BRAND, galleryOf, type Product } from '../site';
 
 interface Props { p: Product }
@@ -82,6 +83,7 @@ const gallery = galleryOf(p);
           )
         }
       </div>
+      <PhotoViewer />
       <div class="pp__info">
         <h1>{p.title}</h1>
         <p class="pp__price" data-base-price aria-live="polite">{priceVaries(p) ? `от ${rub(minPrice(p))}` : rub(p.price)}{off && <s>{rub(off)}</s>}</p>

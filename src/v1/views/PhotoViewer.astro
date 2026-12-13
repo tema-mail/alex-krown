@@ -1,0 +1,157 @@
+---
+/** Просмотр фото товара (владелец 13.12.2026: «при нажатии на изображение – режим просмотра с перелистыванием,
+    размер окна корректный на телефоне и на компьютере»). Правило всех сайтов – фото попапом с крестиком.
+    Нажатие на фото в .pp__gallery открывает его на весь экран: фото целиком, без прокрутки; листание – свайпом,
+    стрелками на экране и с клавиатуры; закрыть – крестик, Esc, фон вокруг фото или «назад» на телефоне.
+    Видео в просмотр не входят – они и так играют на странице. */
+---
+
+<div class="pv" id="pv" hidden role="dialog" aria-modal="true" aria-label="Фото товара">
+  <div class="pv__track" tabindex="-1"></div>
+  <p class="pv__count" aria-live="polite"></p>
+  <button class="pv__btn pv__x" type="button" aria-label="Закрыть">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+  </button>
+  <button class="pv__btn pv__nav pv__prev" type="button" aria-label="Предыдущее фото">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+  </button>
+  <button class="pv__btn pv__nav pv__next" type="button" aria-label="Следующее фото">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+  </button>
+</div>
+
+<script>
+  const box = document.getElementById('pv');
+  const gallery = document.querySelector('.pp__gallery');
+  if (box && gallery) {
+    const track = box.querySelector<HTMLElement>('.pv__track')!;
+    const count = box.querySelector<HTMLElement>('.pv__count')!;
+    const prev = box.querySelector<HTMLButtonElement>('.pv__prev')!;
+    const next = box.querySelector<HTMLButtonElement>('.pv__next')!;
+    const imgs = [...gallery.querySelectorAll<HTMLImageElement>('figure:not(.pp__video) img')];
+    /* большое фото – самое крупное из srcset (960 px), иначе то, что на странице */
+    const bigOf = (im: HTMLImageElement) => {
+      const set = (im.getAttribute('srcset') || '').split(',').map((s) => s.trim().split(/\s+/));
+      set.sort((a, b) => parseInt(b[1] || '0') - parseInt(a[1] || '0'));
+      return set[0]?.[0] || im.currentSrc || im.src;
+    };
+    track.innerHTML = imgs
+      .map((im, i) => `<figure class="pv__slide"><img src="${bigOf(im)}" alt="${(im.alt || '').replace(/"/g, '&quot;')}" width="${im.width || im.getAttribute('width')}" height="${im.height || im.getAttribute('height')}" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async"></figure>`)
+      .join('');
+    let cur = 0;
+    let lastFocus: Element | null = null;
+    let viaHistory = false;
+    const show = () => {
+      count.textContent = imgs.length > 1 ? `${cur + 1} / ${imgs.length}` : '';
+      prev.hidden = next.hidden = imgs.length < 2;
+      prev.disabled = cur === 0;
+      next.disabled = cur === imgs.length - 1;
+    };
+    const go = (i: number, smooth = true) => {
+      cur = Math.max(0, Math.min(imgs.length - 1, i));
+      track.scrollTo({ left: cur * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+      show();
+    };
+    const open = (i: number) => {
+      lastFocus = document.activeElement;
+      box.hidden = false;
+      document.documentElement.classList.add('pv-open');
+      go(i, false);
+      requestAnimationFrame(() => go(i, false)); // ширина ленты известна только после показа
+      track.focus({ preventScroll: true }); // фокус в окне (клавиши, Tab к кнопкам) без рамки на крестике
+      /* «назад» на телефоне закрывает просмотр, а не уводит со страницы */
+      try { history.pushState({ pv: 1 }, ''); viaHistory = true; } catch { viaHistory = false; }
+    };
+    const hide = () => {
+      if (box.hidden) return;
+      box.hidden = true;
+      document.documentElement.classList.remove('pv-open');
+      (lastFocus as HTMLElement | null)?.focus?.({ preventScroll: true });
+    };
+    const close = () => (viaHistory && history.state?.pv ? history.back() : hide());
+    window.addEventListener('popstate', () => { viaHistory = false; hide(); });
+
+    /* нажатие, а не свайп ленты фото на телефоне: палец почти не сдвинулся */
+    let down: { x: number; y: number } | null = null;
+    gallery.addEventListener('pointerdown', (e) => { down = { x: (e as PointerEvent).clientX, y: (e as PointerEvent).clientY }; });
+    gallery.addEventListener('click', (e) => {
+      const im = (e.target as Element).closest('img');
+      const i = im ? imgs.indexOf(im as HTMLImageElement) : -1;
+      if (i < 0) return;
+      const pe = e as MouseEvent;
+      if (down && (Math.abs(pe.clientX - down.x) > 10 || Math.abs(pe.clientY - down.y) > 10)) return;
+      open(i);
+    });
+    imgs.forEach((im) => im.classList.add('pv-zoom'));
+
+    prev.addEventListener('click', () => go(cur - 1));
+    next.addEventListener('click', () => go(cur + 1));
+    box.querySelector('.pv__x')!.addEventListener('click', close);
+    /* нажатие на тёмный фон вокруг фото – закрыть */
+    track.addEventListener('click', (e) => { if (!(e.target as Element).closest('img')) close(); });
+    /* свайп: лента прокручивается сама (scroll-snap), номер фото берём по положению */
+    let t = 0;
+    track.addEventListener('scroll', () => {
+      clearTimeout(t);
+      t = window.setTimeout(() => {
+        const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+        if (i !== cur) { cur = i; show(); }
+      }, 60);
+    }, { passive: true });
+    window.addEventListener('resize', () => { if (!box.hidden) go(cur, false); });
+    document.addEventListener('keydown', (e) => {
+      if (box.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+    });
+  }
+</script>
+
+<style is:global>
+  .pv-zoom { cursor: zoom-in; }
+  html.pv-open, html.pv-open body { overflow: hidden; }
+  .pv { position: fixed; inset: 0; z-index: 200; background: #0a0a0a; color: #fff; }
+  .pv[hidden] { display: none; }
+  /* лента на весь экран: одно фото – один экран, листание scroll-snap (свайп на телефоне без библиотек) */
+  .pv__track {
+    position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; outline: 0;
+  }
+  .pv__track::-webkit-scrollbar { display: none; }
+  .pv__slide {
+    flex: 0 0 100%; height: 100%; margin: 0; scroll-snap-align: center; scroll-snap-stop: always;
+    display: flex; align-items: center; justify-content: center;
+    /* место под крестик и счётчик сверху и снизу, по бокам – под стрелки на компьютере */
+    padding: calc(64px + env(safe-area-inset-top)) 12px calc(48px + env(safe-area-inset-bottom));
+  }
+  /* фото целиком в экране, без прокрутки: размер от окна, а не от картинки */
+  .pv__slide img {
+    display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain;
+    -webkit-user-select: none; user-select: none;
+  }
+  .pv__count {
+    position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); margin: 0;
+    text-align: center; font-size: 14px; letter-spacing: .08em; color: rgba(255, 255, 255, .75); pointer-events: none;
+  }
+  .pv__btn {
+    position: absolute; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+    background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .pv__btn:hover { background: rgba(255, 255, 255, .22); }
+  .pv__btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .pv__btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pv__x { top: calc(12px + env(safe-area-inset-top)); right: 12px; }
+  .pv__nav { top: 50%; transform: translateY(-50%); }
+  .pv__nav[hidden] { display: none; }
+  .pv__nav:disabled { opacity: .25; cursor: default; }
+  .pv__prev { left: 16px; }
+  .pv__next { right: 16px; }
+  /* телефон: листают свайпом, стрелки не закрывают фото */
+  @media (max-width: 700px), (pointer: coarse) {
+    .pv__nav { display: none; }
+  }
+  @media (min-width: 701px) and (pointer: fine) {
+    .pv__slide { padding-left: 84px; padding-right: 84px; }
+  }
+</style>
