@@ -104,7 +104,7 @@ const vk = SOCIAL.find(([n]) => n === 'VK')?.[1];
     /* первый экран главной – до таб-бара, чтобы кнопки «Мужское / Женское» не прятались под ним */
     .hero { height: calc(100dvh - 84px - env(safe-area-inset-bottom)); min-height: 560px; }
     /* «Наверх», тема и всплывашка «добавлено» – над таб-баром */
-    .fl { bottom: calc(86px + env(safe-area-inset-bottom)); }
+    .fl { bottom: calc(86px + env(safe-area-inset-bottom)); left: auto; right: var(--gut); }
     .toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
 
     .tbs { display: block; position: fixed; inset: 0; z-index: 95; pointer-events: none; }
