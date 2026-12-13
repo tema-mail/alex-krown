@@ -114,11 +114,13 @@ export interface OrderCrm {
   stage?: 'new' | 'work' | 'done' | 'lost';
   status?: 'paid' | 'sent' | 'delivered' | 'return' | 'cancelled';
   deliveredAt?: string; comments?: CrmNote[]; log?: CrmNote[]; at?: string;
+  /** тестовый заказ: не показывается в «Заявках», «Продажах» и выручке (13.12.2026) */
+  test?: boolean;
 }
 
 /** Правка заказа из админки: этап заявки, статус продажи или комментарий. Ответ – новая запись заказа. */
-export const crmSave = (num: string, kind: 'stage' | 'status' | 'comment', value: string) =>
-  ask<{ num: string; crm: OrderCrm }>('/crm', { method: 'POST', body: JSON.stringify({ num, kind, value }) });
+export const crmSave = (num: string, kind: 'stage' | 'status' | 'comment' | 'test', value: string | boolean) =>
+  ask<{ num: string; crm: OrderCrm; shop?: { ok: boolean; message: string } }>('/crm', { method: 'POST', body: JSON.stringify({ num, kind, value }) });
 
 /** Заявки и заказы боевого магазина: список и время, когда сервер их собрал (обновляет раз в минуту). */
 export const zayavki = () => ask<{ orders: ShopOrder[]; at: string }>('/zayavki');

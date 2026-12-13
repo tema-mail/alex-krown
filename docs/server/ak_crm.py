@@ -69,7 +69,7 @@ def _push(entry: dict, key: str, item: dict) -> None:
 
 
 def apply(body, login: str, known: set[str], path: str | None = None, now: float | None = None) -> tuple[int, dict]:
-    """Одна правка: {num, kind: stage|status|comment, value}. Ответ – код и запись заказа."""
+    """Одна правка: {num, kind: stage|status|test|comment, value}. Ответ – код и запись заказа."""
     if not isinstance(body, dict):
         return 400, {'error': 'не разобрать запрос'}
     num = str(body.get('num', '')).strip()
@@ -96,6 +96,16 @@ def apply(body, login: str, known: set[str], path: str | None = None, now: float
             else:
                 entry.pop('deliveredAt', None)
             _push(entry, 'log', {'at': at, 'who': login, 'text': f'Статус: {STATUSES[value]}'})
+        elif kind == 'test':
+            # тестовый заказ (владелец 13.12.2026: «убери тесты»): админка прячет его из «Заявок», «Продаж» и выручки;
+            # в базе магазина заказ остаётся – отметку можно снять
+            if not isinstance(value, bool):
+                return 400, {'error': 'нужно да или нет'}
+            if value:
+                entry['test'] = True
+            else:
+                entry.pop('test', None)
+            _push(entry, 'log', {'at': at, 'who': login, 'text': 'Отмечен как тестовый' if value else 'Снята отметка «тестовый»'})
         elif kind == 'comment':
             text = str(value or '').strip()[:MAX_TEXT]
             if not text:

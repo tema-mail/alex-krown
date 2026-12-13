@@ -42,7 +42,10 @@ export default function Orders({ mode }: { mode: 'sales' | 'leads' }) {
 
   /* правка из карточки или с доски – сразу в список, не дожидаясь минутного обновления */
   const patch = (num: string, crm: OrderCrm) => setList((l) => (l ?? []).map((o) => (o.num === num ? { ...o, crm } : o)));
-  const orders = list ?? [];
+  /* тестовые заказы (отметка в карточке) в списки и выручку не идут; кнопка «Показать тестовые» – чтобы снять отметку */
+  const [showTests, setShowTests] = useState(false);
+  const tests = (list ?? []).filter((o) => o.crm?.test).length;
+  const orders = (list ?? []).filter((o) => showTests || !o.crm?.test);
   const paid = orders.filter(isPaid).length;
   const when = at ? new Date(at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 
@@ -56,8 +59,9 @@ export default function Orders({ mode }: { mode: 'sales' | 'leads' }) {
             ? 'Получаем заявки с сервера…'
             : mode === 'sales'
               ? `Оплаченных заказов: ${paid}. Заказы без оплаты – в «Заявках». Обновлено ${when}.`
-              : `Заявок: ${list.length}, из них оплачено ${paid}. Карточку можно перетащить в другой этап или открыть. Обновлено ${when}.`}
+              : `Заявок: ${orders.length}, из них оплачено ${paid}. Карточку можно перетащить в другой этап или открыть. Обновлено ${when}.`}
         <span style="margin-left:auto;display:flex;gap:8px">
+          {tests > 0 && <button class="btn ghost" onClick={() => setShowTests((v) => !v)}>{showTests ? 'Скрыть тестовые' : `Тестовые скрыты: ${tests}`}</button>}
           <button class="btn" disabled={busy} onClick={() => void load()}>{busy ? 'Обновляем…' : 'Обновить'}</button>
           <a class="btn" href={ADMIN_URL} target="_blank" rel="noopener">Оплаты и возвраты</a>
         </span>

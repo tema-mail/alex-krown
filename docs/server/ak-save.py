@@ -4,7 +4,8 @@
 Админка (страница /admin/ боевого сайта) присылает сюда товары, каталоги, бонусы и фото, а также
 читает отсюда заявки и заказы магазина (`GET /ak-save/zayavki`, фиксированный запрос только на чтение)
 и раздел «Метрика» (`GET /ak-save/metrika` – итог службы ak-metrika, `POST /ak-save/metrika/refresh` – кнопка «Обновить»).
-Этапы заявок, статусы продаж и комментарии к заказам – `POST /ak-save/crm` (модуль ak_crm.py, с 11.12.2026).
+Этапы заявок, статусы продаж и комментарии к заказам – `POST /ak-save/crm` (модуль ak_crm.py, с 11.12.2026);
+«Отправлен» и «Доставлен» служба тут же отмечает и в магазине (модуль ak_shop.py, с 13.12.2026).
 Служба проверяет логин и пароль входа в админку, кладёт правку коммитом в tema-mail/alex-krown
 (ветка main) – дальше Actions собирают боевую папку, а таймер ak-prod-pull выкладывает её на сайт.
 
@@ -28,6 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 import ak_crm
+import ak_shop
 
 REPO_DIR = os.environ.get('AK_REPO', '/opt/ak-save/repo')
 BRANCH = 'main'
@@ -173,8 +175,16 @@ def zayavki() -> dict:
 
 def crm_change(body, login: str) -> tuple[int, dict]:
     """Правка заказа из админки: номер должен быть в текущем списке заказов."""
-    known = {str(o.get('num')) for o in json.load(open(ZAYAVKI, encoding='utf-8'))}
-    return ak_crm.apply(body, login, known)
+    orders = json.load(open(ZAYAVKI, encoding='utf-8'))
+    known = {str(o.get('num')) for o in orders}
+    code, out = ak_crm.apply(body, login, known)
+    # «Отправлен» / «Доставлен» – и в магазин: по его статусу начисляются баллы (ak_shop.py, 13.12.2026)
+    if code == 200 and isinstance(body, dict) and body.get('kind') == 'status':
+        order = next((o for o in orders if str(o.get('num')) == out['num']), None)
+        shop = ak_shop.sync(order, str(body.get('value'))) if order else None
+        if shop:
+            out['shop'] = shop
+    return code, out
 
 
 def metrika(since: str = '') -> dict:

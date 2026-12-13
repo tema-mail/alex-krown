@@ -25,6 +25,8 @@ cp -p /usr/local/sbin/ak-save.py "/opt/deploy-backups/alexkrown/ak-save.py.$STAM
 install -o root -g root -m 755 "$SRC/ak-save.py" /usr/local/sbin/ak-save.py
 # ak_crm.py – этапы заявок, статусы продаж, комментарии (11.12.2026); ak-save.py без него не стартует
 install -o root -g root -m 644 "$SRC/ak_crm.py" /usr/local/sbin/ak_crm.py
+# ak_shop.py – «Отправлен/Доставлен» из карточки продажи в магазин (13.12.2026); ak-save.py без него не стартует
+install -o root -g root -m 644 "$SRC/ak_shop.py" /usr/local/sbin/ak_shop.py
 systemctl daemon-reload
 systemctl enable --now ak-metrika.timer ak-metrika.path
 systemctl restart ak-save

@@ -21,6 +21,7 @@ export default function OrderCard({ order: o, all, mode, onSaved, onClose, onOpe
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [text, setText] = useState('');
+  const [shop, setShop] = useState<{ ok: boolean; message: string } | null>(null);
   const paid = isPaid(o);
   const goods = o.items.reduce((s, i) => s + i.price * i.qty, 0);
   const extra = Math.round((o.total - goods) * 100) / 100; // доставка (+) или списанные баллы (−) – итог как на сервере
@@ -29,12 +30,14 @@ export default function OrderCard({ order: o, all, mode, onSaved, onClose, onOpe
   const stage = stageOf(o);
   const status = saleStatusOf(o);
 
-  const send = async (kind: 'stage' | 'status' | 'comment', value: string) => {
+  const send = async (kind: 'stage' | 'status' | 'comment' | 'test', value: string | boolean) => {
     setBusy(true);
     setErr('');
     try {
       const r = await crmSave(o.num, kind, value);
       onSaved(o.num, r.crm);
+      setShop(r.shop ?? null);
+      if (kind === 'test' && value === true) onClose(); // заказ уходит из списков – карточку закрываем сами
       if (kind === 'comment') setText('');
     } catch (e) {
       setErr(humanError(e));
@@ -108,8 +111,10 @@ export default function OrderCard({ order: o, all, mode, onSaved, onClose, onOpe
                 ? STAGES.map(([k, t]) => <button class={stage === k ? 'on' : ''} disabled={busy} onClick={() => stage !== k && send('stage', k as Stage)}>{t}</button>)
                 : SALE_STATUSES.map(([k, t]) => <button class={status === k ? 'on' : ''} disabled={busy} onClick={() => status !== k && send('status', k as SaleStatus)}>{t}</button>)}
             </div>
+            {shop && <p class={shop.ok ? 'muted' : 'gal__err'} style="margin:10px 0 0">{shop.message}</p>}
+            {shop && !shop.ok && (status === 'sent' || status === 'delivered') && <button class="btn" style="margin-top:8px" disabled={busy} onClick={() => send('status', status)}>Повторить отметку в магазине</button>}
             {mode === 'sale' && o.crm?.deliveredAt && <p class="muted" style="margin:10px 0 0">Доставлен – отмечено {when(o.crm.deliveredAt)}</p>}
-            {mode === 'sale' && <p class="muted" style="margin:10px 0 0;font-size:12.5px">«Доставлен» ставится руками – для СДЭК, своей доставки и самовывоза. Деньги и возвраты – в <a href={ADMIN_URL} target="_blank" rel="noopener">админке магазина</a>.</p>}
+            {mode === 'sale' && <p class="muted" style="margin:10px 0 0;font-size:12.5px">«Отправлен» и «Доставлен» ставятся руками – для СДЭК, своей доставки и самовывоза; магазин отмечает заказ тем же нажатием, по «Доставлен» начисляются баллы. Деньги и возвраты – в <a href={ADMIN_URL} target="_blank" rel="noopener">админке магазина</a>.</p>}
           </section>
 
           <section class="oc__sec">
@@ -121,6 +126,12 @@ export default function OrderCard({ order: o, all, mode, onSaved, onClose, onOpe
           </section>
 
           {err && <p class="gal__err">{err}</p>}
+
+          <section class="oc__sec">
+            <h3>Тестовый заказ</h3>
+            <p class="muted" style="margin:0 0 10px;font-size:12.5px">{o.crm?.test ? 'Заказ отмечен как тестовый: в «Заявках», «Продажах» и выручке его нет.' : 'Свой проверочный заказ можно убрать из «Заявок», «Продаж» и выручки. В магазине он останется, отметку можно снять.'}</p>
+            <button class="btn" disabled={busy} onClick={() => send('test', !o.crm?.test)}>{o.crm?.test ? 'Вернуть в списки' : 'Это тестовый заказ – убрать'}</button>
+          </section>
 
           <section class="oc__sec">
             <h3>История</h3>
