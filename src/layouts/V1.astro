@@ -13,6 +13,7 @@ import Sheets from '../v1/islands/Sheets';
 import { API_MODE, HIDE_LK } from '../v1/loyalty';
 import CookieBanner from '../v1/islands/CookieBanner';
 import Preloader from '../v1/Preloader.astro';
+import TabBar from '../v1/TabBar.astro';
 import { v1, asset, img, MENU, MENU_PHOTO, MENU_INFO, FOOTER, SOCIAL, PHONE, EMAIL, ADDRESS } from '../v1/site';
 
 interface Props {
@@ -169,6 +170,8 @@ const org = {
       <p class="ft__word" aria-hidden="true">ALEX KROWN</p>
     </footer>
 
+    {/* таб-бар на телефоне (правило 11.11.2026); на оформлении заказа не мешаем */}
+    {!/^checkout/.test(path) && <TabBar />}
     {/* плавающий виджет слева внизу (владелец 18.11.2026): «Наверх» – появляется, когда листают вверх; под ним – тема */}
     <div class="fl">
       <button type="button" class="fl__btn fl__up" data-to-top aria-label="Наверх" tabindex="-1">

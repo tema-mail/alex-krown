@@ -1,0 +1,143 @@
+---
+/** Нижний таб-бар на телефоне (до 767 px) + окно «Связаться» – правило Артёма 11.11.2026: «всегда, везде, в мобилке
+    мы отрисовываем этот таб-бар». Образец – ~/Sites/angela-pmu-krasnodar/src/components/TabBar.astro, здесь – в тёмном
+    стиле ALEX KROWN. Пункты магазина: Каталог (открывает меню разделов), Избранное и Корзина (те же шторки и счётчики,
+    что в шапке, – client.ts), Связаться (окно: телефон, Telegram, ВК, кнопка «Написать в Telegram», адрес).
+    MAX у бренда нет – пункта нет. */
+import { PHONE, PHONE_DIGITS, ADDRESS, SOCIAL } from './site';
+const tg = SOCIAL.find(([n]) => n === 'Telegram')?.[1];
+const vk = SOCIAL.find(([n]) => n === 'VK')?.[1];
+---
+<nav class="tb" aria-label="Быстрое меню">
+  <button type="button" data-tb-menu>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1" /></svg>
+    <span>Каталог</span>
+  </button>
+  <button type="button" data-open-sheet="fav">
+    <i class="tb__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg><b class="tb__n" data-fav-count>0</b></i>
+    <span>Избранное</span>
+  </button>
+  <button type="button" data-open-sheet="cart">
+    <i class="tb__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg><b class="tb__n" data-cart-count>0</b></i>
+    <span>Корзина</span>
+  </button>
+  <button type="button" data-tb-contact aria-controls="tb-sheet" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1-4.2A8 8 0 1 1 20 12z" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.2" /></svg>
+    <span>Связаться</span>
+  </button>
+</nav>
+
+<div class="tbs" id="tb-sheet" aria-hidden="true">
+  <div class="tbs__bg" data-tb-close></div>
+  <div class="tbs__box" role="dialog" aria-modal="true" aria-labelledby="tb-sheet-title">
+    <span class="tbs__grab"></span>
+    <button class="tbs__x" type="button" data-tb-close aria-label="Закрыть">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+    <b class="tbs__h" id="tb-sheet-title">Связаться</b>
+    <p class="tbs__sub">Подскажем размер, наличие и сроки доставки</p>
+    <a class="tbs__row" href={`tel:+${PHONE_DIGITS}`}>
+      <span class="tbs__ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.6a1 1 0 01-.25 1l-2.2 2.2z" /></svg></span>
+      <span><b>{PHONE}</b><small>Позвонить</small></span>
+    </a>
+    <div class="tbs__soc">
+      {tg && <a href={tg} target="_blank" rel="noopener"><svg viewBox="0 -2 24 24" fill="currentColor" aria-hidden="true"><path d="M23.04.7L19.4 19.08s-.51 1.27-1.91.66l-8.45-6.47c1.14-1.02 9.94-8.94 10.33-9.3.6-.55.22-.88-.47-.47L5.89 11.77.87 10.08S.08 9.8 0 9.19c-.08-.61.9-.94.9-.94L21.36.22s1.68-.74 1.68.48z" /></svg>Telegram</a>}
+      {vk && <a href={vk} target="_blank" rel="noopener"><svg viewBox="0 -4.5 24 24" fill="currentColor" aria-hidden="true"><path d="M13.07 14.98C4.87 14.98.2 9.35 0 0h4.1c.14 6.87 3.17 9.77 5.57 10.37V0h3.87v5.92C15.9 5.67 18.4 2.97 19.23 0h3.87c-.64 3.66-3.34 6.36-5.26 7.47 1.92.9 5 3.25 6.16 7.51h-4.26c-.91-2.85-3.19-5.05-6.2-5.35v5.35h-.47z" /></svg>ВКонтакте</a>}
+    </div>
+    {tg && <a class="btn btn--solid tbs__cta" href={tg} target="_blank" rel="noopener">Написать в Telegram</a>}
+    <p class="tbs__note">{ADDRESS}</p>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var sheet = document.getElementById('tb-sheet');
+    var btn = document.querySelector('[data-tb-contact]');
+    if (!sheet || !btn) return;
+    var set = function (open) {
+      sheet.classList.toggle('is-open', open);
+      sheet.setAttribute('aria-hidden', String(!open));
+      btn.setAttribute('aria-expanded', String(open));
+      document.documentElement.style.overflow = open ? 'hidden' : '';
+    };
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.closest('[data-tb-menu]')) { var m = document.querySelector('[data-menu-open]'); if (m) m.click(); return; }
+      if (t.closest('[data-tb-contact]')) { set(true); return; }
+      if (t.closest('[data-tb-close]') && sheet.contains(t)) set(false);
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet.classList.contains('is-open')) set(false); });
+    /* значок числа – только когда не ноль (счётчики ставит client.ts) */
+    var marks = document.querySelectorAll('.tb__n');
+    var mark = function () { marks.forEach(function (n) { n.toggleAttribute('data-zero', (n.textContent || '0').trim() === '0'); }); };
+    mark();
+    var mo = new MutationObserver(mark);
+    marks.forEach(function (n) { mo.observe(n, { childList: true, characterData: true, subtree: true }); });
+  })();
+</script>
+
+<style is:global>
+  .tb, .tbs { display: none; }
+  @media (max-width: 767px) {
+    body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    .tb {
+      position: fixed; z-index: 70; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom));
+      height: 64px; display: flex; align-items: center; justify-content: space-around;
+      border-radius: 999px; border: 1px solid var(--line);
+      background: rgba(18, 18, 18, 0.78);
+      backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5);
+    }
+    :root[data-theme='light'] .tb { background: rgba(255, 255, 255, 0.82); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14); }
+    .tb button {
+      display: flex; flex-direction: column; align-items: center; gap: 5px; width: 25%; padding: 0;
+      background: none; border: 0; color: var(--paper); cursor: pointer; -webkit-tap-highlight-color: transparent;
+      font: 600 9.5px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .tb button:active { opacity: 0.6; }
+    .tb svg { width: 22px; height: 22px; }
+    .tb__ic { position: relative; display: block; font-style: normal; height: 22px; }
+    .tb__n {
+      position: absolute; top: -6px; left: 15px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px;
+      background: var(--paper); color: var(--ink); font: 700 10px/16px var(--sans); letter-spacing: 0; text-align: center;
+    }
+    .tb__n:is(:empty, [data-zero]) { display: none; }
+    /* «Наверх», тема и всплывашка «добавлено» – над таб-баром */
+    .fl { bottom: calc(86px + env(safe-area-inset-bottom)); }
+    .toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
+
+    .tbs { display: block; position: fixed; inset: 0; z-index: 95; pointer-events: none; }
+    .tbs__bg { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); opacity: 0; transition: opacity 0.4s; }
+    .tbs__box {
+      position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: calc(100svh - 60px); overflow: auto;
+      padding: 14px 18px calc(20px + env(safe-area-inset-bottom)); border-radius: 26px;
+      background: var(--ink-2); border: 1px solid var(--line); color: var(--paper);
+      transform: translateY(105%); visibility: hidden;
+      transition: transform 0.5s var(--ease), visibility 0s 0.5s;
+    }
+    .tbs.is-open { pointer-events: auto; }
+    .tbs.is-open .tbs__bg { opacity: 1; }
+    .tbs.is-open .tbs__box { transform: none; visibility: visible; transition: transform 0.5s var(--ease), visibility 0s; }
+    .tbs__grab { display: block; width: 40px; height: 4px; margin: 0 auto 14px; border-radius: 4px; background: var(--line); }
+    .tbs__x {
+      position: absolute; right: 14px; top: 14px; width: 40px; height: 40px; border-radius: 50%;
+      display: grid; place-items: center; background: none; border: 1px solid var(--line); color: var(--paper); cursor: pointer;
+    }
+    .tbs__x svg { width: 18px; height: 18px; }
+    .tbs__h { display: block; font: 400 26px/1.1 var(--serif); text-transform: uppercase; margin: 2px 0 6px; }
+    .tbs__sub { margin: 0 0 16px; font-size: 13px; color: var(--mute); }
+    .tbs__row { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 18px; border: 1px solid var(--line); color: inherit; }
+    .tbs__ic { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); color: var(--ink); }
+    .tbs__ic svg { width: 20px; height: 20px; }
+    .tbs__row b { display: block; font-size: 17px; font-weight: 600; letter-spacing: 0.02em; }
+    .tbs__row small { display: block; margin-top: 3px; font-size: 12px; color: var(--mute); }
+    .tbs__soc { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0 14px; }
+    .tbs__soc a {
+      display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px; border-radius: 16px;
+      border: 1px solid var(--line); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--paper);
+    }
+    .tbs__soc svg { width: 22px; height: 22px; }
+    .tbs__cta { width: 100%; }
+    .tbs__note { margin: 14px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--mute); text-align: center; }
+  }
+</style>
