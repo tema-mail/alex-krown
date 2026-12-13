@@ -101,6 +101,8 @@ const vk = SOCIAL.find(([n]) => n === 'VK')?.[1];
       background: var(--paper); color: var(--ink); font: 700 10px/16px var(--sans); letter-spacing: 0; text-align: center;
     }
     .tb__n:is(:empty, [data-zero]) { display: none; }
+    /* первый экран главной – до таб-бара, чтобы кнопки «Мужское / Женское» не прятались под ним */
+    .hero { height: calc(100dvh - 84px - env(safe-area-inset-bottom)); min-height: 560px; }
     /* «Наверх», тема и всплывашка «добавлено» – над таб-баром */
     .fl { bottom: calc(86px + env(safe-area-inset-bottom)); }
     .toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
