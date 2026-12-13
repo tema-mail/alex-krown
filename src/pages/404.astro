@@ -1,7 +1,10 @@
 ---
-/** Страница 404 – свой вид вместо стандартной GitHub/сервера: куда идти дальше (каталог, разделы, контакты). Без индексации. */
+/** Страница 404 (дизайн 13.12.2026, владелец: «задизайнь её нормально, красиво»): в стиле главной – тёмный экран,
+    кадры кампании чёрно-белыми, крупная «404» шрифтом бренда, разделы каталога и вещи «Уже в продаже» –
+    человек с битой ссылки сразу попадает в магазин. Без индексации. Отдаёт её nginx боевого контейнера (error_page 404). */
 import V1 from '../layouts/V1.astro';
-import { v1, PHONE, PHONE_DIGITS, products } from '../v1/site';
+import ProductCard from '../v1/ProductCard.astro';
+import { v1, PHONE, PHONE_DIGITS, products, byUid, MENU, SOCIAL } from '../v1/site';
 import { productSlug } from '../v1/urls';
 /* Старые адреса товаров (13.12.2026): /tproduct/<номер>, тильдовские …/tproduct/<номер>-<название> и адреса товаров,
    которые переложили в другой раздел (таблица перенаправлений сервера от 17.11 о них не знает), – сразу на текущую
@@ -15,22 +18,134 @@ for (const p of products) {
   if (bySlug[s]) twice.add(s); else bySlug[s] = v1(p.path);
 }
 for (const s of twice) delete bySlug[s];
+/* четыре вещи из списка «Уже в продаже» главной (владелец 24.11.2026); скрытые выпадают сами */
+const hot = ['936826484312', '486523206593', '119034214372', '180696771693'].map((u) => byUid.get(u)).filter((p) => p && !p.hidden).slice(0, 4);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const shot = (n: string) => `${base}/concepts/video/${n}`;
+const tg = SOCIAL.find(([n]) => n === 'Telegram')?.[1];
 ---
 
 <V1 title="Страница не найдена | ALEX KROWN" description="Такой страницы нет – возможно, товар снят с продажи или адрес изменился." path="404">
-  <main class="page">
-    <header class="cat-head">
-      <h1>Страница не найдена</h1>
-      <p>Возможно, вещь уже снята с продажи или адрес изменился. Загляните в каталог – там всё, что есть сейчас.</p>
-    </header>
-    <p style="display:flex;gap:10px;flex-wrap:wrap;margin:24px 0">
-      <a class="btn btn--solid" href={v1('catalog')}>В каталог</a>
-      <a class="btn" href={v1('catalog/man')}>Мужское</a>
-      <a class="btn" href={v1('catalog/woman')}>Женское</a>
-      <a class="btn" href={v1('')}>На главную</a>
-    </p>
-    <p>Ищете конкретную вещь? Позвоните: <a href={`tel:+${PHONE_DIGITS}`}>{PHONE}</a> или загляните в <a href={v1('contacts')}>контакты</a>.</p>
+  <main class="nf">
+    <section class="nf__hero">
+      <div class="nf__copy">
+        <p class="nf__code" aria-hidden="true">404</p>
+        <h1 class="nf__title">Такой страницы нет</h1>
+        <p class="nf__text">Возможно, вещь уже распродана или адрес изменился. Всё, что есть в&nbsp;наличии сейчас, – в&nbsp;каталоге.</p>
+        <div class="nf__cta">
+          <a class="btn btn--solid" href={v1('catalog')}>В каталог</a>
+          <a class="btn" href={v1('')}>На главную</a>
+        </div>
+        <nav class="nf__cats" aria-label="Разделы каталога">
+          {MENU.map(([t, p]) => <a href={v1(p)}>{t}</a>)}
+        </nav>
+      </div>
+      <div class="nf__media" aria-hidden="true">
+        <figure class="nf__shot nf__shot--a">
+          <img class="bw" src={shot('campaign-black-street-m.webp')} srcset={`${shot('campaign-black-street-s.webp')} 360w, ${shot('campaign-black-street-m.webp')} 540w, ${shot('campaign-black-street.webp')} 720w`} sizes="(max-width: 760px) 100vw, 24vw" width="540" height="960" alt="" decoding="async" fetchpriority="high" />
+        </figure>
+        <figure class="nf__shot nf__shot--b">
+          <img class="bw" src={shot('campaign-white-suit-m.webp')} srcset={`${shot('campaign-white-suit-s.webp')} 360w, ${shot('campaign-white-suit-m.webp')} 540w`} sizes="20vw" width="540" height="960" alt="" decoding="async" />
+        </figure>
+      </div>
+    </section>
+
+    {
+      hot.length > 0 && (
+        <section class="wrap nf__shop">
+          <div class="shop__head">
+            <h2 class="h2">Уже в продаже</h2>
+            <a href={v1('catalog')}>Весь каталог</a>
+          </div>
+          <div class="grid">{hot.map((p) => <ProductCard p={p!} bw eager />)}</div>
+        </section>
+      )
+    }
+
+    <section class="wrap nf__help">
+      <p>Ищете конкретную вещь? Подскажем, есть ли она и в каком размере.</p>
+      <div class="nf__contacts">
+        <a class="btn" href={`tel:+${PHONE_DIGITS}`}>{PHONE}</a>
+        {tg && <a class="btn" href={tg} target="_blank" rel="noopener">Написать в Telegram</a>}
+      </div>
+    </section>
   </main>
+
+  <style>
+    .nf__hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      align-items: center;
+      gap: clamp(24px, 4vw, 64px);
+      min-height: min(88vh, 860px);
+      padding: 120px var(--gut) clamp(40px, 6vw, 88px);
+      overflow: hidden;
+    }
+    .nf__copy { position: relative; z-index: 2; max-width: 640px; }
+    .nf__code {
+      font: 400 clamp(110px, 17vw, 260px) / 0.9 var(--serif);
+      letter-spacing: -0.04em;
+      font-variant-numeric: lining-nums;
+      font-feature-settings: 'lnum' 1;
+      color: transparent;
+      -webkit-text-stroke: 1px var(--paper);
+      opacity: 0.9;
+      margin: 0 0 clamp(16px, 2vw, 28px) -0.04em;
+      user-select: none;
+    }
+    .nf__title {
+      font: 400 clamp(32px, 4.2vw, 60px) / 1.04 var(--serif);
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      color: var(--paper);
+      margin: 0 0 18px;
+    }
+    .nf__text { font-size: clamp(15px, 1.2vw, 17px); line-height: 1.6; color: var(--soft); max-width: 46ch; margin: 0 0 28px; }
+    .nf__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: clamp(28px, 3vw, 40px); }
+    .nf__cats { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nf__cats a {
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 13px;
+      color: var(--soft);
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .nf__cats a:hover { border-color: var(--paper); color: var(--paper); }
+    .nf__media { position: relative; height: min(72vh, 680px); }
+    .nf__shot { position: absolute; margin: 0; overflow: hidden; border-radius: 4px; background: var(--ink-2); }
+    .nf__shot img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.6s var(--ease), transform 1.2s var(--ease); }
+    .nf__shot:hover img { filter: none; transform: scale(1.03); }
+    .nf__shot--a { top: 0; right: 30%; width: 52%; aspect-ratio: 9 / 16; max-height: 100%; }
+    .nf__shot--b { bottom: 0; right: 0; width: 40%; aspect-ratio: 9 / 16; }
+    .nf__shop { padding-top: clamp(32px, 5vw, 72px); }
+    .nf__help {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px 32px;
+      margin-top: clamp(48px, 6vw, 96px);
+      margin-bottom: clamp(48px, 6vw, 96px);
+      padding-top: 28px;
+      border-top: 1px solid var(--line);
+    }
+    .nf__help p { margin: 0; color: var(--soft); font-size: 15px; }
+    .nf__contacts { display: flex; flex-wrap: wrap; gap: 12px; }
+    @media (max-width: 760px) {
+      .nf__hero { grid-template-columns: 1fr; min-height: auto; padding-top: 104px; }
+      .nf__media { position: absolute; inset: 0; height: auto; z-index: 0; }
+      .nf__shot--b { display: none; }
+      .nf__shot--a { inset: 0; width: 100%; aspect-ratio: auto; max-height: none; border-radius: 0; opacity: 0.38; }
+      .nf__media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13, 13, 13, 0.35), var(--ink) 92%); }
+      .nf__cta .btn { flex: 1 1 140px; }
+      .nf__help { flex-direction: column; align-items: stretch; }
+      .nf__contacts .btn { flex: 1 1 100%; }
+    }
+    :root[data-theme='light'] .nf__media::after { background: linear-gradient(180deg, rgba(244, 244, 242, 0.4), var(--ink) 92%); }
+  </style>
+
   <script is:inline define:vars={{ byNum, bySlug }}>
     (function () {
       var path = location.pathname.replace(/\/+$/, '');
