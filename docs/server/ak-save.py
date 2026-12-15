@@ -192,6 +192,12 @@ def crm_change(body, login: str) -> tuple[int, dict]:
 PROMO_MAX_BODY = 20_000
 
 
+# Правила бренда для любого промокода (владелец 15.12.2026): «2 раза промокод нельзя вводить на один аккаунт» –
+# один раз на покупателя (по телефону, shop-modules routes/orders.ts и guest-orders.ts); «нельзя, чтобы промокод
+# ввести и баллы списать» – без оплаты баллами. Ставятся здесь, а не только в админке: запрос мимо формы их не снимет.
+PROMO_RULES = {'perCustomerLimit': 1, 'combineWithBonuses': False}
+
+
 def promo_change(body, login: str) -> tuple[int, dict]:
     """Промокод из админки: {id?, promo} – создать или изменить, {delete: id} – удалить. Параметры проверяет магазин."""
     if not isinstance(body, dict):
@@ -204,7 +210,7 @@ def promo_change(body, login: str) -> tuple[int, dict]:
         promo, promo_id = body.get('promo'), body.get('id')
         if not isinstance(promo, dict) or (promo_id is not None and not isinstance(promo_id, str)):
             return 400, {'error': 'не разобрать запрос'}
-        saved = ak_shop.promo_save(promo_id, promo)
+        saved = ak_shop.promo_save(promo_id, {**promo, **PROMO_RULES})
         print(f'промокод {saved} {"изменён" if promo_id else "создан"} – {login}', flush=True)
         return 200, {'id': saved}
     except ak_shop.ShopError as e:

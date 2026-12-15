@@ -48,10 +48,7 @@ export function toInput(d: Draft): { input: PromoInput; errors: string[] } {
   const min = d.minSubtotal.trim() === '' ? 0 : num(d.minSubtotal);
   if (!(Number.isInteger(min) && min >= 0)) errors.push('Минимальная сумма заказа – целое число рублей');
   const usageLimit = limitOf(d.usageLimit);
-  const perCustomerLimit = limitOf(d.perCustomerLimit);
-  for (const [v, what] of [[usageLimit, 'Сколько раз всего'], [perCustomerLimit, 'Сколько раз одному покупателю']] as const) {
-    if (v !== null && !(Number.isInteger(v) && v >= 1)) errors.push(`${what} – целое число от 1 или пусто`);
-  }
+  if (usageLimit !== null && !(Number.isInteger(usageLimit) && usageLimit >= 1)) errors.push('Сколько раз всего – целое число от 1 или пусто');
   if (d.startDate && d.endDate && d.startDate > d.endDate) errors.push('Начало акции позже конца');
   if (d.scopeKind === 'groups' && !d.groups.length) errors.push('Выберите хотя бы один раздел');
   if (d.scopeKind === 'products' && !d.ids.length) errors.push('Выберите хотя бы один товар');
@@ -62,8 +59,10 @@ export function toInput(d: Draft): { input: PromoInput; errors: string[] } {
     target: d.target,
     ...(d.startDate ? { startsAt: `${d.startDate}T00:00:00${MSK}` } : {}),
     ...(d.endDate ? { endsAt: `${d.endDate}T23:59:59${MSK}` } : {}),
-    usageLimit, perCustomerLimit, minSubtotalRub: min,
-    combineWithBonuses: d.combineWithBonuses, releaseOnCancel: d.releaseOnCancel,
+    // правила бренда (владелец 15.12.2026): один раз на покупателя и без оплаты баллами – у любого кода; служба
+    // ak-save ставит их и сама (PROMO_RULES), форма их не меняет
+    usageLimit, perCustomerLimit: 1, minSubtotalRub: min,
+    combineWithBonuses: false, releaseOnCancel: d.releaseOnCancel,
     // на доставку область и «без товаров со скидкой» не действуют – не сохраняем, чтобы не путать
     scope: d.target === 'items' ? scope : { kind: 'all' },
     excludeGroups: d.target === 'items' && d.noSale ? [SALE_GROUP] : [],
@@ -171,7 +170,6 @@ export default function PromoAdmin({ sections, products }: { sections: PromoSect
             <label class="f"><span>Сколько раз всего <em>пусто – без ограничения</em></span><input inputMode="numeric" value={draft.usageLimit} onInput={(e) => set({ usageLimit: val(e) })} /></label>
             <label class="f"><span>Действует с <em>по Москве</em></span><input type="date" value={draft.startDate} onInput={(e) => set({ startDate: val(e) })} /></label>
             <label class="f"><span>Действует по <em>включительно</em></span><input type="date" value={draft.endDate} onInput={(e) => set({ endDate: val(e) })} /></label>
-            <label class="f"><span>Сколько раз одному покупателю <em>гостю – по телефону</em></span><input inputMode="numeric" value={draft.perCustomerLimit} onInput={(e) => set({ perCustomerLimit: val(e) })} /></label>
           </div>
 
           {draft.target === 'items' && (
@@ -198,9 +196,13 @@ export default function PromoAdmin({ sections, products }: { sections: PromoSect
             </div>
           )}
           <div style="margin-top:10px;display:grid;gap:6px">
-            <label><input type="checkbox" checked={draft.combineWithBonuses} onChange={() => set({ combineWithBonuses: !draft.combineWithBonuses })} /> Можно вместе с оплатой баллами</label>
             <label><input type="checkbox" checked={draft.releaseOnCancel} onChange={() => set({ releaseOnCancel: !draft.releaseOnCancel })} /> Если заказ отменён – промокод можно использовать снова</label>
             <label><input type="checkbox" checked={draft.active} onChange={() => set({ active: !draft.active })} /> Включён</label>
+          </div>
+          <div class="muted small" style="margin-top:10px;line-height:1.5">
+            Для всех промокодов: в заказе – один промокод; один покупатель – один раз (считаем по аккаунту и по телефону: ни новым номером, ни без входа код не повторить);
+            вместе с оплатой баллами нельзя; на товары со скидкой действует, если не отмечено «не действует» выше;
+            баллы за покупку начисляются с суммы после скидки.
           </div>
           <label class="f" style="margin-top:10px"><span>Заметка <em>видна только в админке</em></span><textarea rows={2} maxLength={500} value={draft.note} onInput={(e) => set({ note: val(e) })} /></label>
           {checked.errors.length > 0 && <div class="demo-note" role="alert" style="border-color:#e6b4b4;background:#fdf2f2;color:#8c1c2c;display:block;margin-top:10px">{checked.errors.map((x) => <div>{x}</div>)}</div>}
