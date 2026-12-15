@@ -157,6 +157,12 @@ export interface ShopApi {
         points?: number;
         meta: {
             externalNum: string;
+            attribution?: {
+                source: string;
+                page: string;
+                landing: string;
+                marks: Record<string, string>;
+            };
         };
         delivery?: DeliveryChoice;
         recipient?: {
@@ -164,11 +170,14 @@ export interface ShopApi {
             phone: string;
         };
         idempotencyKey?: string;
+        promoCode?: string;
     }): Promise<{
         orderId: string;
         pointsUsed: number;
         earn: number;
         payRub: number;
+        promoCode?: string | null;
+        promoRub?: number;
     }>;
     cancelOrder(orderId: string): Promise<void>;
     updateProfile(patch: Partial<Omit<Profile, "email">>): Promise<void>;
