@@ -181,3 +181,21 @@ export interface MetrikaLive { fetched_at: string | null; last_error?: string | 
 /** since – время итога из кэша страницы: не изменился – сервер ответит коротко { same: true } */
 export const metrika = (since = '') => ask<MetrikaLive>(since ? `/metrika?since=${encodeURIComponent(since)}` : '/metrika');
 export const metrikaRefresh = () => ask<{ ok: boolean; running: boolean; note?: string }>('/metrika/refresh', { method: 'POST' });
+
+/** Промокод магазина (15.12.2026): живёт в базе магазина, не в репозитории – ak-save передаёт правку в API админки
+    магазина. Поля – как PromotionInput в shop-modules (modules/promotions/api.ts); суммы – целые рубли. */
+export interface PromoInput {
+  code: string; title: string;
+  discount: { kind: 'percent'; percent: number } | { kind: 'amount'; rub: number };
+  target: 'items' | 'delivery';
+  startsAt?: string; endsAt?: string;
+  usageLimit: number | null; perCustomerLimit: number | null; minSubtotalRub: number;
+  combineWithBonuses: boolean; releaseOnCancel: boolean;
+  scope: { kind: 'all' } | { kind: 'groups'; groups: string[] } | { kind: 'products'; ids: string[] };
+  excludeGroups: string[]; note: string; active: boolean;
+}
+/** В списке – ещё номер, сколько раз использован (оплачен), ждёт оплаты и сумма скидок по оплаченным. */
+export interface PromoView extends PromoInput { id: string; used: number; reserved: number; discountTotalRub: number; createdAt: string; updatedAt: string }
+export const promoList = () => ask<{ promotions: PromoView[] }>('/promo').then((r) => r.promotions);
+export const promoSave = (id: string | null, promo: PromoInput) => ask<{ id: string }>('/promo', { method: 'POST', body: JSON.stringify(id ? { id, promo } : { promo }) }).then((r) => r.id);
+export const promoDelete = (id: string) => ask<{ deleted: string }>('/promo', { method: 'POST', body: JSON.stringify({ delete: id }) });

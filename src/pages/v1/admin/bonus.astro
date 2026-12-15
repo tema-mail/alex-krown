@@ -1,10 +1,18 @@
 ---
-/** Админка → Бонусы (остров BonusAdmin): правила программы лояльности кабинета покупателя – src/data/v1/loyalty.json. */
+/** Админка → Бонусы: правила программы лояльности (остров BonusAdmin, src/data/v1/loyalty.json) и промокоды
+    (остров PromoAdmin, база магазина через ak-save – 15.12.2026). */
 import AdminV1 from '../../../layouts/AdminV1.astro';
 import BonusAdmin, { type Program } from '../../../v1/admin/BonusAdmin';
+import PromoAdmin from '../../../v1/admin/PromoAdmin';
 import program from '../../../data/v1/loyalty.json';
+import { products, sections } from '../../../v1/site';
+
+// разделы и товары для области промокода: метки разделов – те же пути, что уходят в каталог магазина (server-catalog.json)
+const promoSections = sections.filter((s) => s.uids.length).map((s) => ({ path: s.path, label: s.name || s.h1 || s.path }));
+const promoProducts = products.map((p) => ({ uid: p.uid, title: p.title }));
 ---
 
 <AdminV1 title="Бонусы" active="bonus">
   <BonusAdmin client:load initial={program as Program} />
+  <PromoAdmin client:load sections={promoSections} products={promoProducts} />
 </AdminV1>
