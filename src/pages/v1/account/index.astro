@@ -3,11 +3,11 @@
 import V1 from '../../../layouts/V1.astro';
 import LkHome from '../../../v1/islands/LkHome';
 import { v1 } from '../../../v1/site';
-import { HIDE_LK } from '../../../v1/loyalty';
+import { LK_PAGES } from '../../../v1/loyalty';
 import '../../../styles/lk.css';
 ---
 
-{HIDE_LK ? (
+{!LK_PAGES ? (
 <html><head><meta http-equiv="refresh" content={`0;url=${v1('')}`} /><link rel="canonical" href={v1('')} /></head><body /></html>
 ) : (
 <V1 title="Личный кабинет | ALEX KROWN" description="Личный кабинет покупателя ALEX KROWN: баллы, статус и заказы." path="account">

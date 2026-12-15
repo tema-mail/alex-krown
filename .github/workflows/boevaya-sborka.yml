@@ -42,6 +42,8 @@ jobs:
           PUBLIC_SHOP_ROOT: '1'
           TILDA_COPY: '0'
           PUBLIC_HIDE_LK: ${{ inputs.skryt_lk && '1' || '' }}
+          # кабинет по прямой ссылке /lk даже при скрытых входах (владелец 15.12.2026)
+          PUBLIC_LK_BY_LINK: '1'
           PUBLIC_INDEX: ${{ inputs.otkryt_index && '1' || '' }}
 
       # без секретов шаг падает и открытая админка на домен не уедет

@@ -69,6 +69,16 @@ alex-krown.com {
 	handle /api/payments/* {
 		reverse_proxy shop-ak-prod-api:3000
 	}
+	# доставка: город, пункты, цена (СДЭК) – стоит на сервере с 12.2026, копия дополнена 15.12.2026
+	handle /api/delivery/* {
+		reverse_proxy shop-ak-prod-api:3000
+	}
+	# кабинет покупателя по ссылке /lk (15.12.2026): вход по коду, профиль, расчёт корзины и заказы вошедшего;
+	# /api/admin/* сюда не входит – админка магазина только на admin.alex-krown.com
+	@ak_lk path /api/account /api/account/* /api/auth/* /api/cart/quote /api/rate /api/orders
+	handle @ak_lk {
+		reverse_proxy shop-ak-prod-api:3000
+	}
 
 	handle {
 		reverse_proxy shop-ak-prod:8080
