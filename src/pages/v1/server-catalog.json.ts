@@ -11,6 +11,7 @@
     админка в «Промокодах» (src/pages/v1/admin/bonus.astro). Сервер магазина принимает поле с shop-modules 360c199. */
 import type { APIRoute } from 'astro';
 import { products, sections } from '../../v1/site';
+import { SALE_GROUP } from '../../v1/promo-groups';
 
 /** Разделы товара – пути (до 50 меток, как принимает сервер). */
 const sectionsOf = new Map<string, string[]>();
@@ -22,7 +23,7 @@ export const GET: APIRoute = () => {
       id: `${p.uid}:${s.size}`,
       title: p.title + (s.size ? `, размер ${s.size}` : ''),
       priceRub: s.price,
-      groups: [...new Set(sectionsOf.get(p.uid) ?? [])].slice(0, 49).concat(s.priceOld && s.priceOld > s.price ? ['sale'] : []),
+      groups: [...new Set(sectionsOf.get(p.uid) ?? [])].slice(0, 49).concat(s.priceOld && s.priceOld > s.price ? [SALE_GROUP] : []),
     })),
   );
   return new Response(JSON.stringify(lines), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });

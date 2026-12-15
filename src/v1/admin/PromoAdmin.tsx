@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { canSave, humanError, promoDelete, promoList, promoSave, type PromoInput, type PromoView } from './save';
+import { SALE_GROUP } from '../promo-groups';
 
 /* Админка → «Бонусы» → «Промокоды» (владелец 15.12.2026: «создавать и назначать параметры как в Тильде, применять на
    товары»). Промокоды живут в базе магазина: репозиторий сайта публичный, коды в нём увидел бы любой. Сохранение – сразу
@@ -31,7 +32,7 @@ const toDraft = (p: PromoView): Draft => ({
   minSubtotal: p.minSubtotalRub ? String(p.minSubtotalRub) : '', startDate: day(p.startsAt), endDate: day(p.endsAt),
   usageLimit: p.usageLimit ? String(p.usageLimit) : '', perCustomerLimit: p.perCustomerLimit ? String(p.perCustomerLimit) : '',
   scopeKind: p.scope.kind, groups: p.scope.kind === 'groups' ? p.scope.groups : [], ids: p.scope.kind === 'products' ? p.scope.ids : [],
-  noSale: p.excludeGroups.includes('sale'), combineWithBonuses: p.combineWithBonuses, releaseOnCancel: p.releaseOnCancel, note: p.note, active: p.active,
+  noSale: p.excludeGroups.includes(SALE_GROUP), combineWithBonuses: p.combineWithBonuses, releaseOnCancel: p.releaseOnCancel, note: p.note, active: p.active,
 });
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.').replace(/\s/g, '')));
 const limitOf = (v: string) => (v.trim() === '' ? null : num(v));
@@ -65,7 +66,7 @@ export function toInput(d: Draft): { input: PromoInput; errors: string[] } {
     combineWithBonuses: d.combineWithBonuses, releaseOnCancel: d.releaseOnCancel,
     // на доставку область и «без товаров со скидкой» не действуют – не сохраняем, чтобы не путать
     scope: d.target === 'items' ? scope : { kind: 'all' },
-    excludeGroups: d.target === 'items' && d.noSale ? ['sale'] : [],
+    excludeGroups: d.target === 'items' && d.noSale ? [SALE_GROUP] : [],
     note: d.note.trim(), active: d.active,
   };
   return { input, errors };
@@ -224,7 +225,7 @@ export default function PromoAdmin({ sections, products }: { sections: PromoSect
                   <tr>
                     <td><code>{p.code}</code>{p.title && <div class="muted small">{p.title}</div>}</td>
                     <td>{discountText(p)}{p.minSubtotalRub > 0 && <div class="muted small">от {rubText(p.minSubtotalRub)}</div>}</td>
-                    <td>{scope}{p.excludeGroups.includes('sale') && <div class="muted small">кроме товаров со скидкой</div>}</td>
+                    <td>{scope}{p.excludeGroups.includes(SALE_GROUP) && <div class="muted small">кроме товаров со скидкой</div>}</td>
                     <td>{termText(p)}</td>
                     <td>{p.used}{p.usageLimit !== null ? ` из ${p.usageLimit}` : ''}{p.reserved > 0 && <div class="muted small">ждут оплаты: {p.reserved}</div>}{p.discountTotalRub > 0 && <div class="muted small">скидок на {rubText(p.discountTotalRub)}</div>}</td>
                     <td><span class={st.cls}>{st.text}</span></td>
