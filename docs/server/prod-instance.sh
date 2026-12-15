@@ -78,7 +78,7 @@ prod = """
     logging: *logging
     restart: unless-stopped
     volumes:
-      - ./admin-dist:/usr/share/nginx/html:ro
+      - ./admin-dist-prod:/usr/share/nginx/html:ro
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     read_only: true
     tmpfs:
@@ -168,7 +168,7 @@ docker compose run --rm --no-deps -v "$DIR/secrets-prod/migrate:/run/migrate:ro"
 docker compose run --rm --no-deps -v "$DIR/secrets-prod/migrate:/run/migrate:ro" -e DATABASE_URL_FILE=/run/migrate/db_owner_url shop-ak-prod-api node apps/api/src/pgboss-install.ts
 
 echo "=== 5. API, админка, сайт ==="
-mkdir -p dist-prod && chmod -R a+rX dist-prod admin-dist
+mkdir -p dist-prod && chmod -R a+rX dist-prod admin-dist admin-dist-prod
 docker compose up -d shop-ak-prod-api shop-ak-prod-admin >/dev/null
 docker ps --filter name=shop-ak-prod --format '{{.Names}} {{.Status}}'
 echo "=== Готово. Дальше: prod-settings.sh (настройки, каталог, секреты, владелец админки) ==="
