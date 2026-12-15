@@ -410,7 +410,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
       const freeDelivery = freeNow;
       const order = { no, sent: true, total: payRub, freeDelivery, payNote: paidNote, lk: loggedIn, ...(payOrderId ? { payOrderId } : {}) };
       /* заказ отправлен – «покупка» в Метрике (оплата у ALEX KROWN – после, у менеджера или картой) */
-      ecPurchase(no, items.map((i) => ({ uid: i.uid, title: i.title, price: i.price, size: i.size, qty: i.qty })), cartTotal.value);
+      ecPurchase(no, items.map((i) => ({ uid: i.uid, title: i.title, price: i.price, size: i.size, qty: i.qty })), Math.max(0, cartTotal.value - promoItemsDiscount.value)); // выручка – за вычетом промокода
       try {
         sessionStorage.setItem(LAST, JSON.stringify(order));
       } catch {}

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { fmt } from '../store';
-import { applyPromo, dropPromo, PROMO_ON, promoBusy, promoCode, promoResult } from '../promo';
+import { applyPromo, dropPromo, PROMO_ON, promoBusy, promoCode, promoExtra, promoResult } from '../promo';
 
 /* Поле промокода (владелец 15.12.2026) – в корзине и в оформлении. Код запоминается между страницами (promo.ts),
    скидку считает сервер магазина. Телефон и цену доставки оформление кладёт в promoExtra (promo.ts). */
@@ -11,6 +11,8 @@ export default function PromoField() {
   const code = promoCode.value;
   const r = promoResult.value;
   const busy = promoBusy.value;
+  /* цена доставки из оформления: нет – корзина или пункт не выбран, 0 – самовывоз или доставка уже бесплатная */
+  const deliveryRub = promoExtra.value.deliveryRub;
 
   if (code) {
     return (
@@ -23,7 +25,9 @@ export default function PromoField() {
           <button type="button" class="promo__drop" onClick={() => (dropPromo(), setError(''))}>Убрать</button>
         </p>
         {r && !r.ok && <p class="field__err" role="alert">{r.message}</p>}
-        {r?.ok && r.target === 'delivery' && r.discountRub === 0 && <p class="pp__hint">Скидка появится, когда выберете пункт выдачи СДЭК.</p>}
+        {r?.ok && r.target === 'delivery' && r.discountRub === 0 && (
+          <p class="pp__hint">{deliveryRub === 0 ? 'Доставка и так бесплатная – промокоду скидывать нечего.' : 'Скидка на доставку появится в оформлении, когда выберете пункт выдачи СДЭК.'}</p>
+        )}
         {r?.ok && !r.combineWithBonuses && <p class="pp__hint">С этим промокодом баллами не оплатить.</p>}
       </div>
     );

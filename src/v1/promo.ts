@@ -113,7 +113,12 @@ if (isBrowser && PROMO_ON) {
     timer = setTimeout(() => void recheckPromo(), first ? 0 : 500);
     first = false;
   });
+  /* код применили или убрали в другой вкладке – здесь прежний ответ не годится: проверяем заново */
   addEventListener('storage', (e) => {
-    if (e.key === KEY) promoCode.value = e.newValue || '';
+    if (e.key !== KEY) return;
+    seq++;
+    promoCode.value = e.newValue || '';
+    promoResult.value = null;
+    void recheckPromo();
   });
 }
