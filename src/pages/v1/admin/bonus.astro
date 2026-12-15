@@ -8,7 +8,16 @@ import program from '../../../data/v1/loyalty.json';
 import { products, sections } from '../../../v1/site';
 
 // разделы и товары для области промокода: метки разделов – те же пути, что уходят в каталог магазина (server-catalog.json)
-const promoSections = sections.filter((s) => s.uids.length).map((s) => ({ path: s.path, label: s.name || s.h1 || s.path }));
+// одинаковые названия (мужские и женские «Куртки», «Худи») – с родительским разделом, иначе их не различить
+const nameOf = (s: (typeof sections)[number]) => s.name || s.h1 || s.path;
+const withUids = sections.filter((s) => s.uids.length);
+const seen = new Map<string, number>();
+for (const s of withUids) seen.set(nameOf(s).toLowerCase(), (seen.get(nameOf(s).toLowerCase()) ?? 0) + 1);
+const parentOf = (path: string) => sections.find((x) => x.path === path.split('/').slice(0, -1).join('/'));
+const promoSections = withUids.map((s) => {
+  const parent = (seen.get(nameOf(s).toLowerCase()) ?? 0) > 1 ? parentOf(s.path) : undefined;
+  return { path: s.path, label: parent ? `${nameOf(s)} (${nameOf(parent)})` : nameOf(s) };
+});
 const promoProducts = products.map((p) => ({ uid: p.uid, title: p.title }));
 ---
 
