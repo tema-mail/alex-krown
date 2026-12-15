@@ -22,5 +22,6 @@
     }
   ],
   "paymentDays": 7,
-  "returnDays": 14
+  "returnDays": 14,
+  "autoAdvanceDays": 3
 }
