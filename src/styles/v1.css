@@ -1284,8 +1284,11 @@
 }
 /* промокод в корзине и оформлении (PromoField.tsx, 15.12.2026) */
 .pcode{margin:0 0 12px}
-.pcode__row{display:flex;gap:10px;align-items:flex-end}
-.pcode__row .field{flex:1 1 auto;margin:0;min-width:0}
-.pcode__row .btn{white-space:nowrap}
+/* сетка, а не flex: поле ввода (у него своя ширина по атрибуту size) ужимается, кнопка всегда целиком – на iPhone
+   при flex кнопку «Применить» обрезало справа (проверка 15.12.2026) */
+.pcode__row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.pcode__row .field{margin:0;min-width:0}
+.pcode__row input{width:100%;min-width:0;box-sizing:border-box}
+.pcode__row .btn{white-space:nowrap;padding-left:20px;padding-right:20px}
 .pcode__on{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0}
 .pcode__drop{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
