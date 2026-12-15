@@ -9,6 +9,7 @@ import {
    кто, что купил и на какую сумму, откуда пришёл («Вход»), статус, комментарии, история.
    Владелец: «мне точно нужен вход… товар поставить, какой купил, и сумму». Правило для всех ЛК магазинов. */
 const ADMIN_URL = 'https://admin.alex-krown.com/orders/';
+const CUSTOMER_URL = 'https://admin.alex-krown.com/customers/card/?id=';
 
 const Row = ({ k, children }: { k: string; children: any }) => (
   <div class="row"><span>{k}</span><span>{children}</span></div>
@@ -72,6 +73,11 @@ export default function OrderCard({ order: o, all, mode, onSaved, onClose, onOpe
           <section class="oc__sec">
             <h3>Покупатель</h3>
             <Row k="Имя">{o.name || 'Без имени'}</Row>
+            <Row k="Аккаунт">
+              {o.customerId && /^[1-9]\d{0,17}$/.test(o.customerId)
+                ? <a class="btn" href={CUSTOMER_URL + o.customerId} target="_blank" rel="noopener">Карточка клиента →</a>
+                : 'нет аккаунта – гость или данные удалены'}
+            </Row>
             <Row k="Телефон">{o.phone ? <a href={`tel:${phone}`} style="font-weight:600">{o.phone}</a> : '–'}</Row>
             {o.email && <Row k="Почта"><a href={`mailto:${o.email}`}>{o.email}</a></Row>}
             <Row k="Город и адрес">{[o.city, o.address].filter(Boolean).join(', ') || '–'}</Row>
