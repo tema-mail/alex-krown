@@ -57,6 +57,10 @@ alex-krown.com {
 	handle /api/guest-orders {
 		reverse_proxy shop-ak-prod-api:3000
 	}
+	# проверка промокода из поля корзины (POST /api/promo/check, 15.12.2026) – лимит 20 в минуту с адреса держит сам API
+	handle /api/promo/check {
+		reverse_proxy shop-ak-prod-api:3000
+	}
 	# оплата картой: начать (POST /api/orders/<id>/payment/start) и состояние для страницы возврата
 	handle /api/orders/* {
 		reverse_proxy shop-ak-prod-api:3000
