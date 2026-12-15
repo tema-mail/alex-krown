@@ -23,7 +23,10 @@ select coalesce(jsonb_agg(z order by i desc), '[]'::jsonb)::text from (
     'delivery', o.recipient ->> 'delivery',
     'source', o.attribution ->> 'source',
     'page', o.attribution ->> 'page',
-    'paidAt', to_char(o.paid_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+    'paidAt', to_char(o.paid_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+    -- промокод заказа (15.12.2026): код и скидка на товары; скидку на доставку расчёт хранит вместе с порогом
+    'promoCode', o.quote ->> 'promoCode',
+    'promoRub', round(coalesce((o.quote -> 'promoDiscount' ->> '$big')::numeric, 0) / 100, 2)
   ) as z
   from orders.orders o
   order by o.id desc

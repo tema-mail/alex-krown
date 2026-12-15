@@ -105,6 +105,8 @@ export interface ShopOrder {
   name: string | null; phone: string | null; email: string | null; city: string | null; address: string | null;
   comment: string | null; payment: string | null; delivery: string | null;
   source: string | null; page: string | null; paidAt: string | null;
+  /** промокод заказа и скидка по нему на товары (0 – код на доставку); у старых файлов заявок полей нет */
+  promoCode?: string | null; promoRub?: number;
   /** что с заказом делали в админке (служба ak-save, ak_crm.py): этап, статус, комментарии, история */
   crm?: OrderCrm;
 }
