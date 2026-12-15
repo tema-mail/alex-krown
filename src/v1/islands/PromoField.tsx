@@ -16,13 +16,13 @@ export default function PromoField() {
 
   if (code) {
     return (
-      <div class="promo" aria-live="polite">
-        <p class="promo__on">
+      <div class="pcode" aria-live="polite">
+        <p class="pcode__on">
           <span>
             Промокод <b>{code}</b>
             {r?.ok ? (r.target === 'delivery' ? (r.discountRub > 0 ? <>: доставка −{fmt(r.discountRub)}</> : ': скидка на доставку') : <>: −{fmt(r.discountRub)}</>) : ''}
           </span>
-          <button type="button" class="promo__drop" onClick={() => (dropPromo(), setError(''))}>Убрать</button>
+          <button type="button" class="pcode__drop" onClick={() => (dropPromo(), setError(''))}>Убрать</button>
         </p>
         {r && !r.ok && <p class="field__err" role="alert">{r.message}</p>}
         {r?.ok && r.target === 'delivery' && r.discountRub === 0 && (
@@ -45,8 +45,8 @@ export default function PromoField() {
   };
 
   return (
-    <div class="promo">
-      <div class="promo__row">
+    <div class="pcode">
+      <div class="pcode__row">
         <label class="field">
           Промокод
           <input

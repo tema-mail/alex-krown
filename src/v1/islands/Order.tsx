@@ -235,7 +235,8 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   useEffect(() => {
     if (promoNoPoints && usePoints) setUsePoints(false);
   }, [promoNoPoints, usePoints]);
-  const earn = q ? q.earn : earnFor(ready ? cartTotal.value : 0);
+  /* начислим – с денег за товары после промокода (так считает сервер, quote.ts); у вошедшего – расчёт кабинета */
+  const earn = q ? q.earn : earnFor(ready ? Math.max(0, cartTotal.value - promoItemsDiscount.value) : 0);
   /* бесплатная доставка – по сумме к оплате после промокода и списания баллов (владелец 16.11.2026; так же сервер, quote.ts) */
   const payable = Math.max(0, (loggedIn && q ? q.payRub : ready ? cartTotal.value : 0) - promoItemsDiscount.value);
   const freeNow = isFreeDelivery(payable);
