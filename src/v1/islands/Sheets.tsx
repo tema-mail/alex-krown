@@ -4,6 +4,8 @@ import { cart, cartCount, cartTotal, favs, fmt, MAX_QTY, removeFromCart, setQty,
 import { BASE_RATE, HIDE_LK, earnFor, pointsWord, snap, v1url } from '../loyalty';
 import { FREE_DELIVERY_FROM, isFreeDelivery, toFreeDelivery } from '../delivery';
 import FavBuy from './FavBuy';
+import PromoField from './PromoField';
+import { promoItemsDiscount } from '../promo';
 
 /* Шторки магазина «Вариант 1»: корзина, избранное и всплывашка «добавлено». Открываются кнопками
    шапки (data-open-sheet, v1/client.ts) и из блока покупки на карточке. Справа на компьютере,
@@ -84,6 +86,8 @@ export default function Sheets({ catalogHref, orderHref, favHref }: { catalogHre
   const items = ready ? cart.value : [];
   const fav = ready ? favs.value : [];
   const t = toast.value;
+  /* сумма товаров после промокода (скидку посчитал сервер магазина, promo.ts) */
+  const toPay = ready ? Math.max(0, cartTotal.value - promoItemsDiscount.value) : 0;
   useEffect(() => {
     if (!t) return;
     const h = setTimeout(() => (toast.value = null), 3200);
@@ -99,21 +103,25 @@ export default function Sheets({ catalogHref, orderHref, favHref }: { catalogHre
         footer={
           items.length > 0 && (
             <>
-              <p class="dr__total"><span>Итого</span><b>{fmt(cartTotal.value)}</b></p>
+              <PromoField />
+              {promoItemsDiscount.value > 0 && (
+                <p class="dr__total dr__total--sub"><span>Скидка по промокоду</span><b>−{fmt(promoItemsDiscount.value)}</b></p>
+              )}
+              <p class="dr__total"><span>Итого</span><b>{fmt(toPay)}</b></p>
               {!HIDE_LK && (
                 <p class="dr__pts">
-                  {snap.value.email === null ? <><a href={v1url('account')}>Войдите</a> – начислим</> : <span>Начислим</span>} <Points price={cartTotal.value} />
+                  {snap.value.email === null ? <><a href={v1url('account')}>Войдите</a> – начислим</> : <span>Начислим</span>} <Points price={toPay} />
                 </p>
               )}
-              {/* баллы выбираются в оформлении – здесь порог по сумме товаров, с оговоркой про баллы (delivery.ts) */}
-              {isFreeDelivery(cartTotal.value) ? (
+              {/* баллы выбираются в оформлении – здесь порог по сумме товаров после промокода, с оговоркой про баллы (delivery.ts) */}
+              {isFreeDelivery(toPay) ? (
                 <p class="dr__note dr__free">
                   {HIDE_LK
                     ? `Доставка СДЭК – бесплатно.`
                     : `Доставка СДЭК – бесплатно, если после списания баллов к оплате останется от ${fmt(FREE_DELIVERY_FROM)}.`}
                 </p>
               ) : (
-                <p class="dr__note">До бесплатной доставки – {fmt(toFreeDelivery(cartTotal.value))}. Доставка СДЭК из Новосибирска, ниже {fmt(FREE_DELIVERY_FROM)} – по тарифам службы.</p>
+                <p class="dr__note">До бесплатной доставки – {fmt(toFreeDelivery(toPay))}. Доставка СДЭК из Новосибирска, ниже {fmt(FREE_DELIVERY_FROM)} – по тарифам службы.</p>
               )}
               <a class="btn btn--solid dr__cta" href={orderHref}>Оформить заказ</a>
               <button type="button" class="dr__more" onClick={() => (sheet.value = null)}>Продолжить покупки</button>

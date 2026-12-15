@@ -6,6 +6,8 @@
 и раздел «Метрика» (`GET /ak-save/metrika` – итог службы ak-metrika, `POST /ak-save/metrika/refresh` – кнопка «Обновить»).
 Этапы заявок, статусы продаж и комментарии к заказам – `POST /ak-save/crm` (модуль ak_crm.py, с 11.12.2026);
 «Отправлен» и «Доставлен» служба тут же отмечает и в магазине (модуль ak_shop.py, с 13.12.2026).
+Промокоды раздела «Бонусы» – `GET /ak-save/promo` и `POST /ak-save/promo` (с 15.12.2026): живут в базе магазина,
+служба только передаёт их в API админки магазина под входом робота (ak_shop.py), в репозиторий их не пишет.
 Служба проверяет логин и пароль входа в админку, кладёт правку коммитом в tema-mail/alex-krown
 (ветка main) – дальше Actions собирают боевую папку, а таймер ak-prod-pull выкладывает её на сайт.
 
@@ -187,6 +189,34 @@ def crm_change(body, login: str) -> tuple[int, dict]:
     return code, out
 
 
+PROMO_MAX_BODY = 20_000
+
+
+# Правила бренда для любого промокода (владелец 15.12.2026): «2 раза промокод нельзя вводить на один аккаунт» –
+# один раз на покупателя (по телефону, shop-modules routes/orders.ts и guest-orders.ts); «нельзя, чтобы промокод
+# ввести и баллы списать» – без оплаты баллами. Ставятся здесь, а не только в админке: запрос мимо формы их не снимет.
+PROMO_RULES = {'perCustomerLimit': 1, 'combineWithBonuses': False}
+
+
+def promo_change(body, login: str) -> tuple[int, dict]:
+    """Промокод из админки: {id?, promo} – создать или изменить, {delete: id} – удалить. Параметры проверяет магазин."""
+    if not isinstance(body, dict):
+        return 400, {'error': 'не разобрать запрос'}
+    try:
+        if 'delete' in body:
+            ak_shop.promo_delete(str(body['delete']))
+            print(f'промокод {body["delete"]} удалён – {login}', flush=True)
+            return 200, {'deleted': str(body['delete'])}
+        promo, promo_id = body.get('promo'), body.get('id')
+        if not isinstance(promo, dict) or (promo_id is not None and not isinstance(promo_id, str)):
+            return 400, {'error': 'не разобрать запрос'}
+        saved = ak_shop.promo_save(promo_id, {**promo, **PROMO_RULES})
+        print(f'промокод {saved} {"изменён" if promo_id else "создан"} – {login}', flush=True)
+        return 200, {'id': saved}
+    except ak_shop.ShopError as e:
+        return 400, {'error': str(e)}
+
+
 def metrika(since: str = '') -> dict:
     """Итог сбора Метрики и идёт ли сейчас обновление (флаг кнопки ещё не снят службой или сбор занят).
     since – время итога, который уже есть у админки: не изменился – короткий ответ same без вкладок
@@ -348,6 +378,14 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 print(f'метрика не прочиталась: {e}', flush=True)
                 return self.send_json(500, {'error': 'не удалось прочитать Метрику – попробуйте обновить'})
+        if path == '/promo':
+            try:
+                return self.send_json(200, {'promotions': ak_shop.promo_list()})
+            except ak_shop.ShopError as e:
+                return self.send_json(502, {'error': f'Магазин не отдал промокоды: {e}'})
+            except Exception as e:  # сеть, разбор ответа
+                print(f'промокоды не прочитались: {type(e).__name__}', flush=True)
+                return self.send_json(502, {'error': 'Магазин не ответил – попробуйте обновить'})
         if path == '/file':
             p = args.get('path', '')
             if not allowed(p):
@@ -386,6 +424,20 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 print(f'правка заказа не сохранилась: {e}', flush=True)
                 return self.send_json(500, {'error': 'не удалось сохранить – попробуйте ещё раз'})
+            return self.send_json(code, out)
+        if path == '/promo':
+            size = int(self.headers.get('Content-Length') or 0)
+            if size <= 0 or size > PROMO_MAX_BODY:
+                return self.send_json(413, {'error': 'слишком большая правка'})
+            try:
+                body = json.loads(self.rfile.read(size))
+            except ValueError:
+                return self.send_json(400, {'error': 'не разобрать запрос'})
+            try:
+                code, out = promo_change(body, login)
+            except Exception as e:  # сеть, разбор ответа – в магазине могло и сохраниться: список покажет
+                print(f'промокод не сохранился: {type(e).__name__}', flush=True)
+                return self.send_json(502, {'error': 'Магазин не ответил – обновите список и проверьте'})
             return self.send_json(code, out)
         if path != '/commit':
             return self.send_json(404, {'error': 'нет такого адреса'})

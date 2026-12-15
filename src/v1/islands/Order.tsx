@@ -12,6 +12,8 @@ function orderAttribution() {
 import { API_MODE, HIDE_LK, STAND, earnFor, getShop, lineId, pointsWord, PROGRAM, snap, v1url } from '../loyalty';
 import { cardAvailable, startPayment } from '../pay';
 import CdekDelivery, { type CdekChoice } from './CdekDelivery';
+import PromoField from './PromoField';
+import { dropPromo, promoCode, promoExtra, promoItemsDiscount, promoResult, recheckPromo } from '../promo';
 import { cdekDays } from '../cdek';
 import { PICKUP, PICKUP_LINE, PICKUP_MAP } from '../pickup';
 import type { QuoteView, ShopApi } from '../../vendor/shop-engine/shop-engine.js';
@@ -224,14 +226,31 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
       live = false;
     };
   }, [loggedIn, lineKey, usePoints, pointsReq, !!done]);
-  const earn = q ? q.earn : earnFor(ready ? cartTotal.value : 0);
-  /* бесплатная доставка – по сумме к оплате после списания баллов (владелец 16.11.2026) */
-  const payable = loggedIn && q ? q.payRub : ready ? cartTotal.value : 0;
+  /* Промокод (владелец 15.12.2026): скидку считает сервер магазина (promo.ts). Сумма ниже – предпросмотр,
+     итог заказа и отказ по коду – в ответе сервера при оформлении. */
+  const pr = promoResult.value;
+  const promo = ready && promoCode.value && pr?.ok ? pr : null;
+  /* код без баллов: сервер отказал бы «С этим промокодом нельзя платить баллами» – галочку снимаем сами */
+  const promoNoPoints = !!promo && !promo.combineWithBonuses;
+  useEffect(() => {
+    if (promoNoPoints && usePoints) setUsePoints(false);
+  }, [promoNoPoints, usePoints]);
+  /* начислим – с денег за товары после промокода (так считает сервер, quote.ts); у вошедшего – расчёт кабинета */
+  const earn = q ? q.earn : earnFor(ready ? Math.max(0, cartTotal.value - promoItemsDiscount.value) : 0);
+  /* бесплатная доставка – по сумме к оплате после промокода и списания баллов (владелец 16.11.2026; так же сервер, quote.ts) */
+  const payable = Math.max(0, (loggedIn && q ? q.payRub : ready ? cartTotal.value : 0) - promoItemsDiscount.value);
   const freeNow = isFreeDelivery(payable);
   /* Доставка в сумме заказа (владелец 08.12.2026: «доставка должна считаться в общую сумму заказа справа»):
      самовывоз – бесплатно, СДЭК – тариф службы с наценкой, а от порога – бесплатно. Пункт ещё не выбран – цены нет. */
   const deliveryRub = f.delivery === 'pickup' || freeNow ? 0 : (cdek?.price?.priceRub ?? null);
-  const totalRub = payable + (deliveryRub ?? 0);
+  /* код на доставку: сервер посчитал скидку по цене доставки из promoExtra, больше цены она не бывает */
+  const promoDeliveryRub = promo?.target === 'delivery' && deliveryRub ? Math.min(promo.discountRub, deliveryRub) : 0;
+  const totalRub = payable + (deliveryRub ?? 0) - promoDeliveryRub;
+  /* телефон (лимит «на покупателя») и цена доставки – в проверку кода; смена – пересчёт в promo.ts */
+  const promoPhone = phoneOk(f.phone) ? f.phone.replace(/\D/g, '') : '';
+  useEffect(() => {
+    promoExtra.value = { ...(promoPhone ? { phone: promoPhone } : {}), ...(deliveryRub !== null ? { deliveryRub } : {}) };
+  }, [promoPhone, deliveryRub]);
   const paidNote: 'free' | 'with' | 'later' = deliveryRub === null ? 'later' : deliveryRub === 0 ? 'free' : 'with';
 
   if (!ready) return <p class="pp__hint">Загружаем корзину…</p>;
@@ -321,7 +340,9 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
        Вошедший идёт через движок кабинета (баллы), гость – через /api/guest-orders (docs/server/README.md).
        Без сервера (демо-показ на Pages) заказ никуда не уходит – ветка ниже только показывает это. */
     if (API_MODE) {
-      const sig = JSON.stringify([lkLines(), recipientOf(f, cdek), deliveryOf(f, cdek), usePoints, pointsReq]);
+      /* промокод – в заказ; сменили код – новая попытка с новым ключом (тело заказа другое) */
+      const code = promoCode.value || undefined;
+      const sig = JSON.stringify([lkLines(), recipientOf(f, cdek), deliveryOf(f, cdek), usePoints, pointsReq, code ?? '']);
       const a = attempt.v?.sig === sig ? attempt.v : (attempt.v = { sig, no: orderNo(), rnd: rndHex() });
       const no = a.no;
       const delivery = deliveryOf(f, cdek);
@@ -339,6 +360,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
             meta: { externalNum: no, attribution: orderAttribution() } as { externalNum: string },
             idempotencyKey: `ak:${no}:${a.rnd}`,
             recipient: recipientOf(f, cdek),
+            ...(code ? { promoCode: code } : {}),
             /* самовывоза в типе движка нет (там только службы и курьер магазина) – сервер пишет такой выбор
                в заказ как есть, цены у него нет */
             ...(delivery ? { delivery: delivery as unknown as NonNullable<Parameters<ShopApi['placeOrder']>[0]['delivery']> } : {}),
@@ -362,6 +384,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
               meta: { externalNum: no, attribution: orderAttribution() },
               recipient: recipientOf(f, cdek),
               ...(delivery ? { delivery } : {}),
+              ...(code ? { promoCode: code } : {}),
               consent: { pdn: true },
             }),
           });
@@ -378,6 +401,8 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
         /* ключ попытки держим: повтор вернёт тот же заказ, а не второй */
         setSendError(e instanceof Error && e.message && !isNetwork(e) ? e.message : 'Не удалось отправить заказ – попробуйте ещё раз. Товары в корзине сохранены.');
         setBusy(false);
+        /* отказ мог быть по коду (кончился лимит, истёк срок) – поле промокода покажет причину и «Убрать» */
+        if (code) void recheckPromo();
         return;
       }
       setBusy(false);
@@ -386,11 +411,12 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
       const freeDelivery = freeNow;
       const order = { no, sent: true, total: payRub, freeDelivery, payNote: paidNote, lk: loggedIn, ...(payOrderId ? { payOrderId } : {}) };
       /* заказ отправлен – «покупка» в Метрике (оплата у ALEX KROWN – после, у менеджера или картой) */
-      ecPurchase(no, items.map((i) => ({ uid: i.uid, title: i.title, price: i.price, size: i.size, qty: i.qty })), cartTotal.value);
+      ecPurchase(no, items.map((i) => ({ uid: i.uid, title: i.title, price: i.price, size: i.size, qty: i.qty })), Math.max(0, cartTotal.value - promoItemsDiscount.value)); // выручка – за вычетом промокода
       try {
         sessionStorage.setItem(LAST, JSON.stringify(order));
       } catch {}
       clearCart();
+      dropPromo(); // код ушёл в этот заказ – следующий заказ без него
       setDone(order);
       scrollTo({ top: 0, behavior: 'smooth' });
       if (payOrderId && STAND) {
@@ -516,20 +542,24 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
           {PAYMENT.map(([v, t]) => (
             <label class="radio"><input type="radio" name="payment" value={v} checked={f.payment === v} onChange={set('payment')} /><span>{t}<small>{v === CARD && card ? `Сразу на сайте. ${onlineNote(paidNote)}` : 'Ссылку на оплату пришлёт менеджер после подтверждения заказа'}</small></span></label>
           ))}
+          {/* промокод – в форме, а не в итоге справа: на телефоне итог стоит ниже кнопки заказа */}
+          <PromoField />
           {loggedIn && (
             <div class="order__pts">
               <label class="radio">
-                <input type="checkbox" checked={usePoints} disabled={!q || (q.maxPoints === 0 && !usePoints)} onChange={(e) => setUsePoints((e.target as HTMLInputElement).checked)} />
+                <input type="checkbox" checked={usePoints} disabled={!q || promoNoPoints || (q.maxPoints === 0 && !usePoints)} onChange={(e) => setUsePoints((e.target as HTMLInputElement).checked)} />
                 <span>
                   Оплатить баллами{API_MODE ? '' : ' (демо)'}{q ? ` – на счету ${snap.value.available.toLocaleString('ru-RU')}, к этому заказу можно до ${q.maxPoints.toLocaleString('ru-RU')} (не больше ${PROGRAM.maxRedeemPercent}% суммы)` : ''}
                   <small>
-                    {API_MODE
+                    {promoNoPoints
+                      ? 'С этим промокодом нельзя платить баллами. Уберите промокод, если хотите списать баллы.'
+                      : API_MODE
                       ? 'Баллы спишутся, когда магазин подтвердит оплату; отмените заказ – вернутся на счёт.'
                       : 'Демо-кабинет: баллы хранятся в этом браузере, менеджер их не списывает – итог заказа не меняется.'}
                   </small>
                 </span>
               </label>
-              {usePoints && q && q.maxPoints > 0 && (
+              {usePoints && !promoNoPoints && q && q.maxPoints > 0 && (
                 <div class="order__pts-amount">
                   <label class="field">Сколько баллов списать
                     <input
@@ -594,10 +624,16 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
           ))}
         </ul>
         <p class="dr__total"><span>Товары</span><b>{fmt(cartTotal.value)}</b></p>
+        {promoItemsDiscount.value > 0 && (
+          <p class="dr__total dr__total--sub"><span>Скидка по промокоду</span><b>−{fmt(promoItemsDiscount.value)}</b></p>
+        )}
         <p class="dr__total dr__total--sub">
           <span>Доставка</span>
           <b>{deliveryRub === 0 ? 'бесплатно' : deliveryRub === null ? '—' : fmt(deliveryRub)}</b>
         </p>
+        {promoDeliveryRub > 0 && (
+          <p class="dr__total dr__total--sub"><span>Скидка на доставку</span><b>−{fmt(promoDeliveryRub)}</b></p>
+        )}
         {loggedIn && q && q.pointsUsed > 0 && (
           <dl class="order__sum-pts">
             <div><dt>Баллами{API_MODE ? '' : ' (демо)'}</dt><dd>−{q.pointsUsed.toLocaleString('ru-RU')}</dd></div>
