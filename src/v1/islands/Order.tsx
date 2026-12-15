@@ -12,6 +12,7 @@ function orderAttribution() {
 import { API_MODE, HIDE_LK, STAND, earnFor, getShop, lineId, pointsWord, PROGRAM, snap, v1url } from '../loyalty';
 import { cardAvailable, startPayment } from '../pay';
 import CdekDelivery, { type CdekChoice } from './CdekDelivery';
+import { saveCdekPoint, savedCdekPoint, type SavedPoint } from '../saved-address';
 import PromoField from './PromoField';
 import { dropPromo, promoCode, promoExtra, promoItemsDiscount, promoResult, recheckPromo } from '../promo';
 import { cdekDays } from '../cdek';
@@ -143,6 +144,9 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   const [tried, setTried] = useState(false);
   /* выбранный пункт выдачи СДЭК (город, ПВЗ, цена и срок от службы) */
   const [cdek, setCdek] = useState<CdekChoice | null>(null);
+  /* пункт выдачи из кабинета (подставляется сам) и галочка «запомнить» для нового пункта – только у вошедшего */
+  const [saved, setSaved] = useState<SavedPoint | null>(null);
+  const [remember, setRemember] = useState(false);
   /* payOrderId – заказ на сервере, который платится картой; payError – оплата не открылась (заказ записан) */
   /* sent – заказ принят сервером магазина (боевой сайт и стенд): менеджеру он уходит сам.
      Без сервера (демо-показ на Pages) заказ никуда не уходит – экран об этом и говорит. */
@@ -211,6 +215,15 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
       return e instanceof Error && e.message ? e.message : 'Оплата не открылась';
     }
   };
+  useEffect(() => {
+    if (!loggedIn || !API_MODE) return setSaved(null);
+    let live = true;
+    savedCdekPoint().then((p) => live && setSaved(p));
+    return () => {
+      live = false;
+    };
+  }, [loggedIn]);
+  const newPoint = loggedIn && API_MODE && !!cdek && cdek.point.code.toUpperCase() !== saved?.code;
   /* расчёт баллов кабинета: сколько можно списать и сколько начислим – только для вошедшего */
   useEffect(() => {
     if (!loggedIn || !items.length || done) {
@@ -374,6 +387,8 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
           }
           payRub = placed.payRub;
           if (online) payOrderId = placed.orderId;
+          /* заказ записан – пункт в кабинет; не сохранился – заказу это не мешает */
+          if (newPoint && remember && cdek && f.delivery === 'cdek') await Promise.race([saveCdekPoint(cdek.city, cdek.point).catch(() => undefined), new Promise((r) => setTimeout(r, 3000))]);
         } else {
           const r = await fetch('/api/guest-orders', {
             method: 'POST',
@@ -527,7 +542,14 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
             </div>
           ) : f.delivery === 'cdek' ? (
             <>
-              <CdekDelivery qty={items.reduce((a, i) => a + i.qty, 0) || 1} free={freeNow} invalid={tried} onChange={setCdek} />
+              <CdekDelivery qty={items.reduce((a, i) => a + i.qty, 0) || 1} free={freeNow} invalid={tried} saved={saved} onChange={setCdek} />
+              {newPoint && (
+                <label class="radio">
+                  <input type="checkbox" checked={remember} onChange={(e) => setRemember((e.target as HTMLInputElement).checked)} />
+                  <span>Запомнить этот пункт выдачи – подставим его в следующий заказ</span>
+                </label>
+              )}
+              {loggedIn && cdek && saved && cdek.point.code.toUpperCase() === saved.code && <p class="field__hint">Пункт выдачи из личного кабинета – можно выбрать другой</p>}
               {err('city')}
             </>
           ) : (

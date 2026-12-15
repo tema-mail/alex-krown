@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { cdekCities, cdekDays, cdekPoints, cdekQuote, type CdekCity, type CdekPoint, type CdekPrice } from '../cdek';
+import { findSavedPoint, type SavedPoint } from '../saved-address';
 
 /* Выбор города и пункта выдачи СДЭК в оформлении заказа (владелец 08.12.2026 дал боевые ключи СДЭК).
    Тариф 136 – склад-склад, то есть только до пункта выдачи: адрес от руки больше не нужен.
@@ -15,7 +16,7 @@ export interface CdekChoice {
 
 const WAIT_MS = 600;
 
-export default function CdekDelivery({ qty, free, invalid, onChange }: { qty: number; free: boolean; invalid: boolean; onChange: (v: CdekChoice | null) => void }) {
+export default function CdekDelivery({ qty, free, invalid, saved, onChange }: { qty: number; free: boolean; invalid: boolean; saved?: SavedPoint | null; onChange: (v: CdekChoice | null) => void }) {
   const [q, setQ] = useState('');
   const [cities, setCities] = useState<CdekCity[] | null>(null);
   const [city, setCity] = useState<CdekCity | null>(null);
@@ -25,6 +26,24 @@ export default function CdekDelivery({ qty, free, invalid, onChange }: { qty: nu
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const timer = useRef<number | undefined>(undefined);
+
+  /* сохранённый пункт из кабинета – подставляем сами, пока покупатель ничего не набрал (владелец 15.12.2026) */
+  const typed = useRef(false);
+  useEffect(() => {
+    if (!saved || typed.current) return;
+    let live = true;
+    findSavedPoint(saved)
+      .then((r) => {
+        if (!live || !r || typed.current) return;
+        setCity(r.city);
+        setQ(r.city.title);
+        setPoint(r.point);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [saved?.code]);
 
   /* поиск города: после паузы в наборе, от двух букв */
   useEffect(() => {
@@ -83,7 +102,7 @@ export default function CdekDelivery({ qty, free, invalid, onChange }: { qty: nu
     <div class="cdek">
       <label class="field">
         Город
-        <input value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} autocomplete="address-level2" placeholder="Название целиком, например Москва" required />
+        <input value={q} onInput={(e) => ((typed.current = true), setQ((e.target as HTMLInputElement).value))} autocomplete="address-level2" placeholder="Название целиком, например Москва" required />
       </label>
       {!city && cities && cities.length === 0 && !busy && <p class="field__hint">Такого города у СДЭК нет – напишите название целиком, без области.</p>}
       {!city && cities && cities.length > 1 && (
@@ -100,7 +119,7 @@ export default function CdekDelivery({ qty, free, invalid, onChange }: { qty: nu
       {city && points && points.length > 0 && (
         <label class="field">
           Пункт выдачи СДЭК
-          <select value={point?.code ?? ''} onChange={(e) => setPoint(points.find((p) => p.code === (e.target as HTMLSelectElement).value) ?? null)}>
+          <select value={point?.code ?? ''} onChange={(e) => (typed.current = true) && setPoint(points.find((p) => p.code === (e.target as HTMLSelectElement).value) ?? null)}>
             <option value="">Выберите пункт</option>
             {points.map((p) => (
               <option value={p.code}>{p.address}{p.work ? ` (${p.work})` : ''}</option>
