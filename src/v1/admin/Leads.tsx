@@ -9,8 +9,8 @@ import { STAGE_NAME, STAGES, entryOf, goodsLine, isPaid, rub, stageOf, whenShort
    меняется внутри карточки. */
 const csv = (rows: ShopOrder[]) => {
   const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = ['номер', 'дата', 'имя', 'телефон', 'товар', 'сумма', 'оплата', 'этап', 'вход'];
-  const body = rows.map((o) => [o.num, whenShort(o.placedAt), o.name, o.phone, goodsLine(o), o.total, isPaid(o) ? 'оплачен' : 'не оплачен', STAGE_NAME[stageOf(o)], entryOf(o.source)].map(q).join(';'));
+  const head = ['номер', 'дата', 'имя', 'телефон', 'товар', 'сумма', 'промокод', 'скидка по промокоду', 'оплата', 'этап', 'вход'];
+  const body = rows.map((o) => [o.num, whenShort(o.placedAt), o.name, o.phone, goodsLine(o), o.total, o.promoCode || '', o.promoCode ? (o.promoRub ?? 0) : '', isPaid(o) ? 'оплачен' : 'не оплачен', STAGE_NAME[stageOf(o)], entryOf(o.source)].map(q).join(';'));
   return 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + [head.join(';'), ...body].join('\r\n'));
 };
 
@@ -90,6 +90,7 @@ export default function Leads({ orders, onSaved, onReload }: { orders: ShopOrder
                     <p>
                       {isPaid(o) && <span class="tag tag--paid">Оплачен</span>}
                       <span class="tag tag--in">Вход: {entryOf(o.source)}</span>
+                      {o.promoCode && <span class="tag">Промокод {o.promoCode}</span>}
                     </p>
                     <p class="kb__meta"><span>№ {o.num}</span><span>{whenShort(o.placedAt)}</span></p>
                   </article>
