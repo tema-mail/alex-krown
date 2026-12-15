@@ -8,9 +8,14 @@
 
 Возвраты и отмены сюда не идут – это деньги, они делаются в админке магазина.
 Ошибка магазина правку в crm.json не отменяет: админка показывает, что магазин ответил.
+
+Промокоды (15.12.2026, владелец: «в /admin/bonus/ промокоды как в Тильде»): живут в базе магазина, не в репозитории
+сайта (он публичный). Раздел «Бонусы» читает и правит их через ak-save → promo_list / promo_save / promo_delete –
+маршруты /api/admin/promotions под тем же входом робота. Параметры проверяет магазин, его отказ – текстом в админку.
 """
 import json
 import os
+import re
 import threading
 import urllib.error
 import urllib.request
@@ -28,8 +33,9 @@ class ShopError(Exception):
     """Ответ магазина, понятный человеку."""
 
 
-def _call(path: str, body: dict, cookie: str = '') -> tuple[int, dict, str]:
-    req = urllib.request.Request(API + path, data=json.dumps(body).encode(), method='POST', headers={
+def _call(path: str, body: dict | None, cookie: str = '', method: str = 'POST') -> tuple[int, dict, str]:
+    data = None if method == 'GET' else json.dumps(body or {}).encode()
+    req = urllib.request.Request(API + path, data=data, method=method, headers={
         'Content-Type': 'application/json', 'Origin': API, **({'Cookie': f'{COOKIE}={cookie}'} if cookie else {}),
     })
     try:
@@ -59,19 +65,65 @@ def _login() -> str:
     return cookie
 
 
-def _act(order_id: str, action: str) -> None:
-    """Одно действие с повторным входом, если сессия истекла."""
+def _request(method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
+    """Запрос к админке магазина под входом робота; истекла сессия – один повторный вход."""
     with _lock:
         for attempt in (1, 2):
             if not _session['cookie']:
                 _session['cookie'] = _login()
-            code, out, _ = _call(f'/api/admin/orders/{order_id}/{action}', {}, _session['cookie'])
+            code, out, _ = _call(path, body, _session['cookie'], method)
             if code == 401 and attempt == 1:
                 _session['cookie'] = ''
                 continue
-            if code == 200:
-                return
-            raise ShopError(str(out.get('message') or f'ответ {code}'))
+            return code, out
+    raise ShopError('магазин не пустил служебный вход')
+
+
+def _act(order_id: str, action: str) -> None:
+    """Одно действие с заказом."""
+    code, out = _request('POST', f'/api/admin/orders/{order_id}/{action}', {})
+    if code != 200:
+        raise ShopError(str(out.get('message') or f'ответ {code}'))
+
+
+def _ready() -> None:
+    if not os.path.exists(ROBOT):
+        raise ShopError('связка с магазином не настроена')
+
+
+def _promo_id(promo_id: str) -> str:
+    if not re.fullmatch(r'[1-9][0-9]{0,17}', str(promo_id)):
+        raise ShopError('Промокод не найден')
+    return str(promo_id)
+
+
+def promo_list() -> list[dict]:
+    """Промокоды магазина с числом использований (новые сверху)."""
+    _ready()
+    code, out = _request('GET', '/api/admin/promotions')
+    if code != 200 or not isinstance(out.get('promotions'), list):
+        raise ShopError(str(out.get('message') or f'ответ {code}'))
+    return out['promotions']
+
+
+def promo_save(promo_id: str | None, promo: dict) -> str:
+    """Создать (promo_id None) или изменить промокод; возвращает его номер. Отказ магазина – ShopError с текстом."""
+    _ready()
+    if promo_id is None:
+        code, out = _request('POST', '/api/admin/promotions', promo)
+    else:
+        code, out = _request('PUT', f'/api/admin/promotions/{_promo_id(promo_id)}', promo)
+    if code not in (200, 201) or not out.get('id'):
+        raise ShopError(str(out.get('message') or f'ответ {code}'))
+    return str(out['id'])
+
+
+def promo_delete(promo_id: str) -> None:
+    """Удалить промокод, который ещё ни разу не применяли (применённый – только выключить)."""
+    _ready()
+    code, out = _request('DELETE', f'/api/admin/promotions/{_promo_id(promo_id)}', {})
+    if code != 200:
+        raise ShopError(str(out.get('message') or f'ответ {code}'))
 
 
 def steps(status: str, value: str) -> list[str]:

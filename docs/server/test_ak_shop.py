@@ -30,14 +30,16 @@ class Sync(unittest.TestCase):
         self.patch = mock.patch.object(ak_shop, 'ROBOT', self.robot)
         self.patch.start()
         self.calls = []
+        self.sent = []
 
     def tearDown(self):
         self.patch.stop()
         os.unlink(self.robot)
 
     def fake(self, answers):
-        def call(path, body, cookie=''):
+        def call(path, body, cookie='', method='POST'):
             self.calls.append((path, cookie))
+            self.sent.append((method, path, body))
             return answers.pop(0)
         return mock.patch.object(ak_shop, '_call', side_effect=call)
 
@@ -81,6 +83,40 @@ class Sync(unittest.TestCase):
         self.assertIsNone(ak_shop.sync({'id': '7', 'status': 'paid'}, 'return'))
         with mock.patch.object(ak_shop, 'ROBOT', '/nope/robot'):
             self.assertIsNone(ak_shop.sync({'id': '7', 'status': 'paid'}, 'delivered'))
+
+
+class Promo(Sync):
+    """Промокоды раздела «Бонусы»: методы и адреса API магазина, отказ – текстом магазина."""
+
+    def test_list_with_relogin(self):
+        ak_shop._session['cookie'] = 'old'
+        with self.fake([(401, {}, ''), (200, {'next': 'done'}, 'new'), (200, {'promotions': [{'id': '3', 'code': 'WINTER20'}]}, '')]):
+            self.assertEqual(ak_shop.promo_list(), [{'id': '3', 'code': 'WINTER20'}])
+        self.assertEqual(self.sent[2], ('GET', '/api/admin/promotions', None))
+        self.assertEqual(self.calls[2][1], 'new')
+
+    def test_create_update_delete(self):
+        promo = {'code': 'WINTER20', 'discount': {'kind': 'percent', 'percent': 20}}
+        with self.fake([(200, {'next': 'done'}, 'tok'), (201, {'id': '5'}, ''), (200, {'id': '5'}, ''), (200, {'result': 'deleted'}, '')]):
+            self.assertEqual(ak_shop.promo_save(None, promo), '5')
+            self.assertEqual(ak_shop.promo_save('5', promo), '5')
+            ak_shop.promo_delete('5')
+        self.assertEqual([x[:2] for x in self.sent[1:]], [('POST', '/api/admin/promotions'), ('PUT', '/api/admin/promotions/5'), ('DELETE', '/api/admin/promotions/5')])
+        self.assertEqual(self.sent[1][2], promo)
+
+    def test_refusal_text_and_bad_id(self):
+        with self.fake([(200, {'next': 'done'}, 'tok'), (409, {'error': 'promo.code_taken', 'message': 'Промокод WINTER20 уже есть'}, '')]):
+            with self.assertRaisesRegex(ak_shop.ShopError, 'уже есть'):
+                ak_shop.promo_save(None, {'code': 'WINTER20'})
+        with self.assertRaisesRegex(ak_shop.ShopError, 'не найден'):
+            ak_shop.promo_save('../orders/1', {})
+        with self.assertRaisesRegex(ak_shop.ShopError, 'не найден'):
+            ak_shop.promo_delete('1 OR 1')
+
+    def test_no_robot(self):
+        with mock.patch.object(ak_shop, 'ROBOT', '/nope/robot'):
+            with self.assertRaisesRegex(ak_shop.ShopError, 'не настроена'):
+                ak_shop.promo_list()
 
 
 if __name__ == '__main__':
