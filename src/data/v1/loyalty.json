@@ -1,11 +1,26 @@
 {
   "signupBonus": 500,
-  "maxRedeemPercent": 30,
+  "maxRedeemPercent": 50,
   "levels": [
-    { "id": "silver", "title": "Silver", "fromRub": 0, "percent": 5 },
-    { "id": "gold", "title": "Gold", "fromRub": 50000, "percent": 7 },
-    { "id": "black", "title": "Black", "fromRub": 150000, "percent": 10 }
+    {
+      "id": "silver",
+      "title": "Silver",
+      "fromRub": 0,
+      "percent": 3
+    },
+    {
+      "id": "gold",
+      "title": "Gold",
+      "fromRub": 50000,
+      "percent": 5
+    },
+    {
+      "id": "black",
+      "title": "Black",
+      "fromRub": 100000,
+      "percent": 7
+    }
   ],
   "paymentDays": 7,
-  "returnDays": 1
+  "returnDays": 14
 }

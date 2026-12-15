@@ -4,8 +4,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { serverSettings } from '../src/v1/loyalty-server.ts';
 
-test('текущие правила сайта – как боевые настройки сервера (prod-settings.sh)', () => {
-  const s = serverSettings(JSON.parse(readFileSync(new URL('../src/data/v1/loyalty.json', import.meta.url), 'utf8')));
+// Пример – правила, с которыми бой работал до 15.12.2026 (prod-settings.sh). Живой файл сюда не подставлять:
+// владелец меняет «Бонусы» в админке, а тест с его цифрами валил бы боевую сборку (npm test в boevaya-avtovykladka).
+test('перевод правил в настройки сервера: проценты – в сотые доли, рубли – в копейки', () => {
+  const s = serverSettings({ signupBonus: 500, maxRedeemPercent: 30, paymentDays: 7, returnDays: 1, levels: [
+    { id: 'silver', title: 'Silver', fromRub: 0, percent: 5 },
+    { id: 'gold', title: 'Gold', fromRub: 50000, percent: 7 },
+    { id: 'black', title: 'Black', fromRub: 150000, percent: 10 },
+  ] });
   assert.deepEqual(s.tiers, { levels: [
     { id: 'silver', title: 'Silver', minSpend: '0', cashbackBp: '500' },
     { id: 'gold', title: 'Gold', minSpend: '5000000', cashbackBp: '700' },
@@ -13,6 +19,13 @@ test('текущие правила сайта – как боевые наст�
   ], period: { kind: 'all' } });
   assert.deepEqual(s.bonus, { pointValue: '100', maxRedeemBp: '3000', expireAfterDays: null, signupBonus: '500', subscribeBonus: '0' });
   assert.deepEqual(s.orders, { paymentMinutes: 10080, returnDays: 1, baseCashbackBp: '500', paymentConfirmation: 'shop' });
+});
+
+test('текущий файл правил сайта переводится без ошибок, первый статус – с 0 ₽', () => {
+  const s = serverSettings(JSON.parse(readFileSync(new URL('../src/data/v1/loyalty.json', import.meta.url), 'utf8')));
+  assert.ok(s.tiers.levels.length > 0);
+  assert.equal(s.tiers.levels[0].minSpend, '0');
+  assert.equal(s.orders.baseCashbackBp, s.tiers.levels[0].cashbackBp);
 });
 
 test('новое название, процент с дробью и порог – в сотые доли и копейки', () => {
