@@ -29,6 +29,9 @@ export const promoCode = signal<string>(load());
 /** Последний ответ сервера по применённому коду; null – ещё не проверяли. */
 export const promoResult = signal<PromoCheck | null>(null);
 export const promoBusy = signal(false);
+/** Телефон и цена доставки из оформления: с ними сервер проверит лимит «на покупателя» и посчитает код на доставку.
+    Общие для всех проверок – пересчёт при смене корзины их не теряет. В корзине – пусто. */
+export const promoExtra = signal<{ phone?: string; deliveryRub?: number }>({});
 /** Скидка на товары для показа итога (на доставку – отдельно, её цену знает оформление). */
 export const promoItemsDiscount = computed(() => {
   const r = promoResult.value;
@@ -43,10 +46,13 @@ function remember(code: string) {
   } catch {}
 }
 
+/* номер последней проверки: ответы приходят не по порядку (сменили корзину, потом телефон) – берём только свежий */
+let seq = 0;
+
 const linesOf = () => cart.value.map((i) => ({ productId: i.id, qty: i.qty }));
 
 /** Спросить сервер про код для текущей корзины. Сеть и сбой – ответ «не проверить», код не теряем. */
-export async function checkPromo(code: string, extra: { phone?: string; deliveryRub?: number } = {}): Promise<PromoCheck> {
+export async function checkPromo(code: string, extra: { phone?: string; deliveryRub?: number } = promoExtra.peek()): Promise<PromoCheck> {
   const lines = linesOf();
   if (!lines.length) return { ok: false, reason: 'cart.empty', message: 'Корзина пуста' };
   try {
@@ -68,9 +74,11 @@ export async function checkPromo(code: string, extra: { phone?: string; delivery
 /** Применить код из поля: подошёл – запоминаем, не подошёл – текст отказа, прежний код снимаем. */
 export async function applyPromo(raw: string, extra?: { phone?: string; deliveryRub?: number }): Promise<PromoCheck> {
   const code = raw.replace(/\s+/g, '').toUpperCase();
+  const my = ++seq;
   promoBusy.value = true;
   const r = await checkPromo(code, extra);
   promoBusy.value = false;
+  if (my !== seq) return r; // пока ждали ответа, начата новая проверка – её ответ и покажем
   promoResult.value = r;
   if (r.ok) remember(r.code);
   else if (r.reason !== 'network' && r.reason !== 'rate') remember('');
@@ -78,6 +86,7 @@ export async function applyPromo(raw: string, extra?: { phone?: string; delivery
 }
 
 export function dropPromo() {
+  seq++;
   remember('');
   promoResult.value = null;
 }
@@ -87,16 +96,18 @@ export function dropPromo() {
 export async function recheckPromo(extra?: { phone?: string; deliveryRub?: number }): Promise<void> {
   const code = promoCode.value;
   if (!code) return;
+  const my = ++seq;
   const r = await checkPromo(code, extra);
-  if (promoCode.value === code) promoResult.value = r;
+  if (my === seq && promoCode.value === code) promoResult.value = r;
 }
 
-/* корзина изменилась – пересчёт с паузой (кнопки «+» и «−» жмут подряд) */
+/* корзина, телефон или доставка изменились – пересчёт с паузой (кнопки «+» и «−» жмут подряд) */
 if (isBrowser && PROMO_ON) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let first = true;
   effect(() => {
     void cart.value;
+    void promoExtra.value;
     if (!promoCode.peek()) return;
     clearTimeout(timer);
     timer = setTimeout(() => void recheckPromo(), first ? 0 : 500);

@@ -3,9 +3,8 @@ import { fmt } from '../store';
 import { applyPromo, dropPromo, PROMO_ON, promoBusy, promoCode, promoResult } from '../promo';
 
 /* Поле промокода (владелец 15.12.2026) – в корзине и в оформлении. Код запоминается между страницами (promo.ts),
-   скидку считает сервер магазина. extra – телефон и цена доставки из оформления: с ними сервер проверит лимит
-   «на покупателя» и посчитает код на доставку. */
-export default function PromoField({ extra }: { extra?: { phone?: string; deliveryRub?: number } }) {
+   скидку считает сервер магазина. Телефон и цену доставки оформление кладёт в promoExtra (promo.ts). */
+export default function PromoField() {
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   if (!PROMO_ON) return null;
@@ -36,7 +35,7 @@ export default function PromoField({ extra }: { extra?: { phone?: string; delive
     const raw = text.trim();
     if (!raw) return setError('Введите промокод');
     setError('');
-    const res = await applyPromo(raw, extra);
+    const res = await applyPromo(raw);
     if (res.ok) setText('');
     else setError(res.message);
   };
