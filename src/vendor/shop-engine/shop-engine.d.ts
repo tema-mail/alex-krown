@@ -32,6 +32,8 @@ export interface Profile {
     phone: string;
     birthday: string;
     newsConsent: boolean;
+    /** Пароль задан – можно входить по почте и паролю; нет – только по коду (задать – кодом из письма, verify с password). */
+    hasPassword: boolean;
 }
 export interface HistoryRow {
     at: string;
@@ -124,7 +126,12 @@ export interface ShopApi {
     verify(email: string, code: string, consent?: {
         pdn: true;
         marketing?: boolean;
-    }): Promise<void>;
+    }, password?: string): Promise<void>;
+    /**
+     * Вход по почте и паролю. Неверно или пароля нет – ошибка «Неверная почта или пароль…». Задать, сменить, сбросить
+     * пароль – verify(почта, код из письма, согласие, новый пароль): прежние входы закрываются.
+     */
+    loginPassword(email: string, password: string): Promise<void>;
     logout(): Promise<void>;
     /** Кто вошёл – лёгкий запрос для шапки; null – гость. */
     me(): Promise<{

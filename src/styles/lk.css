@@ -9,6 +9,7 @@
 .lk-muted { color: var(--mute); font-size: 14px; line-height: 1.55; }
 .lk-link { background: none; border: 0; padding: 0; color: var(--paper); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; justify-self: start; }
 .lk-link:hover { color: var(--mute); }
+.lk-link:disabled, .lk-form .btn:disabled { opacity: .5; cursor: default; text-decoration: none; }
 .crown { flex: none; }
 
 /* вкладки */
@@ -110,3 +111,7 @@
 
 /* поле даты в профиле – тёмный календарь под тёмный фон сайта */
 .lk input[type='date']{color-scheme:dark}
+/* вход по паролю (15.12.2026): ссылки «Забыли пароль? / по коду» и «Нет аккаунта?» */
+.lk-login__links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
+.lk-login__or { margin: 4px 0 -6px; }
+.lk-login > .btn:not(.btn--solid) { width: 100%; }

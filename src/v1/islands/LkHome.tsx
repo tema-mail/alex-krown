@@ -45,66 +45,157 @@ function Demo() {
   );
 }
 
-/** Вход: почта → код (в демо – на экране, на сервере – в письме) → кабинет. */
+/**
+ * Вход (Артём 15.12.2026: «вход по логину и паролю, и сброс пароля»): по умолчанию почта и пароль. Регистрация –
+ * почта, пароль, согласие → код из письма (подтверждает почту). «Забыли пароль?» – код + новый пароль (прежние входы
+ * закрываются). Вход по коду без пароля – запасной путь. Код: в демо – на экране, на сервере – в письме.
+ */
+type Mode = 'password' | 'register' | 'reset' | 'code';
+const PASSWORD_MIN = 8;
+const TITLES: Record<Mode, string> = { password: 'Вход в кабинет', register: 'Регистрация', reset: 'Новый пароль', code: 'Вход по коду' };
+
 function Login({ shop }: { shop: ShopApi }) {
+  const [mode, setMode] = useState<Mode>('password');
   const [email, setEmail] = useState('');
-  /* 152-ФЗ ст. 9: почту собираем только с согласием – галочка пустая, без неё код не запросить */
+  const [password, setPassword] = useState('');
+  /* 152-ФЗ ст. 9: почту собираем только с согласием – галочка пустая, без неё код не запросить (регистрация, вход по коду) */
   const [agree, setAgree] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const [demoCode, setDemoCode] = useState('');
   const [error, setError] = useState('');
+  const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  /* повтор кода – через 60 с; новый код гасит прежний; сервер даёт 3 кода за 15 минут на почту */
+  const [wait, setWait] = useState(0);
   const first = useRef<HTMLInputElement>(null);
-  useEffect(() => first.current?.focus(), [sent]);
+  useEffect(() => first.current?.focus(), [sent, mode]);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
 
-  const run = (fn: (form: HTMLFormElement) => Promise<void>) => async (e: Event) => {
-    e.preventDefault();
-    const form = e.currentTarget as HTMLFormElement;
+  const go = (m: Mode) => {
+    setMode(m);
+    setSent(null);
+    setDemoCode('');
+    setError('');
+    setNote('');
+    setPassword('');
+  };
+  const guard = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError('');
     try {
-      await fn(form);
+      await fn();
     } catch (err) {
+      // новая почта в «забыли пароль» – сервер просит согласие: такой почты нет, значит это регистрация
+      if (mode === 'reset' && (err as { code?: string }).code === 'consent_required') {
+        go('register');
+        setError('Такой почты у нас нет – зарегистрируйтесь: придумайте пароль и отметьте согласие');
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Не получилось, попробуйте ещё раз');
     } finally {
       setBusy(false);
     }
   };
+  const submit = (fn: (form: HTMLFormElement) => Promise<void>) => (e: Event) => {
+    e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    void guard(() => fn(form));
+  };
   const field = (form: HTMLFormElement, name: string) => (form.elements.namedItem(name) as HTMLInputElement).value.trim();
+  const sendCode = async (to: string, again: boolean) => {
+    const r = await shop.requestCode(to);
+    setDemoCode(r.demoCode ?? '');
+    setSent(to);
+    setWait(60);
+    setNote(again ? 'Отправили новый код. Действует только код из последнего письма.' : '');
+  };
+  const pwOk = (v: string) => {
+    if (v.length < PASSWORD_MIN) throw new Error(`Пароль – не короче ${PASSWORD_MIN} знаков`);
+  };
+  const consentLine = (
+    <label class="lk-check"><input type="checkbox" checked={agree} onChange={(e) => setAgree((e.target as HTMLInputElement).checked)} />
+      <span>Даю согласие на обработку персональных данных (<a href={v1('personal-data-consent')} target="_blank" rel="noopener" class="consent-link" onClick={(e) => e.stopPropagation()}>текст согласия</a>)</span></label>
+  );
+  const emailInput = (
+    <label class="field">Почта
+      <input ref={first} type="email" autoComplete="email" required maxLength={254} value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} /></label>
+  );
+  const passwordInput = (label: string, autoComplete: 'current-password' | 'new-password', focus = false) => (
+    <label class="field">{label}
+      <input ref={focus ? first : undefined} type="password" autoComplete={autoComplete} required maxLength={128} value={password} onInput={(e) => setPassword((e.target as HTMLInputElement).value)} />
+      {autoComplete === 'new-password' && <small class="lk-muted">Не короче {PASSWORD_MIN} знаков</small>}</label>
+  );
+
+  let body;
+  if (mode === 'password') {
+    body = (
+      <>
+        <form class="lk-form" onSubmit={submit(async () => shop.loginPassword(email, password))}>
+          {emailInput}
+          {passwordInput('Пароль', 'current-password')}
+          <button type="submit" class="btn btn--solid" disabled={busy}>Войти</button>
+        </form>
+        <div class="lk-login__links">
+          <button type="button" class="lk-link" onClick={() => go('reset')}>Забыли пароль?</button>
+          <button type="button" class="lk-link" onClick={() => go('code')}>Войти по коду из письма</button>
+        </div>
+        <p class="lk-muted lk-login__or">Нет аккаунта?</p>
+        <button type="button" class="btn" onClick={() => go('register')}>Зарегистрироваться</button>
+      </>
+    );
+  } else if (sent === null) {
+    body = (
+      <form class="lk-form" onSubmit={submit(async () => {
+        if (mode === 'register') pwOk(password);
+        if (mode !== 'reset' && !agree) throw new Error('Нужно согласие на обработку персональных данных');
+        await sendCode(email, false);
+      })}>
+        {mode === 'reset' && <p class="lk-muted">Пришлём код на почту – после него задайте новый пароль.</p>}
+        {emailInput}
+        {mode === 'register' && passwordInput('Придумайте пароль', 'new-password')}
+        {mode !== 'reset' && consentLine}
+        <button type="submit" class="btn btn--solid" disabled={busy}>Получить код</button>
+      </form>
+    );
+  } else {
+    body = (
+      <form class="lk-form" onSubmit={submit(async (form) => {
+        if (mode === 'reset') pwOk(password);
+        // согласие – галочка шага «почта» (без неё код не запросить); сервер регистрирует только с ним
+        const consent = API_MODE && agree ? ({ pdn: true } as const) : undefined;
+        await shop.verify(sent, field(form, 'code'), consent, mode === 'code' ? undefined : password);
+      })}>
+        {demoCode && <p class="lk-code">Демо: письмо не отправляется. Код для входа – <b>{demoCode}</b></p>}
+        <label class="field">Код из письма для {sent}
+          <input ref={first} name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={8} /></label>
+        {mode === 'reset' && passwordInput('Новый пароль', 'new-password')}
+        {note && <p class="lk-muted" role="status">{note}</p>}
+        <button type="submit" class="btn btn--solid" disabled={busy}>{mode === 'register' ? 'Зарегистрироваться' : mode === 'reset' ? 'Сохранить пароль и войти' : 'Войти'}</button>
+        <button type="button" class={error ? 'btn' : 'lk-link'} disabled={busy || wait > 0} onClick={() => void guard(() => sendCode(sent, true))}>
+          {wait > 0 ? `Отправить код ещё раз – через ${wait} с` : 'Отправить код ещё раз'}
+        </button>
+        <p class="lk-muted">Письма нет? Проверьте «Спам». Код действует 10 минут.</p>
+        <button type="button" class="lk-link" onClick={() => { setSent(null); setDemoCode(''); setNote(''); setError(''); }}>Другая почта</button>
+      </form>
+    );
+  }
 
   return (
     <div class="lk-login">
       <span class="lk-login__icon"><IconCrown size={40} /></span>
-      <h2 class="lk-h2">Вход в кабинет</h2>
-      <p class="lk-muted">
-        Копите баллы с каждой покупки: 1 балл = 1 ₽ на следующий заказ. За регистрацию – {PROGRAM.signupBonus} баллов.
-      </p>
-      {error && <p class="field__err" role="alert">{error}</p>}
-      {sent === null ? (
-        <form class="lk-form" onSubmit={run(async () => {
-          if (!agree) throw new Error('Нужно согласие на обработку персональных данных');
-          const r = await shop.requestCode(email);
-          setDemoCode(r.demoCode ?? '');
-          setSent(email);
-        })}>
-          <label class="field">Почта
-            <input ref={first} type="email" autoComplete="email" required maxLength={254} value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} /></label>
-          <label class="lk-check"><input type="checkbox" checked={agree} onChange={(e) => setAgree((e.target as HTMLInputElement).checked)} />
-            <span>Даю согласие на обработку персональных данных (<a href={v1('personal-data-consent')} target="_blank" rel="noopener" class="consent-link" onClick={(e) => e.stopPropagation()}>текст согласия</a>)</span></label>
-          <button type="submit" class="btn btn--solid" disabled={busy}>Получить код</button>
-        </form>
-      ) : (
-        <form class="lk-form" onSubmit={run(async (form) => {
-          // согласие на ПДн – галочка шага «почта» (без неё код не запросить); сервер регистрирует только с ним
-          await shop.verify(sent, field(form, 'code'), API_MODE && agree ? { pdn: true } : undefined);
-        })}>
-          {demoCode && <p class="lk-code">Демо: письмо не отправляется. Код для входа – <b>{demoCode}</b></p>}
-          <label class="field">Код из письма для {sent}
-            <input ref={first} name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={8} /></label>
-          <button type="submit" class="btn btn--solid" disabled={busy}>Войти</button>
-          <button type="button" class="lk-link" onClick={() => { setSent(null); setDemoCode(''); }}>Другая почта</button>
-        </form>
+      <h2 class="lk-h2">{TITLES[mode]}</h2>
+      {mode !== 'reset' && (
+        <p class="lk-muted">
+          Копите баллы с каждой покупки: 1 балл = 1 ₽ на следующий заказ. За регистрацию – {PROGRAM.signupBonus} баллов.
+        </p>
       )}
+      {error && <p class="field__err" role="alert">{error}</p>}
+      {body}
+      {mode !== 'password' && <button type="button" class="lk-link" onClick={() => go('password')}>← Вход по паролю</button>}
     </div>
   );
 }

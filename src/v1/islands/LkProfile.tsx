@@ -62,6 +62,76 @@ function ProfileForm({ a, shop }: { a: Account; shop: ShopApi }) {
   );
 }
 
+/** Пароль (Артём 15.12.2026): задать или сменить – код на свою почту + новый пароль; другие входы закрываются. */
+function PasswordCard({ a, shop }: { a: Account; shop: ShopApi }) {
+  const [step, setStep] = useState<'idle' | 'code'>('idle');
+  const [demoCode, setDemoCode] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await fn();
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : 'Не получилось, попробуйте ещё раз' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const send = () => run(async () => {
+    const r = await shop.requestCode(a.profile.email);
+    setDemoCode(r.demoCode ?? '');
+    setStep('code');
+  });
+  const save = (e: Event) => {
+    e.preventDefault();
+    const f = e.currentTarget as HTMLFormElement;
+    const code = (f.elements.namedItem('code') as HTMLInputElement).value.trim();
+    const pw = (f.elements.namedItem('password') as HTMLInputElement).value;
+    void run(async () => {
+      if (pw.length < 8) throw new Error('Пароль – не короче 8 знаков');
+      await shop.verify(a.profile.email, code, undefined, pw);
+      setStep('idle');
+      setMsg({ ok: true, text: 'Пароль сохранён. На других устройствах нужно войти заново.' });
+    });
+  };
+  return (
+    <div class="lk-card lk-profile">
+      <h3 class="lk-h3">Пароль</h3>
+      {step === 'idle' ? (
+        <>
+          <p class="lk-muted">{a.profile.hasPassword ? 'Пароль задан – входите по почте и паролю.' : 'Пароля пока нет – сейчас вход только по коду из письма.'}</p>
+          {msg && <p class={msg.ok ? 'lk-ok' : 'field__err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
+          <button type="button" class="btn" disabled={busy} onClick={() => void send()}>{a.profile.hasPassword ? 'Сменить пароль' : 'Задать пароль'}</button>
+        </>
+      ) : (
+        <form class="lk-form" onSubmit={save}>
+          {demoCode && <p class="lk-code">Демо: письмо не отправляется. Код – <b>{demoCode}</b></p>}
+          <label class="field">Код из письма для {a.profile.email}
+            <input name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={8} /></label>
+          <label class="field">Новый пароль
+            <input name="password" type="password" autoComplete="new-password" required maxLength={128} />
+            <small class="lk-muted">Не короче 8 знаков</small></label>
+          {msg && <p class={msg.ok ? 'lk-ok' : 'field__err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
+          <button type="submit" class="btn btn--solid" disabled={busy}>Сохранить пароль</button>
+          <button type="button" class="lk-link" disabled={busy} onClick={() => void send()}>Отправить код ещё раз</button>
+          <button type="button" class="lk-link" onClick={() => { setStep('idle'); setMsg(null); }}>Отмена</button>
+        </form>
+      )}
+    </div>
+  );
+}
+
 export default function LkProfile() {
-  return <LkShell active="profile">{(a, shop) => <ProfileForm a={a} shop={shop} />}</LkShell>;
+  return (
+    <LkShell active="profile">
+      {(a, shop) => (
+        <>
+          <ProfileForm a={a} shop={shop} />
+          <PasswordCard a={a} shop={shop} />
+        </>
+      )}
+    </LkShell>
+  );
 }
