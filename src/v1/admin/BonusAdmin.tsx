@@ -10,20 +10,20 @@ const API_MODE = import.meta.env.PUBLIC_LOYALTY === 'api';
    значение не сохраняется, иначе кабинет у покупателей не откроется. Сохранение – коммитом, как у товаров. */
 
 export interface Level { id: string; title: string; fromRub: number; percent: number }
-export interface Program { signupBonus: number; maxRedeemPercent: number; levels: Level[]; paymentDays: number; returnDays: number }
+export interface Program { signupBonus: number; maxRedeemPercent: number; levels: Level[]; paymentDays: number; returnDays: number; autoAdvanceDays?: number }
 type Status = { kind: 'idle' | 'saving' | 'building' | 'done' | 'error'; text: string; sha?: string };
 /** черновик формы – текст, как набран: «7,» не должен превращаться в 7 посреди набора (как Settings.tsx shop-modules) */
 interface DraftLevel { id: string; title: string; fromRub: string; percent: string }
-interface Draft { signupBonus: string; maxRedeemPercent: string; levels: DraftLevel[]; paymentDays: string; returnDays: string }
+interface Draft { signupBonus: string; maxRedeemPercent: string; levels: DraftLevel[]; paymentDays: string; returnDays: string; autoAdvanceDays: string }
 const toDraft = (p: Program): Draft => ({
-  signupBonus: String(p.signupBonus), maxRedeemPercent: String(p.maxRedeemPercent), paymentDays: String(p.paymentDays), returnDays: String(p.returnDays),
+  signupBonus: String(p.signupBonus), maxRedeemPercent: String(p.maxRedeemPercent), paymentDays: String(p.paymentDays), returnDays: String(p.returnDays), autoAdvanceDays: String(p.autoAdvanceDays ?? 0),
   levels: p.levels.map((l) => ({ id: l.id, title: l.title, fromRub: String(l.fromRub), percent: String(l.percent) })),
 });
 
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.').replace(/\s/g, '')));
 const pctOk = (x: number) => Number.isFinite(x) && x >= 0 && x <= 100;
 const toProgram = (d: Draft): Program => ({
-  signupBonus: num(d.signupBonus), maxRedeemPercent: num(d.maxRedeemPercent), paymentDays: num(d.paymentDays), returnDays: num(d.returnDays),
+  signupBonus: num(d.signupBonus), maxRedeemPercent: num(d.maxRedeemPercent), paymentDays: num(d.paymentDays), returnDays: num(d.returnDays), autoAdvanceDays: num(d.autoAdvanceDays),
   levels: d.levels.map((l) => ({ id: l.id, title: l.title.trim(), fromRub: num(l.fromRub), percent: num(l.percent) })),
 });
 /* движок сравнивает пороги в копейках после округления – так же и здесь, иначе 100 и 100,001 пройдут админку и сломают кабинет */
@@ -46,6 +46,8 @@ export function problems(p: Program): string[] {
   });
   if (!Number.isInteger(p.paymentDays) || p.paymentDays < 1 || p.paymentDays > 7) out.push('Срок оплаты – от 1 до 7 дней');
   if (!Number.isInteger(p.returnDays) || p.returnDays < 0 || p.returnDays > 365) out.push('Баллы после доставки – через 0–365 дней');
+  const auto = p.autoAdvanceDays ?? 0;
+  if (!Number.isInteger(auto) || auto < 0 || auto > 60) out.push('Этапы сами – через 0–60 дней (0 – выключено)');
   return out;
 }
 
@@ -169,6 +171,7 @@ export default function BonusAdmin({ initial }: { initial: Program }) {
         <div class="fgrid">
           <label class="f"><span>Сколько ждать оплату, дней <em>заказ без оплаты потом отменится, баллы вернутся</em></span><input inputMode="numeric" value={d.paymentDays} onInput={(e) => set({ paymentDays: val(e) })} /></label>
           <label class="f"><span>Баллы за заказ – через сколько дней после доставки</span><input inputMode="numeric" value={d.returnDays} onInput={(e) => set({ returnDays: val(e) })} /></label>
+          <label class="f"><span>Этапы заказа сами – через сколько дней <em>«Оплачен» → «Отправлен» → «Доставлен», если этап никто не менял; 0 – выключено</em></span><input inputMode="numeric" value={d.autoAdvanceDays} onInput={(e) => set({ autoAdvanceDays: val(e) })} /></label>
         </div>
       </div>
 

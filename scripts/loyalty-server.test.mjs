@@ -35,6 +35,9 @@ test('новое название, процент с дробью и порог 
   assert.equal(s.orders.baseCashbackBp, '250');
   assert.equal(s.bonus.maxRedeemBp, '2550');
   assert.equal(s.orders.paymentMinutes, 4320);
+  assert.equal('autoAdvanceDays' in s.orders, false); // нет поля – выключено, в настройки сервера не пишется
+  assert.equal(serverSettings({ signupBonus: 0, maxRedeemPercent: 0, paymentDays: 7, returnDays: 14, autoAdvanceDays: 3, levels: [{ id: 'a', title: 'A', fromRub: 0, percent: 3 }] }).orders.autoAdvanceDays, 3);
+  assert.throws(() => serverSettings({ signupBonus: 0, maxRedeemPercent: 0, paymentDays: 7, returnDays: 14, autoAdvanceDays: 61, levels: [{ id: 'a', title: 'A', fromRub: 0, percent: 3 }] }));
 });
 
 test('без статусов и со сроком оплаты вне 1–7 дней – ошибка, а не тихая запись', () => {
