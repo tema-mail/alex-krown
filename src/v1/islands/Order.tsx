@@ -18,6 +18,7 @@ import { dropPromo, promoCode, promoExtra, promoItemsDiscount, promoResult, rech
 import { cdekDays } from '../cdek';
 import { PICKUP, PICKUP_LINE, PICKUP_MAP } from '../pickup';
 import type { QuoteView, ShopApi } from '../../vendor/shop-engine/shop-engine.js';
+import { setUsePointsChoice, usePointsChoice } from '../cartPoints';
 
 /* Оформление заказа магазина «Вариант 1». Своего сервера у сайта нет, поэтому заказ собирается
    в заявку и уходит на сервер магазина: админка и уведомление в Telegram бренда. Вручную покупатель
@@ -155,7 +156,9 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   /* оплата открывается сама сразу после оформления: пока идёт переход в банк, кнопки оплаты на экране нет
      (владелец 09.12.2026: отдельная кнопка не нужна). Кнопка остаётся только для возврата «назад» и после сбоя. */
   const [autoPay, setAutoPay] = useState(false);
-  const [usePoints, setUsePoints] = useState(false);
+  /* «оплатить баллами» – тот же выбор, что галочка в корзине (cartPoints.ts): поставили там – здесь уже отмечено */
+  const [usePoints, setUsePoints] = useState(usePointsChoice.peek());
+  useEffect(() => setUsePointsChoice(usePoints), [usePoints]);
   /* сколько баллов списать: null – максимум, что можно (баланс и не больше доли списания программы) */
   const [pointsReq, setPointsReq] = useState<number | null>(null);
   const [q, setQ] = useState<QuoteView | null>(null);

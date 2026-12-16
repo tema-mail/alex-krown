@@ -1,11 +1,12 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { cart, cartCount, cartTotal, favs, fmt, MAX_QTY, removeFromCart, setQty, sheet, toast, toggleFav } from '../store';
-import { BASE_RATE, HIDE_LK, earnFor, pointsWord, snap, v1url } from '../loyalty';
+import { BASE_RATE, HIDE_LK, PROGRAM, earnFor, pointsWord, snap, v1url } from '../loyalty';
 import { FREE_DELIVERY_FROM, isFreeDelivery, toFreeDelivery } from '../delivery';
 import FavBuy from './FavBuy';
 import PromoField from './PromoField';
 import { promoItemsDiscount } from '../promo';
+import { maxPointsFor, promoBlocksPoints, setUsePointsChoice, usePointsChoice } from '../cartPoints';
 
 /* Шторки магазина «Вариант 1»: корзина, избранное и всплывашка «добавлено». Открываются кнопками
    шапки (data-open-sheet, v1/client.ts) и из блока покупки на карточке. Справа на компьютере,
@@ -87,7 +88,13 @@ export default function Sheets({ catalogHref, orderHref, favHref }: { catalogHre
   const fav = ready ? favs.value : [];
   const t = toast.value;
   /* сумма товаров после промокода (скидку посчитал сервер магазина, promo.ts) */
-  const toPay = ready ? Math.max(0, cartTotal.value - promoItemsDiscount.value) : 0;
+  const items0 = ready ? Math.max(0, cartTotal.value - promoItemsDiscount.value) : 0;
+  /* списание баллов прямо в корзине (Артём 16.12.2026) – у вошедшего с баллами; точную сумму пересчитает оформление */
+  const ptsAvail = ready && !HIDE_LK && snap.value.email !== null ? snap.value.available : 0;
+  const ptsMax = maxPointsFor(items0, ptsAvail);
+  const ptsBlocked = promoBlocksPoints();
+  const ptsSpend = usePointsChoice.value && !ptsBlocked ? ptsMax : 0;
+  const toPay = items0 - ptsSpend;
   useEffect(() => {
     if (!t) return;
     const h = setTimeout(() => (toast.value = null), 3200);
@@ -107,6 +114,15 @@ export default function Sheets({ catalogHref, orderHref, favHref }: { catalogHre
               {promoItemsDiscount.value > 0 && (
                 <p class="dr__total dr__total--sub"><span>Скидка по промокоду</span><b>−{fmt(promoItemsDiscount.value)}</b></p>
               )}
+              {ptsAvail > 0 && (
+                <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer;line-height:1.4">
+                  <input type="checkbox" style="width:18px;height:18px;margin-top:1px;flex:none;accent-color:var(--paper)" checked={ptsSpend > 0} disabled={ptsBlocked || ptsMax === 0}
+                    onChange={(e) => setUsePointsChoice((e.target as HTMLInputElement).checked)} />
+                  <span>Списать баллы – до {ptsMax.toLocaleString('ru-RU')} {pointsWord(ptsMax)}
+                    <small class="dr__note" style="display:block">{ptsBlocked ? 'С этим промокодом баллы не списываются' : `На счету ${ptsAvail.toLocaleString('ru-RU')}, баллами – до ${PROGRAM.maxRedeemPercent}% суммы. 1 балл = 1 ₽`}</small></span>
+                </label>
+              )}
+              {ptsSpend > 0 && <p class="dr__total dr__total--sub"><span>Баллами</span><b>−{fmt(ptsSpend)}</b></p>}
               <p class="dr__total"><span>Итого</span><b>{fmt(toPay)}</b></p>
               {!HIDE_LK && (
                 <p class="dr__pts">
