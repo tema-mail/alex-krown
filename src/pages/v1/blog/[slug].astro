@@ -1,0 +1,11 @@
+---
+/** Статьи блога – src/data/blog/*.md, разбор в src/v1/blog.ts */
+import BlogPost from '../../../v1/views/BlogPost.astro';
+import { posts } from '../../../v1/blog';
+
+export function getStaticPaths() {
+  return posts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
+}
+const { post } = Astro.props;
+---
+<BlogPost post={post} />

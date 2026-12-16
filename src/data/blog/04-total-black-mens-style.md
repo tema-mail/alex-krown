@@ -9,6 +9,8 @@ glavnyy_zapros: "черная одежда мужская"
 zaprosy: "черная одежда мужская 1 200 · монохромный образ 433 · черно белый образ мужской 283"
 tema_semantica: "Total black: мужской чёрный гардероб (20 вопросов, бренд 0 раз)"
 ssylki: "/catalog/man/ · /catalog/man/jackets/ · /catalog/man/hoodie/ · /catalog/man/joggers/ · /catalog/menshoes/ · /blog/opium-style/ · /blog/leather-joggers-how-to-wear/"
+date: 2026-12-16
+cover: total-black-mens-style.webp
 ---
 
 # Чёрная мужская одежда: как собрать образ total black

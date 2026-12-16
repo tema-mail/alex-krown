@@ -1,0 +1,245 @@
+/* Блог: хаб /blog/ и статьи. Токены и .btn, .grid, .h2 – home.css; крошки и .page – v1.css. */
+.blog-hub__h1,
+.blog-body h1 {
+  font: 400 clamp(30px, 4.2vw, 56px) / 1.08 var(--serif);
+  color: var(--paper);
+}
+.blog-hub__lead {
+  max-width: 720px;
+  margin: 14px 0 34px;
+  color: var(--soft);
+  line-height: 1.7;
+}
+.blog-post {
+  display: grid;
+  grid-template-columns: minmax(0, 760px) 280px;
+  gap: 56px;
+  align-items: start;
+}
+.blog-meta {
+  margin: 12px 0 22px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.blog-cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin-bottom: 26px;
+  background: var(--ink-2);
+}
+.blog-text {
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--soft);
+}
+.blog-text > * + * {
+  margin-top: 14px;
+}
+.blog-text h2 {
+  font: 400 clamp(22px, 2.6vw, 30px) / 1.2 var(--serif);
+  color: var(--paper);
+  margin-top: 44px;
+  scroll-margin-top: 100px;
+}
+.blog-text h3 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--paper);
+  margin-top: 26px;
+}
+.blog-text a {
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--mute);
+}
+.blog-text a:hover {
+  text-decoration-color: var(--paper);
+}
+.blog-text strong {
+  color: var(--paper);
+  font-weight: 600;
+}
+.blog-text ul,
+.blog-text ol {
+  padding-left: 22px;
+  display: grid;
+  gap: 8px;
+}
+.blog-text ul {
+  list-style: square;
+}
+.blog-kap {
+  border: 1px solid var(--line);
+  background: var(--ink-2);
+  padding: 20px 22px;
+  display: grid;
+  gap: 10px;
+  font-size: 15px;
+}
+.blog-kap p {
+  margin: 0;
+}
+.blog-table {
+  overflow-x: auto;
+}
+.blog-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.blog-table th,
+.blog-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px 10px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.blog-table th {
+  color: var(--paper);
+  font-weight: 600;
+}
+.blog-faq details {
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+}
+.blog-faq summary {
+  cursor: pointer;
+  color: var(--paper);
+  font-weight: 600;
+  list-style: none;
+  padding-right: 28px;
+  position: relative;
+}
+.blog-faq summary::after {
+  content: '+';
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-weight: 400;
+}
+.blog-faq details[open] summary::after {
+  content: '–';
+}
+.blog-faq p {
+  margin-top: 10px;
+}
+.blog-side {
+  position: sticky;
+  top: 96px;
+  display: grid;
+  gap: 26px;
+}
+.blog-toc__h,
+.blog-toc summary {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mute);
+  margin-bottom: 10px;
+}
+.blog-toc ol {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.blog-toc a {
+  color: var(--soft);
+}
+.blog-toc a:hover {
+  color: var(--paper);
+}
+.blog-toc--m {
+  display: none;
+}
+.blog-cta {
+  border: 1px solid var(--line);
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.blog-cta .btn {
+  white-space: normal;
+  text-align: center;
+}
+.blog-items,
+.blog-more {
+  margin-top: 72px;
+}
+.blog-items .h2,
+.blog-more .h2 {
+  font-size: clamp(26px, 3.2vw, 44px);
+  margin-bottom: 26px;
+}
+.blog-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+.blog-card {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.blog-card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--ink-2);
+  transition: opacity 0.25s;
+}
+.blog-card:hover img {
+  opacity: 0.85;
+}
+.blog-card__t {
+  font: 400 20px / 1.25 var(--serif);
+  color: var(--paper);
+}
+.blog-card__d {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--mute);
+}
+@media (max-width: 1100px) {
+  .blog-post {
+    grid-template-columns: 1fr;
+  }
+  .blog-side {
+    position: static;
+  }
+  .blog-side .blog-toc {
+    display: none;
+  }
+  .blog-toc--m {
+    display: block;
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+    margin-bottom: 24px;
+  }
+  .blog-toc--m summary {
+    margin: 0;
+    cursor: pointer;
+  }
+  .blog-toc--m ol {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .blog-cards {
+    grid-template-columns: 1fr;
+  }
+  .blog-text {
+    font-size: 15px;
+  }
+}

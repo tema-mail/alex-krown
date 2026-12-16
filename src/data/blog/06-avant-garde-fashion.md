@@ -9,6 +9,8 @@ glavnyy_zapros: "авангардная одежда"
 zaprosy: "авангардная одежда 445 · японский стиль мужской 169 · деконструкция 77"
 tema_semantica: "Российские авангардные бренды и дизайнеры (20 вопросов, бренд 0 раз)"
 ssylki: "/about/ · /catalog/man/ · /catalog/woman/ · /catalog/man/robes/ · /catalog/man/costumes/ · /blog/russian-streetwear-brands/ · /blog/cyberpunk-style/"
+date: 2026-12-16
+cover: avant-garde-fashion.webp
 ---
 
 # Авангардная одежда российских дизайнеров: признаки, показы и где купить

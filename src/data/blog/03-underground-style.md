@@ -9,6 +9,8 @@ glavnyy_zapros: "андеграунд одежда"
 zaprosy: "андеграунд одежда 1 379 · андеграунд стиль 793 · магазин неформальной одежды 794 · неформальный стиль 373 · андеграунд бренды 153"
 tema_semantica: "Российский стритвир и андеграунд-бренды (20 вопросов, бренд 0 раз)"
 ssylki: "/catalog/man/ · /catalog/woman/ · /catalog/hats/ · /catalog/man/jackets/ · /catalog/man/joggers/ · /blog/opium-style/ · /blog/russian-streetwear-brands/"
+date: 2026-12-16
+cover: underground-style.webp
 ---
 
 # Андеграунд стиль одежды: вещи, образы и где купить

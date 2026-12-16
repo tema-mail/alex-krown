@@ -1,0 +1,87 @@
+---
+/** Статья блога (стандарт статьи – ~/.claude/skills/site-lead/references/blog.md): крошки, H1, вступление,
+    обложка, текст; справа содержание и призыв, прилипают; на телефоне содержание – раскрывающимся блоком.
+    Внизу – «Вещи из статьи» живыми карточками товаров и другие статьи. Разметка Article, FAQPage, BreadcrumbList. */
+import V1 from '../../layouts/V1.astro';
+import ProductCard from '../ProductCard.astro';
+import '../../styles/blog.css';
+import { v1, asset, BRAND } from '../site';
+import { posts, blogPath, type Post } from '../blog';
+
+interface Props { post: Post }
+const { post } = Astro.props;
+const url = new URL(v1(blogPath(post.slug)), Astro.site).href;
+const coverAbs = post.cover ? new URL(post.cover, Astro.site).href : undefined;
+const ogJpg = post.cover ? asset(`v1/blog/${post.slug}-og.jpg`) : undefined;
+const more = posts.filter((p) => p.slug !== post.slug).slice(0, 3);
+const dateRu = new Date(post.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+const TG = 'https://t.me/Alex_Krown';
+const ld: object[] = [
+  {
+    '@context': 'https://schema.org', '@type': 'Article',
+    headline: post.h1, description: post.description, datePublished: post.date, dateModified: post.date,
+    mainEntityOfPage: url, inLanguage: 'ru',
+    ...(coverAbs ? { image: [coverAbs] } : {}),
+    author: { '@type': 'Organization', name: BRAND, url: new URL(v1(''), Astro.site).href },
+    publisher: { '@type': 'Organization', name: BRAND, logo: { '@type': 'ImageObject', url: new URL(asset('concepts/img/logo.svg'), Astro.site).href } },
+  },
+  {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [['Главная', ''], ['Блог', blogPath()], [post.h1, blogPath(post.slug)]].map(([n, p], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: new URL(v1(p), Astro.site).href })),
+  },
+];
+if (post.faq.length) ld.push({
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: post.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+});
+---
+
+<V1 title={`${post.title} | ${BRAND}`} description={post.description} path={blogPath(post.slug)} ld={ld} image={ogJpg} ogType="article">
+  <main class="page blog">
+    <nav aria-label="Хлебные крошки">
+      <ol class="crumbs"><li><a href={v1('')}>Главная</a></li><li><a href={v1(blogPath())}>Блог</a></li><li><span aria-current="page">{post.h1}</span></li></ol>
+    </nav>
+    <div class="blog-post">
+      <article class="blog-body">
+        <h1>{post.h1}</h1>
+        <p class="blog-meta"><time datetime={post.date}>{dateRu}</time> · {BRAND}</p>
+        {post.cover && <img class="blog-cover" src={post.cover} alt={post.coverAlt} width="1200" height="675" fetchpriority="high" decoding="async" />}
+        <details class="blog-toc blog-toc--m">
+          <summary>Содержание</summary>
+          <ol>{post.headings.map((h) => <li><a href={`#${h.id}`}>{h.text}</a></li>)}</ol>
+        </details>
+        <div class="blog-text" set:html={post.html} />
+      </article>
+      <aside class="blog-side" aria-label="Содержание статьи">
+        <nav class="blog-toc">
+          <p class="blog-toc__h">Содержание</p>
+          <ol>{post.headings.map((h) => <li><a href={`#${h.id}`}>{h.text}</a></li>)}</ol>
+        </nav>
+        <div class="blog-cta">
+          <p>Вещи из статьи – в каталоге {BRAND}. Доставка СДЭК по России, бесплатно от 30 000 ₽.</p>
+          <a class="btn btn--solid" href={v1("catalog")}>Смотреть каталог</a>
+          <a class="btn" href={TG} target="_blank" rel="noopener">Спросить в Telegram</a>
+        </div>
+      </aside>
+    </div>
+
+    {post.items.length > 0 && (
+      <section class="blog-items" aria-labelledby="blog-items-h">
+        <h2 id="blog-items-h" class="h2">Вещи из статьи</h2>
+        <div class="grid">{post.items.slice(0, 8).map((p) => <ProductCard p={p} />)}</div>
+      </section>
+    )}
+
+    <section class="blog-more" aria-labelledby="blog-more-h">
+      <h2 id="blog-more-h" class="h2">Другие статьи блога {BRAND}</h2>
+      <div class="blog-cards">
+        {more.map((p) => (
+          <a class="blog-card" href={v1(blogPath(p.slug))}>
+            {p.cover && <img src={p.cover} loading="lazy" alt={p.coverAlt} width="1200" height="675" decoding="async" />}
+            <span class="blog-card__t">{p.h1}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </main>
+</V1>

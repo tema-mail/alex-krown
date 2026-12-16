@@ -9,6 +9,8 @@ glavnyy_zapros: "киберпанк стиль одежды"
 zaprosy: "киберпанк стиль одежды 693 · techwear стиль 287 · футуризм стиль в одежде 169 · футуристичная одежда 148 · техвир 120 · darkwear 58"
 tema_semantica: "Киберпанк, техвир и футуризм в жизни (15 вопросов) + Киберпанк-одежда и футуристичные образы (10 вопросов), бренд 0 раз"
 ssylki: "/catalog/man/jackets/ · /catalog/man/joggers/ · /catalog/woman/overalls/ · /catalog/woman/tops/ · /blog/avant-garde-fashion/ · /blog/rave-outfit/"
+date: 2026-12-16
+cover: cyberpunk-style.webp
 ---
 
 # Киберпанк стиль одежды в жизни: техвир, darkwear и футуризм без костюма

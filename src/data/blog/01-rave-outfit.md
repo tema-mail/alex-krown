@@ -9,6 +9,8 @@ glavnyy_zapros: "рейв стиль"
 zaprosy: "рейв стиль 3 316 · образ в клуб 3 126 · образ на концерт 2 610 · одежда для клуба 1 858 · рейв одежда 699"
 tema_semantica: "Рейв, техно, клуб и концерт (20 вопросов, бренд 0 раз)"
 ssylki: "/catalog/man/tank_top/ · /catalog/man/joggers/ · /catalog/woman/tops/ · /catalog/menshoes/ · /blog/opium-style/ · /blog/total-black-mens-style/"
+date: 2026-12-16
+cover: rave-outfit.webp
 ---
 
 # Рейв стиль: что надеть на рейв, в клуб и на концерт

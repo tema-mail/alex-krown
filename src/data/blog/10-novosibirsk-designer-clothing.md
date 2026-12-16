@@ -9,6 +9,8 @@ glavnyy_zapros: "бренды одежды новосибирск"
 zaprosy: "бренды одежды новосибирск 348 · дизайнерская одежда новосибирск 51"
 tema_semantica: "Новосибирск: дизайнерская одежда (10 вопросов, бренд 0 раз) + Бренд ALEX KROWN (10 вопросов)"
 ssylki: "/about/ · /contacts/ · /catalog/man/ · /catalog/woman/ · /blog/russian-streetwear-brands/ · /blog/avant-garde-fashion/"
+date: 2026-12-16
+cover: novosibirsk-designer-clothing.webp
 ---
 
 # Дизайнерская одежда в Новосибирске: бренд ALEX KROWN

@@ -9,6 +9,8 @@ glavnyy_zapros: "опиум стиль"
 zaprosy: "опиум стиль 1 476 · одежда рэперов 582 · опиум стиль одежды 357 · дрейн стиль одежды 68"
 tema_semantica: "Опиум-стиль и одежда рэперов (20 вопросов, бренд 0 раз)"
 ssylki: "/catalog/man/robes/ · /catalog/man/hoodie/ · /catalog/man/trousers/ · /catalog/menshoes/ · /catalog/woman/leggings/ · /blog/hooded-robe-guide/ · /blog/total-black-mens-style/"
+date: 2026-12-16
+cover: opium-style.webp
 ---
 
 # Опиум стиль одежды: что это и как собрать образ

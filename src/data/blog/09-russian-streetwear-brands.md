@@ -9,6 +9,8 @@ glavnyy_zapros: "российский стритвир"
 zaprosy: "стритвир бренды 868 · русский стритвир 507 · российские бренды уличной одежды 179"
 tema_semantica: "Российский стритвир и андеграунд-бренды (20 вопросов, бренд 0 раз)"
 ssylki: "/catalog/man/hoodie/ · /catalog/man/joggers/ · /catalog/woman/ · /about/ · /blog/underground-style/ · /blog/avant-garde-fashion/"
+date: 2026-12-16
+cover: russian-streetwear-brands.webp
 ---
 
 # Российский стритвир: как выбрать бренд уличной одежды в 2026

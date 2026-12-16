@@ -9,6 +9,8 @@ glavnyy_zapros: "накидка с капюшоном как называетс�
 zaprosy: "накидка с капюшоном как называется 206 · плащ мужской длинный с капюшоном 186 · кардиган мантия 96 · мантия с капюшоном как называется 39"
 tema_semantica: "Мантии, плащи и накидки с капюшоном (20 вопросов, бренд назван 1 раз)"
 ssylki: "/catalog/man/robes/ · /catalog/woman/robes/ · /catalog/woman/capes/ · /blog/opium-style/ · /blog/total-black-mens-style/"
+date: 2026-12-16
+cover: hooded-robe-guide.webp
 ---
 
 # Мантия с капюшоном: как называется, с чем носить и где купить

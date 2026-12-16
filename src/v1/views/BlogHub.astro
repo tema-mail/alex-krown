@@ -1,0 +1,40 @@
+---
+/** Хаб блога /blog/: карточки статей (обложка, заголовок, описание) – новые сверху. */
+import V1 from '../../layouts/V1.astro';
+import '../../styles/blog.css';
+import { v1, BRAND } from '../site';
+import { posts, blogPath } from '../blog';
+
+const title = `Блог ${BRAND}: стиль, образы и уход за одеждой`;
+const description = 'Статьи бренда ALEX KROWN о тёмном стритвире, авангарде, опиум-стиле, total black, мантиях и джоггерах: как собрать образ, что надеть и как ухаживать за вещами.';
+const ld = [
+  {
+    '@context': 'https://schema.org', '@type': 'Blog', name: `Блог ${BRAND}`, description,
+    url: new URL(v1(blogPath()), Astro.site).href,
+    blogPost: posts.map((p) => ({ '@type': 'BlogPosting', headline: p.h1, url: new URL(v1(blogPath(p.slug)), Astro.site).href, datePublished: p.date })),
+  },
+  {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [['Главная', ''], ['Блог', blogPath()]].map(([n, p], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: new URL(v1(p), Astro.site).href })),
+  },
+];
+---
+
+<V1 title={title} description={description} path={blogPath()} ld={ld}>
+  <main class="page blog">
+    <nav aria-label="Хлебные крошки">
+      <ol class="crumbs"><li><a href={v1('')}>Главная</a></li><li><span aria-current="page">Блог</span></li></ol>
+    </nav>
+    <h1 class="blog-hub__h1">Блог {BRAND}</h1>
+    <p class="blog-hub__lead">Как собрать образ на рейв и в клуб, что такое опиум-стиль и андеграунд, как носить мантию, кожаные джоггеры и total black – от дизайнерского бренда из Новосибирска.</p>
+    <div class="blog-cards blog-cards--hub">
+      {posts.map((p, i) => (
+        <a class="blog-card" href={v1(blogPath(p.slug))}>
+          {p.cover && <img src={p.cover} loading={i < 3 ? 'eager' : 'lazy'} alt={p.coverAlt} width="1200" height="675" decoding="async" />}
+          <span class="blog-card__t">{p.h1}</span>
+          <span class="blog-card__d">{p.description}</span>
+        </a>
+      ))}
+    </div>
+  </main>
+</V1>
