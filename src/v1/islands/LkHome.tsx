@@ -56,6 +56,9 @@ const TITLES: Record<Mode, string> = { password: 'Вход в кабинет', r
 
 function Login({ shop }: { shop: ShopApi }) {
   const [mode, setMode] = useState<Mode>('password');
+  /* имя при регистрации обязательно (Артём 16.12.2026: «над почтой Имя, все 3 обязательные»); сервер имя в регистрации
+     пока не принимает – сохраняем профилем сразу после кода (обязательность на сервере – ТЕХДОЛГ 16.12) */
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   /* 152-ФЗ ст. 9: почту собираем только с согласием – галочка пустая, без неё код не запросить (регистрация, вход по коду) */
@@ -120,9 +123,13 @@ function Login({ shop }: { shop: ShopApi }) {
     <label class="lk-check"><input type="checkbox" checked={agree} onChange={(e) => setAgree((e.target as HTMLInputElement).checked)} />
       <span>Даю согласие на обработку персональных данных (<a href={v1('personal-data-consent')} target="_blank" rel="noopener" class="consent-link" onClick={(e) => e.stopPropagation()}>текст согласия</a>)</span></label>
   );
+  const nameInput = (
+    <label class="field">Имя
+      <input ref={first} type="text" autoComplete="given-name" required maxLength={200} value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} /></label>
+  );
   const emailInput = (
     <label class="field">Почта
-      <input ref={first} type="email" autoComplete="email" required maxLength={254} value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} /></label>
+      <input ref={mode === 'register' ? undefined : first} type="email" autoComplete="email" required maxLength={254} value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} /></label>
   );
   const passwordInput = (label: string, autoComplete: 'current-password' | 'new-password', focus = false) => (
     <label class="field">{label}
@@ -150,11 +157,13 @@ function Login({ shop }: { shop: ShopApi }) {
   } else if (sent === null) {
     body = (
       <form class="lk-form" onSubmit={submit(async () => {
+        if (mode === 'register' && !name.trim()) throw new Error('Укажите имя');
         if (mode === 'register') pwOk(password);
         if (mode !== 'reset' && !agree) throw new Error('Нужно согласие на обработку персональных данных');
         await sendCode(email, false);
       })}>
         {mode === 'reset' && <p class="lk-muted">Пришлём код на почту – после него задайте новый пароль.</p>}
+        {mode === 'register' && nameInput}
         {emailInput}
         {mode === 'register' && passwordInput('Придумайте пароль', 'new-password')}
         {mode !== 'reset' && consentLine}
@@ -168,6 +177,7 @@ function Login({ shop }: { shop: ShopApi }) {
         // согласие – галочка шага «почта» (без неё код не запросить); сервер регистрирует только с ним
         const consent = API_MODE && agree ? ({ pdn: true } as const) : undefined;
         await shop.verify(sent, field(form, 'code'), consent, mode === 'code' ? undefined : password);
+        if (mode === 'register' && name.trim()) await shop.updateProfile({ name: name.trim() });
       })}>
         {demoCode && <p class="lk-code">Демо: письмо не отправляется. Код для входа – <b>{demoCode}</b></p>}
         <label class="field">Код из письма для {sent}
