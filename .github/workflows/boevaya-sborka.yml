@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       skryt_lk:
-        description: Скрыть личный кабинет (баллы, бонусы, «Войти»)
+        description: Скрыть личный кабинет (баллы, бонусы, «Войти»); с 16.12.2026 на бою открыт
         type: boolean
-        default: true
+        default: false
       otkryt_index:
         description: Открыть индексацию (robots.txt и noindex) – только после юридических долгов
         type: boolean
