@@ -29,7 +29,7 @@ echo '{"levels": [{"id": "silver", "title": "Silver", "minSpend": "0", "cashback
 echo '{"pointValue": "100", "maxRedeemBp": "3000", "signupBonus": "500", "subscribeBonus": "0", "expireAfterDays": null}' | cli settings set bonus
 
 echo "=== 3. Уведомления: только Telegram (писем у боевого экземпляра нет) ==="
-echo '{"email": {"to": ["alexkrowncom@yandex.ru"], "events": ["order.placed"], "enabled": false}, "telegram": {"events": ["order.placed", "order.paid", "order.cancelled", "order.attention"], "apiBase": "https://80.74.24.46", "chatIds": ["-5427535878"], "enabled": true}}' | cli settings set notifications
+echo '{"email": {"to": ["alexkrowncom@yandex.ru"], "events": ["order.placed"], "enabled": false}, "telegram": {"events": ["order.placed", "order.paid", "order.cancelled", "order.attention"], "apiBase": "https://api.telegram.org:8443", "chatIds": ["-5427535878"], "enabled": true}}' | cli settings set notifications
 
 echo "=== 4. Оплата: боевая ЮKassa с чеками 54-ФЗ ==="
 echo '{"active": "yookassa", "returnPath": "/checkout-paid/", "receipts": {"enabled": true, "vatCode": 1, "paymentSubject": "commodity", "deliverySubject": "service"}, "gateways": [{"provider": "yookassa", "mode": "live", "shopId": "372989"}]}' | cli settings set payments
