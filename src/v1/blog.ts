@@ -123,8 +123,8 @@ function parse(raw: string): Post {
     description: meta.description,
     h1: meta.h1 || meta.title,
     date: meta.date || '2026-12-16',
-    // обложка – только если файл уже лежит в public/v1/blog (Артём 17.12: где картинок нет – статья чистым текстом)
-    cover: meta.cover && existsSync(`public/v1/blog/${meta.cover}`) ? asset(`v1/blog/${meta.cover}`) : undefined,
+    // обложка – только если файл уже лежит в public/v1/img/blog – на бою /v1/img не перенаправляется (Артём 17.12: где картинок нет – статья чистым текстом)
+    cover: meta.cover && existsSync(`public/v1/img/blog/${meta.cover}`) ? asset(`v1/img/blog/${meta.cover}`) : undefined,
     coverAlt: meta.coverAlt || meta.h1 || meta.title,
     lead,
     html: mainHtml + faqHtml + afterHtml,

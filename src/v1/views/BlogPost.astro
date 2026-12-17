@@ -12,7 +12,7 @@ interface Props { post: Post }
 const { post } = Astro.props;
 const url = new URL(v1(blogPath(post.slug)), Astro.site).href;
 const coverAbs = post.cover ? new URL(post.cover, Astro.site).href : undefined;
-const ogJpg = post.cover ? asset(`v1/blog/${post.slug}-og.jpg`) : undefined;
+const ogJpg = post.cover ? asset(`v1/img/blog/${post.slug}-og.jpg`) : undefined;
 const more = posts.filter((p) => p.slug !== post.slug).slice(0, 3);
 const dateRu = new Date(post.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 const TG = 'https://t.me/Alex_Krown';
