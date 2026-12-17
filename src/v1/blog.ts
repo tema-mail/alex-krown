@@ -4,6 +4,7 @@
     частые вопросы – раздел «## Вопросы и ответы» (### вопрос, следующая строка – ответ).
     Разбор свой, а не Astro: ссылки внутри текста идут через v1() (стенд и Pages – с /v1, бой – от корня),
     из раздела вопросов строится FAQPage, из ссылок на товары – блок «Вещи из статьи» с живыми фото. */
+import { existsSync } from 'node:fs';
 import { products, pagePath, v1, asset, type Product } from './site';
 
 export interface Faq { q: string; a: string }
@@ -122,7 +123,8 @@ function parse(raw: string): Post {
     description: meta.description,
     h1: meta.h1 || meta.title,
     date: meta.date || '2026-12-16',
-    cover: meta.cover ? asset(`v1/blog/${meta.cover}`) : undefined,
+    // обложка – только если файл уже лежит в public/v1/blog (Артём 17.12: где картинок нет – статья чистым текстом)
+    cover: meta.cover && existsSync(`public/v1/blog/${meta.cover}`) ? asset(`v1/blog/${meta.cover}`) : undefined,
     coverAlt: meta.coverAlt || meta.h1 || meta.title,
     lead,
     html: mainHtml + faqHtml + afterHtml,
