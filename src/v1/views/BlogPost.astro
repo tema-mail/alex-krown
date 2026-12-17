@@ -38,7 +38,7 @@ if (post.faq.length) ld.push({
 
 <V1 title={`${post.title} | ${BRAND}`} description={post.description} path={blogPath(post.slug)} ld={ld} image={ogJpg} ogType="article">
   <main class="page blog">
-    <nav aria-label="Хлебные крошки">
+    <nav class="blog-post-crumbs" aria-label="Хлебные крошки">
       <ol class="crumbs"><li><a href={v1('')}>Главная</a></li><li><a href={v1(blogPath())}>Блог</a></li><li><span aria-current="page">{post.h1}</span></li></ol>
     </nav>
     <div class="blog-post">
@@ -77,7 +77,7 @@ if (post.faq.length) ld.push({
       <div class="blog-cards">
         {more.map((p) => (
           <a class="blog-card" href={v1(blogPath(p.slug))}>
-            {p.cover && <img src={p.cover} loading="lazy" alt={p.coverAlt} width="1200" height="675" decoding="async" />}
+            {p.cover ? <img src={p.cover} loading="lazy" alt={p.coverAlt} width="1200" height="675" decoding="async" /> : <span class="blog-card__ph" aria-hidden="true">{BRAND}</span>}
             <span class="blog-card__t">{p.h1}</span>
           </a>
         ))}

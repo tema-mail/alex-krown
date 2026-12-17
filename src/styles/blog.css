@@ -12,9 +12,18 @@
 }
 .blog-post {
   display: grid;
-  grid-template-columns: minmax(0, 760px) 280px;
+  /* статья – один блок по центру экрана (текст 860 + содержание 320), до 1400 px – по краям шапки */
+  grid-template-columns: minmax(0, 860px) 320px;
+  justify-content: space-between;
   gap: 56px;
   align-items: start;
+  max-width: 1320px;
+  margin-inline: auto;
+}
+/* крошки статьи – по той же линии, что и текст */
+.blog-post-crumbs {
+  max-width: 1320px;
+  margin-inline: auto;
 }
 .blog-meta {
   margin: 12px 0 22px;
@@ -199,8 +208,21 @@
   background: var(--ink-2);
   transition: opacity 0.25s;
 }
-.blog-card:hover img {
+.blog-card:hover img,
+.blog-card:hover .blog-card__ph {
   opacity: 0.85;
+}
+/* статья без обложки (до 20.12): плашка того же размера – ряд не скачет */
+.blog-card__ph {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  font: 400 clamp(18px, 2vw, 26px) / 1 var(--serif);
+  letter-spacing: 0.08em;
+  color: var(--mute);
+  transition: opacity 0.25s;
 }
 .blog-card__t {
   font: 400 20px / 1.25 var(--serif);
