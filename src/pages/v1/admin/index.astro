@@ -5,15 +5,20 @@
     свёрнутый раздел показывает сумму по всему разделу. Цифры – src/v1/admin/page-stats.ts. */
 import AdminV1 from '../../../layouts/AdminV1.astro';
 import StatCells from '../../../v1/admin/StatCells.astro';
-import { pageStats } from '../../../v1/admin/page-stats';
+import { pageStats, MODE, MODE_NAME } from '../../../v1/admin/page-stats';
+import { posts, blogPath } from '../../../v1/blog';
 import { v1, img, allProducts, allSections, infoPages, sectionName, MENU } from '../../../v1/site';
 const full = (p: string) => new URL(v1(p), Astro.site).href;
 const top = allSections.filter((s) => s.path.split('/').length <= 2 && s.path !== 'catalog');
 const subs = (path: string) => allSections.filter((s) => s.path.startsWith(path + '/'));
+/* юридические – отдельной группой (владелец 19.12.2026) */
+const LEGAL = ['payment-and-delivery', 'returns', 'privacy-policy', 'personal-data-consent', 'offer'];
+const legal = LEGAL.map((p) => infoPages.find((pg) => pg.path === p)).filter(Boolean) as typeof infoPages;
+const texts = infoPages.filter((pg) => !LEGAL.includes(pg.path));
 const tech = [['Оформление заказа', 'checkout'], ['Избранное', 'favorites']];
 const feeds = [['Фид Google Merchant', 'feeds/google.xml'], ['Фид Яндекса (YML)', 'feeds/yandex.xml'], ['Карта сайта', 'sitemap.xml']];
 const hidden = allProducts.filter((p) => p.hidden).length;
-const total = 1 + allSections.length + allProducts.length - hidden + infoPages.length + tech.length;
+const total = 1 + allSections.length + allProducts.length - hidden + infoPages.length + tech.length + 1 + posts.length;
 const plural = (n: number, one: string, few: string, many: string) => { const t = n % 100, d = n % 10; return t > 10 && t < 20 ? many : d === 1 ? one : d >= 2 && d <= 4 ? few : many; };
 const order = (p: string) => MENU.findIndex(([, m]) => m === p);
 const st = pageStats();
@@ -23,8 +28,10 @@ const kpis = sum
   ? [
       ['Страниц', [total, total, total, total], ''],
       ['Заходы', sum.v, 'просмотры страниц по Метрике'],
-      ['Заявки / продажи', sum.l.map((l, i) => `${l} / ${sum.s[i]}`), 'заказы на сайте / оплаченные'],
-      ['Конверсия', sum.v.map((v, i) => (v ? ((sum.l[i] / v) * 100).toFixed(2).replace('.', ',') + ' %' : '–')), 'заявки от заходов'],
+      MODE === 'sales'
+        ? ['Продажи', sum.s.map((x, i) => `${x} · ${sum.rub[i].toLocaleString('ru-RU')} ₽`), 'оплаченные заказы, тестовые не в счёт']
+        : ['Заявки', sum.l, 'заказы и заявки с сайта, тестовые не в счёт'],
+      ['Конверсия', sum.v.map((v, i) => (v ? (((MODE === 'sales' ? sum.s : sum.l)[i] / v) * 100).toFixed(2).replace('.', ',') + ' %' : '–')), MODE === 'sales' ? 'продажи от заходов' : 'заявки от заходов'],
     ]
   : null;
 const q = (...s: (string | undefined)[]) => s.filter(Boolean).join(' ').toLowerCase();
@@ -60,9 +67,9 @@ const q = (...s: (string | undefined)[]) => s.filter(Boolean).join(' ').toLowerC
     )}
   </div>
   <div class="pages pages--n">
-    <div class="phead"><span></span><span>Страница</span><span>Адрес</span><span class="r">Заходы</span><span class="r">Заявки</span><span class="r">Продажи</span><span style="text-align:right">Сущность</span></div>
+    <div class="phead"><span></span><span>Страница</span><span>Адрес</span><span class="r">Заходы</span><span class="r">{MODE_NAME}</span><span style="text-align:right">Сущность</span></div>
 
-    <div class="pgroup">Главная <span>1</span></div>
+    <details class="pgrp" open><summary class="pgroup"><i class="caret"></i>Главная <span>1</span></summary>
     <div class="prow" data-kind="info" data-q="главная /">
       <img class="thumb" src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/concepts/video/milan-mfw2025-street-s.webp`} alt="" />
       <div><span class="pname">Главная</span><div class="muted" style="font-size:12px">Видео, новая коллекция, категории, товары</div></div>
@@ -70,8 +77,9 @@ const q = (...s: (string | undefined)[]) => s.filter(Boolean).join(' ').toLowerC
       <StatCells c={st?.plain('')} />
       <span class="pkind">Главная</span>
     </div>
+    </details>
 
-    <div class="pgroup">Каталоги <span>{allSections.length} разделов · {allProducts.length} карточек товара</span></div>
+    <details class="pgrp" open><summary class="pgroup"><i class="caret"></i>Каталоги <span>{allSections.length} разделов · {allProducts.length} карточек товара</span></summary>
     {
       top.sort((a, b) => order(a.path) - order(b.path)).map((s) => (
         <details class="pcat">
@@ -104,18 +112,52 @@ const q = (...s: (string | undefined)[]) => s.filter(Boolean).join(' ').toLowerC
       ))
     }
 
-    <div class="pgroup">Текстовые страницы <span>{infoPages.length}</span></div>
-    {infoPages.map((pg) => (
+    </details>
+
+    <details class="pgrp" open><summary class="pgroup"><i class="caret"></i>Блог <span>{posts.length + 1}</span></summary>
+    <div class="prow" data-kind="info" data-q={q('блог', v1(blogPath()))}>
+      <span></span>
+      <div><span class="pname">Блог</span><div class="muted" style="font-size:12px">Страница со всеми статьями · {posts.length} статей</div></div>
+      <a class="purl" href={v1(blogPath())} target="_blank">{full(blogPath())}</a>
+      <StatCells c={st?.plain(blogPath())} />
+      <span class="pkind">Хаб</span>
+    </div>
+    {posts.map((b) => (
+      <div class="prow lvl1" data-kind="info" data-q={q(b.h1, b.title, v1(blogPath(b.slug)))}>
+        {b.cover ? <img class="thumb" src={b.cover} alt="" loading="lazy" /> : <span class="thumb" />}
+        <div><span class="pname">{b.h1}{!b.cover && <span class="chip" style="margin-left:8px">без обложки</span>}</span><div class="muted" style="font-size:12px">{b.date.split('-').reverse().join('.')}</div></div>
+        <a class="purl" href={v1(blogPath(b.slug))} target="_blank">/v1/{blogPath(b.slug)}/</a>
+        <StatCells c={st?.plain(blogPath(b.slug))} />
+        <span class="pkind">Статья</span>
+      </div>
+    ))}
+    </details>
+
+    <details class="pgrp" open><summary class="pgroup"><i class="caret"></i>Текстовые страницы <span>{texts.length}</span></summary>
+    {texts.map((pg) => (
       <div class="prow" data-kind="info" data-q={q(pg.h1, pg.title, v1(pg.path))}>
         <span></span>
         <div><span class="pname">{pg.h1 || pg.title}</span><div class="muted" style="font-size:12px">{pg.title}</div></div>
         <a class="purl" href={v1(pg.path)} target="_blank">{full(pg.path)}</a>
         <StatCells c={st?.plain(pg.path)} />
-        <span class="pkind">{/policy|personal|offer/.test(pg.path) ? 'Юридическая' : 'Страница'}</span>
+        <span class="pkind">Страница</span>
       </div>
     ))}
+    </details>
 
-    <div class="pgroup">Технические страницы <span>{tech.length + feeds.length}</span></div>
+    <details class="pgrp" open><summary class="pgroup"><i class="caret"></i>Юридические страницы <span>{legal.length}</span></summary>
+    {legal.map((pg) => (
+      <div class="prow" data-kind="info" data-q={q(pg.h1, pg.title, v1(pg.path))}>
+        <span></span>
+        <div><span class="pname">{pg.h1 || pg.title}</span><div class="muted" style="font-size:12px">{pg.title}</div></div>
+        <a class="purl" href={v1(pg.path)} target="_blank">{full(pg.path)}</a>
+        <StatCells c={st?.plain(pg.path)} />
+        <span class="pkind">Юридическая</span>
+      </div>
+    ))}
+    </details>
+
+    <details class="pgrp" open><summary class="pgroup"><i class="caret"></i>Технические страницы <span>{tech.length + feeds.length}</span></summary>
     {[...tech, ...feeds].map(([n, p]) => (
       <div class="prow" data-kind="tech" data-q={q(n, p)}>
         <span></span>
@@ -125,12 +167,18 @@ const q = (...s: (string | undefined)[]) => s.filter(Boolean).join(' ').toLowerC
         <span class="pkind">{p.includes('.') ? 'Фид' : 'Техническая'}</span>
       </div>
     ))}
+    </details>
     <p class="pempty muted" hidden style="padding:18px 16px;margin:0">Ничего не нашлось</p>
   </div>
 </AdminV1>
 
 <style is:global>
-  .pages--n .phead,.pages--n .prow{grid-template-columns:64px minmax(0,1fr) 230px 76px 70px 76px 120px}
+  .pages--n .phead,.pages--n .prow{grid-template-columns:64px minmax(0,1fr) 260px 80px 110px 120px}
+  details.pgrp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px}
+  details.pgrp>summary::-webkit-details-marker{display:none}
+  details.pgrp>summary .caret{margin-right:2px}
+  details.pgrp[open]>summary .caret{transform:rotate(90deg)}
+  details.pgrp>summary span{margin-left:4px}
   .pages--n .r{text-align:right}
   .pnum{text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px}
   .pnum--s{font-weight:600}
@@ -141,9 +189,9 @@ const q = (...s: (string | undefined)[]) => s.filter(Boolean).join(' ').toLowerC
   .pfilter input[type=search]{flex:1 1 260px}
   .pfilter .seg button{height:34px}
   @media(max-width:900px){
-    .pages--n .phead,.pages--n .prow{grid-template-columns:44px minmax(0,1fr) 54px 46px 50px}
+    .pages--n .phead,.pages--n .prow{grid-template-columns:44px minmax(0,1fr) 56px 62px}
     .pages--n .phead>:nth-child(n+4),.pages--n .prow>:nth-child(n+4){display:block}
-    .pages--n .phead>:nth-child(3),.pages--n .prow>:nth-child(3),.pages--n .phead>:nth-child(7),.pages--n .prow>:nth-child(7){display:none}
+    .pages--n .phead>:nth-child(3),.pages--n .prow>:nth-child(3),.pages--n .phead>:nth-child(6),.pages--n .prow>:nth-child(6){display:none}
     .pages--n .prow>.pkind{display:none}
     .pages--n .phead{font-size:9.5px;gap:8px}.pages--n .prow{gap:8px;padding:10px 12px}
     #pper{margin-left:0!important}
@@ -172,6 +220,10 @@ const q = (...s: (string | undefined)[]) => s.filter(Boolean).join(' ').toLowerC
         const ok = (!kind || row.dataset.kind === kind) && (!text || (row.dataset.q || '').includes(text));
         row.style.display = !on || ok ? '' : 'none';
         if (ok) shown++;
+      });
+      document.querySelectorAll('.pages--n details.pgrp').forEach((d) => {
+        if (on && !d.open) { d.open = true; opened.add(d); }
+        if (!on && opened.has(d)) { d.open = false; opened.delete(d); }
       });
       document.querySelectorAll('.pages--n details.pcat').forEach((d) => {
         const hit = [...d.querySelectorAll(':scope > .prow')].some((r) => r.style.display !== 'none');

@@ -72,3 +72,8 @@ export function pageStats() {
   };
   return { product, section, plain, all };
 }
+
+/** Что считает магазин (владелец 19.12.2026): с эквайрингом – только «Продажи» (оплаченные заказы), без эквайринга –
+    только «Заявки». ALEX KROWN принимает оплату на сайте; сайт без эквайринга собирается с PUBLIC_SHOP_ACQUIRING=0. */
+export const MODE: 'sales' | 'leads' = import.meta.env.PUBLIC_SHOP_ACQUIRING === '0' ? 'leads' : 'sales';
+export const MODE_NAME = MODE === 'sales' ? 'Продажи' : 'Заявки';

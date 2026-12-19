@@ -1,13 +1,13 @@
 ---
-/** Три ячейки строки «Страниц сайта»: Заходы, Заявки, Продажи. Значения за 4 периода лежат в data-n
-    (неделя, месяц, квартал, год) – переключатель периода над таблицей меняет текст без перезагрузки.
-    Нет цифр (обычная сборка) или страница не продаёт (главная, текстовые) – прочерк. */
-import type { Cell } from './page-stats';
+/** Ячейки строки «Страниц сайта»: Заходы и Продажи (магазин с эквайрингом) или Заявки (без эквайринга) – page-stats MODE.
+    Значения за 4 периода лежат в data-n (неделя, месяц, квартал, год) – переключатель периода над таблицей меняет
+    текст без перезагрузки. Нет цифр (обычная сборка) или страница не продаёт (главная, текстовые, блог) – прочерк. */
+import { MODE, MODE_NAME, type Cell } from './page-stats';
 interface Props { c: Cell | null | undefined; p?: number }
 const { c, p = 0 } = Astro.props;
 const n = (x: number[] | null | undefined) => (x ? x.join(',') : '');
 const t = (x: number[] | null | undefined) => (x ? x[p].toLocaleString('ru-RU') : '–');
+const money = MODE === 'sales' ? c?.s : c?.l;
 ---
 <span class="pnum" data-n={n(c?.v)} title="Заходы">{t(c?.v)}</span>
-<span class="pnum" data-n={n(c?.l)} title="Заявки">{t(c?.l)}</span>
-<span class="pnum pnum--s" data-n={n(c?.s)} title="Продажи">{t(c?.s)}</span>
+<span class="pnum pnum--s" data-n={n(money)} title={MODE_NAME}>{t(money)}</span>
