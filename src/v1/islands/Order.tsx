@@ -257,7 +257,10 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   /* скидка за сумму заказа (Артём 19.12.2026, volume.ts): расчёт кабинета её уже вычел, если сервер её знает (volumeRub в
      ответе); демо и старый сервер – не знают, вычитаем сами */
   const vol = volumeOf(ready ? cartTotal.value : 0, VOLUME_STEPS);
-  const qHasVol = !!q && typeof (q as { volumeRub?: unknown }).volumeRub === 'number';
+  const qVol = q ? (q as { volumeRub?: unknown; volumePercent?: unknown }) : null;
+  const qHasVol = !!qVol && typeof qVol.volumeRub === 'number';
+  /* сервер знает скидку – показываем его цифры: строка и «Итого» не разойдутся, даже если правила на сервере другие */
+  if (loggedIn && qHasVol) Object.assign(vol, { rub: qVol!.volumeRub as number, percent: Number(qVol!.volumePercent) || 0 });
   /* начислим – с денег за товары после скидки и промокода (так считает сервер, quote.ts); у вошедшего – расчёт кабинета */
   const earn = q ? q.earn : earnFor(ready ? Math.max(0, cartTotal.value - vol.rub - promoItemsDiscount.value) : 0);
   /* бесплатная доставка – по сумме к оплате после скидки, промокода и баллов (владелец 16.11.2026; так же сервер, quote.ts) */

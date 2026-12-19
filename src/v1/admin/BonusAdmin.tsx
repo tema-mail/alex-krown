@@ -55,8 +55,8 @@ export function problems(p: Program): string[] {
   const vol = p.volumeDiscounts ?? [];
   if (vol.length > 5) out.push('Скидка за сумму – не больше 5 порогов');
   vol.forEach((v, i) => {
-    if (!Number.isFinite(v.fromRub) || v.fromRub <= 0) out.push(`Скидка за сумму, строка ${i + 1}: сумма больше 0 ₽`);
-    if (!Number.isFinite(v.percent) || v.percent <= 0 || v.percent > 100) out.push(`Скидка за сумму, строка ${i + 1}: процент от 0 до 100%`);
+    if (!Number.isFinite(v.fromRub) || kop(v.fromRub) <= 0) out.push(`Скидка за сумму, строка ${i + 1}: сумма больше 0 ₽`);
+    if (!Number.isFinite(v.percent) || Math.round(v.percent * 100) <= 0 || v.percent > 100) out.push(`Скидка за сумму, строка ${i + 1}: процент от 0 до 100%`);
   });
   if (new Set(vol.map((v) => kop(v.fromRub))).size !== vol.length) out.push('Скидка за сумму: суммы повторяются');
   return out;

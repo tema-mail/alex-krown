@@ -27,7 +27,7 @@ export function serverSettings(p: Program) {
   if (!(Number.isInteger(auto) && auto >= 0 && auto <= 60)) throw new Error('autoAdvanceDays вне 0–60');
   const vol = p.volumeDiscounts ?? [];
   if (vol.length > 5) throw new Error('скидок за сумму больше 5');
-  for (const v of vol) if (!(v.fromRub > 0 && v.percent > 0 && v.percent <= 100)) throw new Error('скидка за сумму: порог > 0, процент 0–100');
+  for (const v of vol) if (!(kop(v.fromRub) !== '0' && bp(v.percent) !== '0' && v.fromRub > 0 && v.percent > 0 && v.percent <= 100)) throw new Error('скидка за сумму: порог > 0, процент 0–100');
   if (new Set(vol.map((v) => kop(v.fromRub))).size !== vol.length) throw new Error('пороги скидки за сумму повторяются');
   return {
     tiers: { levels: p.levels.map((l) => ({ id: l.id, title: l.title, minSpend: kop(l.fromRub), cashbackBp: bp(l.percent) })), period: { kind: 'all' } },

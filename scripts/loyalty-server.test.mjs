@@ -48,7 +48,7 @@ test('скидка за сумму заказа: рубли – в копейк�
   ]);
   assert.equal('volumeDiscounts' in serverSettings(base).orders, false);
   assert.equal('volumeDiscounts' in serverSettings({ ...base, volumeDiscounts: [] }).orders, false);
-  for (const bad of [[{ fromRub: 0, percent: 7 }], [{ fromRub: 100, percent: 0 }], [{ fromRub: 100, percent: 101 }], [{ fromRub: 100, percent: 5 }, { fromRub: 100, percent: 7 }]]) {
+  for (const bad of [[{ fromRub: 0, percent: 7 }], [{ fromRub: 100, percent: 0 }], [{ fromRub: 100, percent: 101 }], [{ fromRub: 100, percent: 5 }, { fromRub: 100, percent: 7 }], [{ fromRub: 0.001, percent: 5 }], [{ fromRub: 100, percent: 0.004 }]]) {
     assert.throws(() => serverSettings({ ...base, volumeDiscounts: bad }));
   }
 });
