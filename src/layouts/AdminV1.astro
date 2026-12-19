@@ -144,6 +144,11 @@ const logout = "try{sessionStorage.removeItem('ak_admin_auth');localStorage.remo
       (function () {
         var d = document.documentElement;
         function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+        /* таблицы статистики на телефоне – карточками: подпись колонки к каждой ячейке (стиль – admin-uni.css) */
+        document.querySelectorAll('table.vt.st').forEach(function (t) {
+          var h = [].map.call(t.querySelectorAll('thead th'), function (x) { return x.textContent.trim(); });
+          t.querySelectorAll('tbody tr').forEach(function (r) { [].forEach.call(r.cells, function (c, i) { if (h[i]) c.setAttribute('data-l', h[i]); }); });
+        });
         /* разделы статистики: переключатель периода, «показать все», поиск по таблице */
         document.addEventListener('click', function (e) {
           var b = e.target.closest('[data-perseg] button'), m = e.target.closest('[data-more]');

@@ -114,11 +114,40 @@ html.uni body main{width:100%}
 .pos.bad{background:#fbe5e7;color:#9b2533;font-weight:600}
 .bar{display:inline-block;width:calc(100% - 52px);max-width:260px;height:8px;border-radius:4px;background:#eef0ef;vertical-align:middle;overflow:hidden}
 .bar i{display:block;height:100%;background:#005653;border-radius:4px}
+/* рекомендации: компьютер – строка «метка | что и почему | куда», телефон – карточка во всю ширину (Артём 19.12: не простыня) */
 .recs{padding:6px 20px}
-.rec{display:flex;gap:14px;align-items:center;padding:14px 0;border-top:1px solid #f0f2f1}
+.rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid #f0f2f1}
 .rec:first-child{border-top:0}
-.rec .tag{flex:0 0 auto;min-width:64px;justify-content:center}
+.rec .tag{min-width:64px;justify-content:center;margin:0}
+.rec__t{display:block;font-size:14px;line-height:1.35}
+.rec__why{margin:3px 0 0;font-size:13px;line-height:1.45;color:#77817e}
 .rec--urgent{background:#fbe5e7!important;color:#9b2533!important;font-weight:600}
 .rec--important{background:#fbf3e2!important;color:#8a5a12!important;font-weight:600}
 .rec--maybe{background:#eef0ef!important}
-@media(max-width:700px){.rec{flex-wrap:wrap}.rec .btn{margin-left:78px}}
+@media(max-width:700px){
+  .recs{padding:0;background:none;border:0;display:flex;flex-direction:column;gap:10px}
+  .rec{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:14px 14px 14px 16px;background:#fff;border:1px solid #e2e5e3;border-left:4px solid #c9cfcc;border-radius:12px}
+  .rec:first-child{border-top:1px solid #e2e5e3}
+  .rec-urgent{border-left-color:#d4485a}.rec-important{border-left-color:#d9a03f}
+  .rec .tag{align-self:flex-start;margin-bottom:8px}
+  .rec__t{font-size:15px}
+  .rec__why{margin:6px 0 12px;font-size:13.5px}
+  .rec__go{justify-content:center;height:42px;width:100%;color:var(--ug);border-color:#c7e1de;background:var(--ugl);font-weight:600}
+}
+/* таблицы статистики на телефоне (Артём 19.12: не простыня в узкой колонке): строка – карточка,
+   первая ячейка во всю ширину, цифры – плитками с подписью колонки, ссылка на страницу – отдельной строкой */
+@media(max-width:700px){
+  .tw:has(.vt.st){overflow:visible;background:none;border:0}
+  .vt.st,.vt.st tbody{display:block}
+  .vt.st thead{display:none}
+  .vt.st tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;align-items:end;padding:10px 12px;margin-bottom:6px;background:#fff;border:1px solid #e2e5e3;border-radius:10px}
+  .vt.st.all tr.more{display:grid}
+  .vt.st tr[hidden],.vt.st.all tr.more[hidden]{display:none}
+  .vt.st td{display:block;padding:0;border:0;text-align:left!important;white-space:normal}
+  .vt.st td::before{content:attr(data-l);display:block;font-size:10px;text-transform:uppercase;letter-spacing:.02em;color:#8a938f;margin-bottom:2px;line-height:1.2;white-space:normal}
+  .vt.st td:first-child{grid-column:1/-1;align-self:start;font-size:14px;font-weight:600;line-height:1.35}
+  .vt.st td:first-child::before{display:none}
+  .vt.st td:has(.purl),.vt.st td:has(.bar),.vt.st td.muted{grid-column:1/-1}
+  .vt.st td:first-child .purl{font-size:13px}
+  .vt.st .bar{width:calc(100% - 52px);max-width:none}
+}

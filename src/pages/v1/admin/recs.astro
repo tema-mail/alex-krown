@@ -15,10 +15,10 @@ const cnt = (l: string) => recs.filter((r) => r.level === l).length;
   {!recs.length ? <p class="panel">Пока замечаний нет.</p> : (
     <div class="panel recs">
       {recs.map((r) => (
-        <div class="rec">
+        <div class={`rec rec-${r.level}`}>
           <span class={`tag rec--${r.level}`}>{LEVEL_NAME[r.level]}</span>
-          <div style="flex:1;min-width:0"><b>{r.title}</b><div class="muted" style="font-size:13px;margin-top:2px">{r.why}</div></div>
-          <a class="btn" href={v1(r.href)}>{r.where} →</a>
+          <div class="rec__body"><b class="rec__t">{r.title}</b><p class="rec__why">{r.why}</p></div>
+          <a class="btn rec__go" href={v1(r.href)}>{r.where} →</a>
         </div>
       ))}
     </div>
