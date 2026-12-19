@@ -40,6 +40,19 @@ test('новое название, процент с дробью и порог 
   assert.throws(() => serverSettings({ signupBonus: 0, maxRedeemPercent: 0, paymentDays: 7, returnDays: 14, autoAdvanceDays: 61, levels: [{ id: 'a', title: 'A', fromRub: 0, percent: 3 }] }));
 });
 
+test('скидка за сумму заказа: рубли – в копейки, проценты – в сотые доли; нет – в настройки не пишется; неверная – ошибка', () => {
+  const base = { signupBonus: 0, maxRedeemPercent: 50, paymentDays: 7, returnDays: 14, levels: [{ id: 'a', title: 'A', fromRub: 0, percent: 3 }] };
+  assert.deepEqual(serverSettings({ ...base, volumeDiscounts: [{ fromRub: 100000, percent: 7 }, { fromRub: 200000, percent: 10 }] }).orders.volumeDiscounts, [
+    { fromKop: '10000000', bp: '700' },
+    { fromKop: '20000000', bp: '1000' },
+  ]);
+  assert.equal('volumeDiscounts' in serverSettings(base).orders, false);
+  assert.equal('volumeDiscounts' in serverSettings({ ...base, volumeDiscounts: [] }).orders, false);
+  for (const bad of [[{ fromRub: 0, percent: 7 }], [{ fromRub: 100, percent: 0 }], [{ fromRub: 100, percent: 101 }], [{ fromRub: 100, percent: 5 }, { fromRub: 100, percent: 7 }]]) {
+    assert.throws(() => serverSettings({ ...base, volumeDiscounts: bad }));
+  }
+});
+
 test('без статусов и со сроком оплаты вне 1–7 дней – ошибка, а не тихая запись', () => {
   assert.throws(() => serverSettings({ signupBonus: 0, maxRedeemPercent: 0, paymentDays: 7, returnDays: 1, levels: [] }));
   assert.throws(() => serverSettings({ signupBonus: 0, maxRedeemPercent: 0, paymentDays: 10, returnDays: 1, levels: [{ id: 'a', title: 'A', fromRub: 0, percent: 1 }] }));
