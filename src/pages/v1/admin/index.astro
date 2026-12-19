@@ -1,7 +1,11 @@
 ---
 /** Админка → Страницы: все страницы магазина по сущностям (Главная, Каталоги с подразделами и карточками,
-    Текстовые, Технические, Фиды) – как в админках Elite Rose и Evolution CB. Каталоги раскрываются. */
+    Текстовые, Технические, Фиды) – как в админках Elite Rose и Evolution CB. Каталоги раскрываются.
+    19.12.2026 (владелец): сверху 4 цифры, поиск и фильтр по сущности, в таблице Заходы, Заявки, Продажи;
+    свёрнутый раздел показывает сумму по всему разделу. Цифры – src/v1/admin/page-stats.ts. */
 import AdminV1 from '../../../layouts/AdminV1.astro';
+import StatCells from '../../../v1/admin/StatCells.astro';
+import { pageStats } from '../../../v1/admin/page-stats';
 import { v1, img, allProducts, allSections, infoPages, sectionName, MENU } from '../../../v1/site';
 const full = (p: string) => new URL(v1(p), Astro.site).href;
 const top = allSections.filter((s) => s.path.split('/').length <= 2 && s.path !== 'catalog');
@@ -12,22 +16,58 @@ const hidden = allProducts.filter((p) => p.hidden).length;
 const total = 1 + allSections.length + allProducts.length - hidden + infoPages.length + tech.length;
 const plural = (n: number, one: string, few: string, many: string) => { const t = n % 100, d = n % 10; return t > 10 && t < 20 ? many : d === 1 ? one : d >= 2 && d <= 4 ? few : many; };
 const order = (p: string) => MENU.findIndex(([, m]) => m === p);
+const st = pageStats();
+const sum = st?.all();
+const P = 0; // период по умолчанию – неделя, как на макете владельца
+const kpis = sum
+  ? [
+      ['Страниц', [total, total, total, total], ''],
+      ['Заходы', sum.v, 'просмотры страниц по Метрике'],
+      ['Заявки / продажи', sum.l.map((l, i) => `${l} / ${sum.s[i]}`), 'заказы на сайте / оплаченные'],
+      ['Конверсия', sum.v.map((v, i) => (v ? ((sum.l[i] / v) * 100).toFixed(2).replace('.', ',') + ' %' : '–')), 'заявки от заходов'],
+    ]
+  : null;
+const q = (...s: (string | undefined)[]) => s.filter(Boolean).join(' ').toLowerCase();
 ---
 
-<AdminV1 title="Страницы" active="pages">
+<AdminV1 title="Страницы" active="pages" demoKeys={[]}>
+  {kpis && (
+    <div class="kpi4">
+      {kpis.map(([t, vals, hint]) => (
+        <div class="panel" style="margin:0">
+          <p class="muted" style="margin:0 0 6px;font-size:12px">{t} {t !== 'Страниц' && <span class="kper">за неделю</span>}</p>
+          <b style="font-size:22px" class="pnum" data-n={(vals as any[]).join('|')} data-sep="|">{(vals as any[])[P].toLocaleString?.('ru-RU') ?? (vals as any[])[P]}</b>
+          {hint && <p class="muted" style="margin:4px 0 0;font-size:11.5px">{hint}</p>}
+        </div>
+      ))}
+    </div>
+  )}
   <div class="tools">
     <h1>Страницы сайта</h1>
     <span class="muted">{total} {plural(total, 'страница', 'страницы', 'страниц')}{hidden ? ` · ${hidden} ${plural(hidden, 'товар скрыт', 'товара скрыто', 'товаров скрыто')}` : ''}</span>
     <a class="btn" href={v1('')} target="_blank">Открыть сайт ↗</a>
   </div>
-  <div class="pages">
-    <div class="phead"><span></span><span>Страница</span><span>Адрес</span><span style="text-align:right">Сущность</span></div>
+  <p class="muted" style="margin:-8px 0 12px">Что на сайте и сколько каждая страница приносит</p>
+  <div class="tools pfilter">
+    <input type="search" id="pq" placeholder="Название или адрес страницы" aria-label="Поиск страницы" />
+    <div class="seg" id="pkind">
+      <button class="on" data-k="">Все</button><button data-k="section">Разделы</button><button data-k="product">Товары</button><button data-k="info">Информация</button>
+    </div>
+    {st && (
+      <div class="seg" id="pper" style="margin-left:auto">
+        <button class="on" data-p="0">Неделя</button><button data-p="1">Месяц</button><button data-p="2">Квартал</button><button data-p="3">Год</button>
+      </div>
+    )}
+  </div>
+  <div class="pages pages--n">
+    <div class="phead"><span></span><span>Страница</span><span>Адрес</span><span class="r">Заходы</span><span class="r">Заявки</span><span class="r">Продажи</span><span style="text-align:right">Сущность</span></div>
 
     <div class="pgroup">Главная <span>1</span></div>
-    <div class="prow">
+    <div class="prow" data-kind="info" data-q="главная /">
       <img class="thumb" src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/concepts/video/milan-mfw2025-street-s.webp`} alt="" />
       <div><span class="pname">Главная</span><div class="muted" style="font-size:12px">Видео, новая коллекция, категории, товары</div></div>
       <a class="purl" href={v1('')} target="_blank">{full('')}</a>
+      <StatCells c={st?.plain('')} />
       <span class="pkind">Главная</span>
     </div>
 
@@ -35,25 +75,28 @@ const order = (p: string) => MENU.findIndex(([, m]) => m === p);
     {
       top.sort((a, b) => order(a.path) - order(b.path)).map((s) => (
         <details class="pcat">
-          <summary class="prow">
+          <summary class="prow" data-kind="section" data-q={q(sectionName(s), s.path, v1(s.path))}>
             {allProducts.find((p) => p.uid === s.uids[0])?.photos[0] ? <img class="thumb" src={img(allProducts.find((p) => p.uid === s.uids[0])!.photos[0].name + '-s')} alt="" loading="lazy" /> : <span class="thumb" />}
-            <div><span class="pname"><i class="caret"></i>{sectionName(s)}</span><div class="muted" style="font-size:12px">{s.uids.length} товаров{subs(s.path).length ? ` · ${subs(s.path).length} подразделов` : ''}</div></div>
+            <div><span class="pname"><i class="caret"></i>{sectionName(s)}</span><div class="muted" style="font-size:12px">{s.uids.length} товаров{subs(s.path).length ? ` · ${subs(s.path).length} подразделов` : ''}<span class="psum"> · сумма по разделу</span></div></div>
             <a class="purl" href={v1(s.path)} target="_blank">{full(s.path)}</a>
+            <StatCells c={st?.section(s.path, s.uids)} />
             <span class="pkind">Каталог</span>
           </summary>
           {subs(s.path).map((x) => (
-            <div class="prow lvl1">
+            <div class="prow lvl1" data-kind="section" data-q={q(sectionName(x), x.title, v1(x.path))}>
               <span></span>
               <div><span class="pname">{sectionName(x)}</span><div class="muted" style="font-size:12px">{x.uids.length} товаров · {x.title}</div></div>
               <a class="purl" href={v1(x.path)} target="_blank">/v1/{x.path}/</a>
+              <StatCells c={st?.section(x.path, x.uids)} />
               <span class="pkind">Подраздел</span>
             </div>
           ))}
           {s.uids.map((u) => allProducts.find((p) => p.uid === u)).filter(Boolean).map((p) => (
-            <div class="prow lvl1">
+            <div class="prow lvl1" data-kind="product" data-q={q(p!.title, p!.kind, v1(p!.path))}>
               {p!.photos[0] ? <img class="thumb" src={img(p!.photos[0].name + '-s')} alt="" loading="lazy" /> : <span class="thumb" />}
               <div><span class="pname">{p!.title}{p!.hidden && <span class="chip" style="margin-left:8px">скрыт</span>}</span><div class="muted" style="font-size:12px">{p!.price.toLocaleString('ru-RU')} ₽</div></div>
               <a class="purl" href={v1(p!.path)} target="_blank">/v1/{p!.path}/</a>
+              <StatCells c={st?.product(p!.uid)} />
               <span class="pkind">Карточка товара</span>
             </div>
           ))}
@@ -63,22 +106,92 @@ const order = (p: string) => MENU.findIndex(([, m]) => m === p);
 
     <div class="pgroup">Текстовые страницы <span>{infoPages.length}</span></div>
     {infoPages.map((pg) => (
-      <div class="prow">
+      <div class="prow" data-kind="info" data-q={q(pg.h1, pg.title, v1(pg.path))}>
         <span></span>
         <div><span class="pname">{pg.h1 || pg.title}</span><div class="muted" style="font-size:12px">{pg.title}</div></div>
         <a class="purl" href={v1(pg.path)} target="_blank">{full(pg.path)}</a>
+        <StatCells c={st?.plain(pg.path)} />
         <span class="pkind">{/policy|personal|offer/.test(pg.path) ? 'Юридическая' : 'Страница'}</span>
       </div>
     ))}
 
     <div class="pgroup">Технические страницы <span>{tech.length + feeds.length}</span></div>
     {[...tech, ...feeds].map(([n, p]) => (
-      <div class="prow">
+      <div class="prow" data-kind="tech" data-q={q(n, p)}>
         <span></span>
         <span class="pname">{n}</span>
         <a class="purl" href={v1(p).replace(/\/$/, p.includes('.') ? '' : '/')} target="_blank">{full(p).replace(/\/$/, p.includes('.') ? '' : '/')}</a>
+        <StatCells c={p.includes('.') ? null : st?.plain(p)} />
         <span class="pkind">{p.includes('.') ? 'Фид' : 'Техническая'}</span>
       </div>
     ))}
+    <p class="pempty muted" hidden style="padding:18px 16px;margin:0">Ничего не нашлось</p>
   </div>
 </AdminV1>
+
+<style is:global>
+  .pages--n .phead,.pages--n .prow{grid-template-columns:64px minmax(0,1fr) 230px 76px 70px 76px 120px}
+  .pages--n .r{text-align:right}
+  .pnum{text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px}
+  .pnum--s{font-weight:600}
+  .pages--n summary .pnum{font-weight:600}
+  .psum{display:none}
+  details.pcat:not([open]) .psum{display:inline}
+  .kper{color:#99a3a0}
+  .pfilter input[type=search]{flex:1 1 260px}
+  .pfilter .seg button{height:34px}
+  @media(max-width:900px){
+    .pages--n .phead,.pages--n .prow{grid-template-columns:44px minmax(0,1fr) 54px 46px 50px}
+    .pages--n .phead>:nth-child(n+4),.pages--n .prow>:nth-child(n+4){display:block}
+    .pages--n .phead>:nth-child(3),.pages--n .prow>:nth-child(3),.pages--n .phead>:nth-child(7),.pages--n .prow>:nth-child(7){display:none}
+    .pages--n .prow>.pkind{display:none}
+    .pages--n .phead{font-size:9.5px;gap:8px}.pages--n .prow{gap:8px;padding:10px 12px}
+    #pper{margin-left:0!important}
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const per = ['неделю', 'месяц', 'квартал', 'год'];
+    let p = 0, kind = '', text = '';
+    const opened = new Set();
+    const nums = () => document.querySelectorAll('.pnum[data-n]');
+    function paint() {
+      nums().forEach((el) => {
+        const raw = el.dataset.n;
+        if (!raw) return;
+        const v = raw.split(el.dataset.sep || ',')[p];
+        el.textContent = /^\d+$/.test(v) ? Number(v).toLocaleString('ru-RU') : v;
+      });
+      document.querySelectorAll('.kper').forEach((el) => (el.textContent = 'за ' + per[p]));
+    }
+    function filter() {
+      const on = Boolean(kind || text);
+      let shown = 0;
+      document.querySelectorAll('.pages--n [data-kind]').forEach((row) => {
+        const ok = (!kind || row.dataset.kind === kind) && (!text || (row.dataset.q || '').includes(text));
+        row.style.display = !on || ok ? '' : 'none';
+        if (ok) shown++;
+      });
+      document.querySelectorAll('.pages--n details.pcat').forEach((d) => {
+        const hit = [...d.querySelectorAll(':scope > .prow')].some((r) => r.style.display !== 'none');
+        if (on && hit && !d.open) { d.open = true; opened.add(d); }
+        if (!on && opened.has(d)) { d.open = false; opened.delete(d); }
+        d.style.display = on && !hit && d.querySelector('summary').style.display === 'none' ? 'none' : '';
+      });
+      document.querySelectorAll('.pages--n .pgroup').forEach((g) => (g.style.display = on ? 'none' : ''));
+      document.querySelector('.pempty').hidden = !on || shown > 0;
+    }
+    document.getElementById('pq')?.addEventListener('input', (e) => { text = e.target.value.trim().toLowerCase(); filter(); });
+    document.getElementById('pkind')?.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      document.querySelectorAll('#pkind button').forEach((x) => x.classList.toggle('on', x === b));
+      kind = b.dataset.k; filter();
+    });
+    document.getElementById('pper')?.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      document.querySelectorAll('#pper button').forEach((x) => x.classList.toggle('on', x === b));
+      p = Number(b.dataset.p); paint();
+    });
+  })();
+</script>
