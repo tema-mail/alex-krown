@@ -1,0 +1,18 @@
+---
+/** Админка → Управление магазином → Клиенты: настоящая админка магазина (shop-modules, apps/admin) внутри общего меню.
+    Свой вход у магазина остаётся; в прототипе (PUBLIC_ADMIN_DEMO=1) она собрана рядом (admin-shop/) и берёт копию с боя у этой страницы. */
+import AdminV1 from '../../../../layouts/AdminV1.astro';
+import { asset } from '../../../../v1/site';
+const demo = import.meta.env.PUBLIC_ADMIN_DEMO === '1';
+const src = demo ? asset('admin-shop/customers/') + '?embed=1' : 'https://admin.alex-krown.com/customers/';
+---
+
+<AdminV1 title="Клиенты" active="clients" demoKeys={["shop"]}>
+  <iframe class="shopframe" src={src} title="Админка магазина – Клиенты"></iframe>
+</AdminV1>
+
+<style is:global>
+  body.uni main:has(.shopframe){padding:0;max-width:none}
+  .shopframe{display:block;width:100%;height:calc(100vh - 52px - 46px);border:0;background:#f3f4f3}
+  @media(max-width:900px){.shopframe{height:calc(100vh - 52px - 46px - 64px)}}
+</style>
