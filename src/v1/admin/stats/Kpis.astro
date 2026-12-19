@@ -1,0 +1,14 @@
+---
+/** Ряд из четырёх цифр сверху раздела статистики (как в «Продажах»). items: [подпись, значение, пояснение?] */
+interface Props { items: [string, string | number, string?][] }
+const { items } = Astro.props;
+---
+<div class="kpi4">
+  {items.map(([t, v, hint]) => (
+    <div class="panel" style="margin:0">
+      <p class="muted" style="margin:0 0 6px;font-size:12px">{t}</p>
+      <b style="font-size:22px">{typeof v === 'number' ? v.toLocaleString('ru-RU') : v}</b>
+      {hint && <p class="muted" style="margin:4px 0 0;font-size:11.5px">{hint}</p>}
+    </div>
+  ))}
+</div>

@@ -1,0 +1,7 @@
+---
+/** Заголовок раздела статистики: название, что показывает и откуда цифры. */
+interface Props { title: string; lead: string; src?: string }
+const { title, lead, src } = Astro.props;
+---
+<div class="tools" style="margin-bottom:4px"><h1>{title}</h1>{src && <span class="muted" style="font-size:12px">{src}</span>}</div>
+<p class="muted" style="margin:0 0 14px">{lead}</p>
