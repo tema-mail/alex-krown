@@ -67,7 +67,12 @@ for (const file of pages) {
   // скрипты из <head> работают с разметкой страницы – переносим их в зашифрованную часть, в конец
   const headScripts = [];
   const head = html.slice(0, h).replace(/<script\b[\s\S]*?<\/script>/g, (m) => (headScripts.push(m), ''));
-  const inner = html.slice(html.indexOf('>', b0) + 1, b1) + headScripts.join('');
-  fs.writeFileSync(file, head + '</head>' + gate(sealRing(inner, ring)) + html.slice(b1 + '</body>'.length));
+  // и скрипты страницы после </body>: Astro ставит <script> страницы там, где он написан – после каркаса, то есть за
+  // </body></html>. Снаружи замка он запускался на форме входа, не находил разметку и больше не запускался
+  // (модуль выполняется один раз): «Метрика» висела на «Загружаю Метрику…» (19.12.2026)
+  const tailScripts = [];
+  const tail = html.slice(b1 + '</body>'.length).replace(/<script\b[\s\S]*?<\/script>/g, (m) => (tailScripts.push(m), ''));
+  const inner = html.slice(html.indexOf('>', b0) + 1, b1) + headScripts.join('') + tailScripts.join('');
+  fs.writeFileSync(file, head + '</head>' + gate(sealRing(inner, ring)) + tail);
 }
 console.log(`Админка закрыта логином и паролем: ${pages.length} стр., входов: ${ring.keys.length}`);
