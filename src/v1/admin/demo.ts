@@ -6,6 +6,7 @@ import path from 'node:path';
 import mockSrc from './demo-mock.js?raw';
 import { asset } from '../site';
 import { stageOf } from './orders-model';
+import { anonymizer } from './demo-anon';
 
 const DIR = path.join(process.cwd(), '.demo-data');
 const read = (f: string) => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
@@ -26,12 +27,15 @@ export function demoData(): Record<string, any> {
       pv[per][p] = (pv[per][p] ?? 0) + r.metrics[0];
     }
   }
+  // покупатели обезличены (demo-anon.ts): заявки и снимок админки магазина – одним проходом, чтобы имена сходились
+  const anon = anonymizer();
+  const [orders, shop] = anon([z.orders, read('shop/shop-snap.json')]);
   cache = {
     at: at.toLocaleString('ru-RU', { timeZone: 'Asia/Novosibirsk', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' НСК',
-    zayavki: { orders: z.orders, at: at.toISOString() },
+    zayavki: { orders, at: at.toISOString() },
     metrika: read('metrika.json'),
     promo: has('promo.json') ? read('promo.json').promotions : [],
-    shop: read('shop/shop-snap.json'),
+    shop,
     pv,
   };
   return cache;
