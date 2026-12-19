@@ -1,0 +1,56 @@
+---
+/** Админка → Статистика → ИИ видимость (прототип 19.12.2026): советуют ли бренд нейросети, когда их спрашивают
+    про одежду. Источник – Semantica BI: одни и те же вопросы покупателей задаются 9 нейросетям, в ответе ищется
+    упоминание ALEX KROWN. Вопросы с названием бренда считаются отдельно – там упоминание ожидаемо. */
+import AdminV1 from '../../../layouts/AdminV1.astro';
+import Kpis from '../../../v1/admin/stats/Kpis.astro';
+import Head from '../../../v1/admin/stats/Head.astro';
+import { aiData } from '../../../v1/admin/stats-data';
+const a = import.meta.env.PUBLIC_ADMIN_DEMO === '1' ? aiData() : null;
+const pc = (m: number, n: number) => (n ? Math.round((m / n) * 100) : 0);
+---
+
+<AdminV1 title="ИИ видимость" active="ai">
+  <Head title="ИИ видимость" lead="Советуют ли бренд нейросети, когда покупатель спрашивает про одежду." src={a ? `Semantica BI · проверка ${a.date}` : ''} />
+  {!a ? <p class="panel">Цифры появятся после подключения Semantica BI.</p> : (
+    <>
+      <Kpis items={[
+        ['Вопросов покупателей', a.prompts, `${a.checks.toLocaleString('ru-RU')} ответов нейросетей`],
+        ['Бренд упомянут', a.share, `${a.mentions} ответов из ${a.checks.toLocaleString('ru-RU')}`],
+        ['Без бренда в вопросе', `${a.unbrandedHit} из ${a.unbranded.length}`, 'вопросов, где бренд назван сам'],
+        ['Нейросетей', a.providers.length, 'Алиса, GigaChat, ChatGPT и другие'],
+      ]} />
+      <div class="panel">
+        <h2>По нейросетям</h2>
+        <div class="tw"><table class="vt st">
+          <thead><tr><th>Нейросеть</th><th class="r">Вопросов</th><th class="r">Упоминаний</th><th style="width:40%">Доля ответов с брендом</th></tr></thead>
+          <tbody>{a.providers.map((p) => (
+            <tr><td>{p.name}</td><td class="r">{p.n}</td><td class="r"><b>{p.m}</b></td><td><span class="bar"><i style={`width:${pc(p.m, p.n)}%`}></i></span> {pc(p.m, p.n)} %</td></tr>
+          ))}</tbody>
+        </table></div>
+      </div>
+      <div class="panel">
+        <h2>Где бренд назвали <span class="muted" style="font-weight:400;font-size:13px">· {a.hits.length} вопросов</span></h2>
+        <div class="tw"><table class="vt st">
+          <thead><tr><th>Вопрос покупателя</th><th class="r">Нейросетей</th><th>Кто назвал</th></tr></thead>
+          <tbody>{a.hits.map((h) => (
+            <tr><td>{h.q}{h.branded && <span class="tag" style="margin-left:6px">с брендом</span>}</td><td class="r"><b>{h.m.length}</b> из {h.n}</td><td class="muted" style="font-size:12px">{h.m.join(', ')}</td></tr>
+          ))}</tbody>
+        </table></div>
+      </div>
+      <div class="panel">
+        <div class="tools" style="margin-bottom:10px">
+          <h2 style="margin:0 auto 0 0">Где бренда нет <span class="muted" style="font-weight:400;font-size:13px">· {a.miss.length} вопросов без названия бренда</span></h2>
+          <input type="search" data-filter="aimiss" placeholder="Найти вопрос" />
+        </div>
+        <p class="muted" style="margin:0 0 8px;font-size:12.5px">Сюда – ответы на сайте: страницы и вопросы-ответы, которые нейросети смогут процитировать.</p>
+        <div class="tw"><table class="vt st" id="aimiss">
+          <thead><tr><th>Вопрос покупателя</th><th class="r">Ответов</th></tr></thead>
+          <tbody>{a.miss.map((h, i) => <tr class={i >= 30 ? 'more' : ''}><td>{h.q}</td><td class="r">{h.n}</td></tr>)}</tbody>
+        </table></div>
+        {a.miss.length > 30 && <button class="btn st-more" type="button" data-more="aimiss">Показать все {a.miss.length}</button>}
+      </div>
+      {a.second && <p class="muted" style="font-size:12px">Ещё одна проверка того же дня: {a.second.prompts} вопросов, {a.second.checks} ответов в 11 нейросетях, упоминаний {a.second.mentions}.</p>}
+    </>
+  )}
+</AdminV1>

@@ -1,0 +1,26 @@
+---
+/** Админка → Статистика → Рекомендации (прототип 19.12.2026): что поправить на сайте – по важности.
+    Правила считаются скриптом по настоящим данным (заказы, товары, поиск, нейросети, Метрика, блог) –
+    src/v1/admin/stats-data.ts → recsData(). Нейросеть не нужна (правило владельца: админки – скриптами). */
+import AdminV1 from '../../../layouts/AdminV1.astro';
+import Head from '../../../v1/admin/stats/Head.astro';
+import { recsData, LEVEL_NAME } from '../../../v1/admin/stats-data';
+import { v1 } from '../../../v1/site';
+const recs = import.meta.env.PUBLIC_ADMIN_DEMO === '1' ? recsData() : [];
+const cnt = (l: string) => recs.filter((r) => r.level === l).length;
+---
+
+<AdminV1 title="Рекомендации" active="recs">
+  <Head title="Рекомендации" lead="Что поправить на сайте – по важности. Считается каждый день по заказам, товарам, поиску и Метрике." src={recs.length ? `срочно ${cnt('urgent')} · важно ${cnt('important')} · можно ${cnt('maybe')}` : ''} />
+  {!recs.length ? <p class="panel">Пока замечаний нет.</p> : (
+    <div class="panel recs">
+      {recs.map((r) => (
+        <div class="rec">
+          <span class={`tag rec--${r.level}`}>{LEVEL_NAME[r.level]}</span>
+          <div style="flex:1;min-width:0"><b>{r.title}</b><div class="muted" style="font-size:13px;margin-top:2px">{r.why}</div></div>
+          <a class="btn" href={v1(r.href)}>{r.where} →</a>
+        </div>
+      ))}
+    </div>
+  )}
+</AdminV1>

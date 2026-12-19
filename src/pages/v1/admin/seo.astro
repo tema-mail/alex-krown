@@ -1,0 +1,83 @@
+---
+/** Админка → Статистика → SEO-позиции (прототип 19.12.2026): где сайт в выдаче по запросам покупателей.
+    Яндекс – аналитика запросов Вебмастера (последние 14 дней, у Вебмастера дольше не хранится по запросам),
+    Google – Search Console за неделю, месяц, квартал, год. На бою – тот же снимок службой сервера раз в сутки. */
+import AdminV1 from '../../../layouts/AdminV1.astro';
+import Kpis from '../../../v1/admin/stats/Kpis.astro';
+import Head from '../../../v1/admin/stats/Head.astro';
+import { seoData, PER_NAME } from '../../../v1/admin/stats-data';
+import { v1 } from '../../../v1/site';
+const demo = import.meta.env.PUBLIC_ADMIN_DEMO === '1';
+const s = demo ? seoData() : null;
+const n = (x: number) => Math.round(x).toLocaleString('ru-RU');
+const pos = (x: number | null) => (x == null ? '–' : x.toFixed(1).replace('.', ','));
+const d = (x?: string) => (x ? x.slice(8, 10) + '.' + x.slice(5, 7) : '');
+const top10 = s ? s.yandex.filter((r) => r.pos != null && r.pos <= 10).length : 0;
+const yShows = s ? s.yandex.reduce((a, r) => a + r.shows, 0) : 0;
+const yClicks = s ? s.yandex.reduce((a, r) => a + r.clicks, 0) : 0;
+const gm = s?.google[1].total;
+const page = (u: string) => v1(u.replace(/^\/+|\/+$/g, ''));
+---
+
+<AdminV1 title="SEO-позиции" active="seo">
+  <Head title="SEO-позиции" lead="Где сайт в выдаче по запросам покупателей: показы, клики, позиция и какая страница отвечает." src={s ? `Вебмастер ${d(s.yFrom)}–${d(s.yTo)} · Search Console` : ''} />
+  {!s ? <p class="panel">Цифры появятся после подключения службы поиска на сервере.</p> : (
+    <>
+      <Kpis items={[
+        ['Запросов в Яндексе', s.yandex.length, `за ${d(s.yFrom)}–${d(s.yTo)}`],
+        ['В топ-10 Яндекса', top10, `показов ${n(yShows)} · кликов ${n(yClicks)}`],
+        ['Клики из Google', gm ? n(gm.clicks) : '–', gm ? `за месяц · показов ${n(gm.impressions)}` : ''],
+        ['Позиция в Google', gm ? pos(gm.position) : '–', gm ? `средняя · CTR ${(gm.ctr * 100).toFixed(1).replace('.', ',')} %` : ''],
+      ]} />
+
+      <div class="panel">
+        <div class="tools" style="margin-bottom:10px">
+          <h2 style="margin:0 auto 0 0">Яндекс <span class="muted" style="font-weight:400;font-size:13px">· {d(s.yFrom)}–{d(s.yTo)}</span></h2>
+          <input type="search" data-filter="yq" placeholder="Найти запрос или страницу" />
+        </div>
+        <div class="tw"><table class="vt st" id="yq">
+          <thead><tr><th>Запрос</th><th class="r">Спрос в мес.</th><th class="r">Показы</th><th class="r">Клики</th><th class="r">Позиция</th><th>Страница</th></tr></thead>
+          <tbody>
+            {s.yandex.slice(0, 300).map((r, i) => (
+              <tr class={i >= 40 ? 'more' : ''}>
+                <td>{r.q}</td><td class="r">{n(r.demand)}</td><td class="r">{n(r.shows)}</td><td class="r"><b>{n(r.clicks)}</b></td>
+                <td class="r"><span class={`pos ${r.pos == null ? '' : r.pos <= 3 ? 'p3' : r.pos <= 10 ? 'p10' : r.pos <= 20 ? 'p20' : ''}`}>{pos(r.pos)}</span></td>
+                <td><a class="purl" href={page(r.url)} target="_blank">{r.url}</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+        <button class="btn st-more" type="button" data-more="yq">Показать все {Math.min(300, s.yandex.length)}</button>
+      </div>
+
+      <div class="panel" data-perwrap>
+        <div class="tools" style="margin-bottom:10px">
+          <h2 style="margin:0 auto 0 0">Google</h2>
+          <div class="seg" data-perseg>{PER_NAME.map((t, i) => <button type="button" class={i === 1 ? 'on' : ''} data-p={i}>{t}</button>)}</div>
+        </div>
+        {s.google.map((g, i) => (
+          <div data-per={i} hidden={i !== 1}>
+            <p class="muted" style="margin:0 0 8px;font-size:12.5px">{d(g.from)}.{g.from?.slice(0, 4)} – {d(g.to)}.{g.to?.slice(0, 4)} · кликов {g.total ? n(g.total.clicks) : 0} · показов {g.total ? n(g.total.impressions) : 0} · позиция {g.total ? pos(g.total.position) : '–'}</p>
+            <div class="tw"><table class="vt st">
+              <thead><tr><th>Запрос</th><th class="r">Клики</th><th class="r">Показы</th><th class="r">CTR</th><th class="r">Позиция</th><th>Страница</th></tr></thead>
+              <tbody>
+                {g.rows.slice(0, 60).map((r) => (
+                  <tr><td>{r.q}</td><td class="r"><b>{n(r.clicks)}</b></td><td class="r">{n(r.shows)}</td><td class="r">{(r.ctr * 100).toFixed(1).replace('.', ',')} %</td>
+                    <td class="r"><span class={`pos ${r.pos <= 3 ? 'p3' : r.pos <= 10 ? 'p10' : r.pos <= 20 ? 'p20' : ''}`}>{pos(r.pos)}</span></td>
+                    <td><a class="purl" href={page(r.url)} target="_blank">{r.url}</a></td></tr>
+                ))}
+              </tbody>
+            </table></div>
+          </div>
+        ))}
+      </div>
+
+      {s.wm && (
+        <div class="panel">
+          <h2>Сайт в Яндексе</h2>
+          <Kpis items={[['ИКС', s.wm.sqi], ['Страниц в поиске', s.wm.searchable_pages_count], ['Исключено из поиска', s.wm.excluded_pages_count, 'дубли, перенаправления, служебные'], ['Замечания Вебмастера', Object.values(s.wm.site_problems ?? {}).reduce((a: number, x: any) => a + x, 0) as number, 'возможные проблемы']]} />
+        </div>
+      )}
+    </>
+  )}
+</AdminV1>

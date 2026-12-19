@@ -1,0 +1,48 @@
+---
+/** Админка → Статистика → Поведение (прототип 19.12.2026): как люди ведут себя на сайте – с чего заходят, сколько
+    смотрят, где уходят. Источник – Яндекс Метрика (устройства и страницы входа, без роботов), 4 периода. */
+import AdminV1 from '../../../layouts/AdminV1.astro';
+import Kpis from '../../../v1/admin/stats/Kpis.astro';
+import Head from '../../../v1/admin/stats/Head.astro';
+import { behaviorData, mmss, PER_NAME } from '../../../v1/admin/stats-data';
+import { v1 } from '../../../v1/site';
+const b = import.meta.env.PUBLIC_ADMIN_DEMO === '1' ? behaviorData() : null;
+const n = (x: number) => Math.round(x).toLocaleString('ru-RU');
+const f1 = (x: number) => x.toFixed(1).replace('.', ',');
+const d = (x?: string) => (x ? x.slice(8, 10) + '.' + x.slice(5, 7) : '');
+---
+
+<AdminV1 title="Поведение" active="behavior">
+  <Head title="Поведение" lead="Как люди ведут себя на сайте: с какого устройства, с какой страницы заходят, сколько смотрят и где уходят." src="Яндекс Метрика, без роботов" />
+  {!b ? <p class="panel">Цифры появятся после подключения Метрики.</p> : (
+    <div data-perwrap>
+      <div class="tools" style="justify-content:flex-end">
+        <div class="seg" data-perseg>{PER_NAME.map((t, i) => <button type="button" class={i === 1 ? 'on' : ''} data-p={i}>{t}</button>)}</div>
+      </div>
+      {b.map((x, i) => (
+        <div data-per={i} hidden={i !== 1}>
+          <p class="muted" style="margin:-6px 0 10px;font-size:12.5px">{d(x.from)}–{d(x.to)} · визитов {n(x.kpi.visits)}</p>
+          <Kpis items={[['С телефона', x.kpi.mobile, 'доля визитов'], ['Время на сайте', x.kpi.time, 'в среднем за визит'], ['Глубина', `${x.kpi.depth} стр.`, 'страниц за визит'], ['Отказы', x.kpi.bounce, 'ушли сразу, меньше 15 секунд']]} />
+          <div class="panel">
+            <h2>Устройства</h2>
+            <div class="tw"><table class="vt st">
+              <thead><tr><th>Устройство</th><th class="r">Визиты</th><th class="r">Отказы</th><th class="r">Время</th><th class="r">Глубина</th><th class="r">Новые</th></tr></thead>
+              <tbody>{x.devices.map((r: any) => <tr><td>{r.name}</td><td class="r"><b>{n(r.visits)}</b></td><td class="r">{Math.round(r.bounce)} %</td><td class="r">{mmss(r.time)}</td><td class="r">{f1(r.depth)}</td><td class="r">{Math.round(r.fresh)} %</td></tr>)}</tbody>
+            </table></div>
+          </div>
+          <div class="panel">
+            <h2>Страницы входа</h2>
+            <p class="muted" style="margin:-6px 0 8px;font-size:12.5px">С какой страницы начинается визит. Высокие отказы на странице с заходами – первым делом смотреть её.</p>
+            <div class="tw"><table class="vt st">
+              <thead><tr><th>Страница</th><th class="r">Визиты</th><th class="r">Отказы</th><th class="r">Время</th><th class="r">Глубина</th></tr></thead>
+              <tbody>{x.entries.map((r: any) => (
+                <tr><td><a class="purl" href={v1(String(r.url).replace(/^\/+|\/+$/g, ''))} target="_blank">{r.url}</a></td><td class="r"><b>{n(r.visits)}</b></td>
+                  <td class="r"><span class={r.bounce >= 40 && r.visits >= 10 ? 'pos bad' : ''}>{Math.round(r.bounce)} %</span></td><td class="r">{mmss(r.time)}</td><td class="r">{f1(r.depth)}</td></tr>
+              ))}</tbody>
+            </table></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )}
+</AdminV1>
