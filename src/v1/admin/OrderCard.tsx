@@ -26,8 +26,9 @@ export default function OrderCard({ order: o, all, mode, onSaved, onClose, onOpe
   const paid = isPaid(o);
   const goods = o.items.reduce((s, i) => s + i.price * i.qty, 0);
   const promoRub = o.promoRub ?? 0;
+  const volumeRub = o.volumeRub ?? 0;
   /* доставка (+) или списанные баллы (−) – итог как на сервере; скидка по промокоду – своей строкой */
-  const extra = Math.round((o.total - goods + promoRub) * 100) / 100;
+  const extra = Math.round((o.total - goods + volumeRub + promoRub) * 100) / 100;
   const others = samePhone(o, all);
   const phone = (o.phone || '').replace(/[^\d+]/g, '');
   const stage = stageOf(o);
@@ -97,6 +98,7 @@ export default function OrderCard({ order: o, all, mode, onSaved, onClose, onOpe
                 const s = splitSize(i.title);
                 return <tr><td>{s.title}</td><td class="muted">{s.size || ''}</td><td>{i.qty} шт.</td><td style="text-align:right">{rub(i.price * i.qty)}</td></tr>;
               })}
+              {volumeRub > 0 && <tr><td colSpan={3}>Скидка за сумму заказа{o.volumePercent ? ` ${o.volumePercent}%` : ''}</td><td style="text-align:right">−{rub(volumeRub)}</td></tr>}
               {o.promoCode && <tr><td colSpan={3}>Промокод <b>{o.promoCode}</b>{promoRub > 0 ? '' : ' (на доставку)'}</td><td style="text-align:right">{promoRub > 0 ? `−${rub(promoRub)}` : ''}</td></tr>}
               {extra > 0 && <tr><td colSpan={3}>Доставка</td><td style="text-align:right">{rub(extra)}</td></tr>}
               {extra < 0 && <tr><td colSpan={3}>Списано баллами</td><td style="text-align:right">−{rub(-extra)}</td></tr>}
