@@ -1,21 +1,76 @@
 ---
-/** Каркас админки магазина «Вариант 1»: вкладки и шапка как в кабинете Elite Rose (эталон), адрес сайта справа. Закрыта от поиска.
-    Острова (Preact) – src/v1/admin/; сохранение каталога – через службу сайта ak-save (src/v1/admin/save.ts). */
+/** Единая админка ALEX KROWN (решение владельца 15.12.2026): разделы «Сайт», «Статистика», «Управление магазином».
+    Компьютер – боковое меню (вариант «Б»), сворачивается в полоску иконок, в самом низу – переключатель на меню
+    сверху (вариант «А»); выбор помнится. Телефон – только «Б»: меню по ☰, внизу быстрые Заявки, Продажи, Заказы.
+    Внутренности готовых разделов не трогаем – меняется только каркас вокруг них.
+    Острова (Preact) – src/v1/admin/; сохранение каталога – через службу сайта ak-save (src/v1/admin/save.ts).
+    PUBLIC_ADMIN_DEMO=1 – сборка прототипа: данные с боя внутри страницы (страница шифруется замком), сохранение выключено. */
 import '../styles/admin.css';
+import '../styles/admin-uni.css';
 import { v1, asset, allProducts } from '../v1/site';
-type Tab = 'pages' | 'products' | 'leads' | 'sales' | 'bonus' | 'metrika';
-interface Props { title: string; active: Tab }
-const { title, active } = Astro.props;
+import { demoBoot } from '../v1/admin/demo';
+import { recsData } from '../v1/admin/stats-data';
+
+export type Tab =
+  | 'pages' | 'products' | 'leads' | 'sales'
+  | 'metrika' | 'seo' | 'ai' | 'behavior' | 'recs'
+  | 'orders' | 'clients' | 'promo' | 'loyalty' | 'bonus';
+interface Props { title: string; active: Tab; autoMini?: boolean; demoKeys?: string[] }
+const { title, active, autoMini = false, demoKeys = [] } = Astro.props;
 const site = new URL(v1(''), Astro.site).href;
-const tabs: [Tab, string, string, string][] = [
-  ['pages', 'admin', 'Страницы сайта', ''],
-  ['products', 'admin/products', 'Товары', String(allProducts.length)],
-  ['leads', 'admin/leads', 'Заявки', ''],
-  ['sales', 'admin/sales', 'Продажи', ''],
-  ['bonus', 'admin/bonus', 'Бонусы', ''],
-  ['metrika', 'admin/metrika', 'Метрика', ''],
-  // Позиции, Рекомендации, SEO-аналитика, Точка А – убраны по слову владельца 11.12.2026
+const demo = import.meta.env.PUBLIC_ADMIN_DEMO === '1';
+const boot = demo ? demoBoot(demoKeys) : null;
+const recsN = demo ? recsData().filter((r) => r.level !== 'maybe').length : 0;
+
+type Item = [Tab, string, string, string?];
+const SECTIONS: { id: string; title: string; lock?: boolean; items: Item[] }[] = [
+  { id: 'site', title: 'Сайт', items: [
+    ['pages', 'admin', 'Страницы сайта'],
+    ['products', 'admin/products', 'Товары', String(allProducts.length)],
+    ['leads', 'admin/leads', 'Заявки', boot?.badges.leads],
+    ['sales', 'admin/sales', 'Продажи'],
+  ] },
+  { id: 'stats', title: 'Статистика', items: [
+    ['metrika', 'admin/metrika', 'Метрика'],
+    ['seo', 'admin/seo', 'SEO-позиции'],
+    ['ai', 'admin/ai', 'ИИ видимость'],
+    ['behavior', 'admin/behavior', 'Поведение'],
+    ['recs', 'admin/recs', 'Рекомендации', recsN ? String(recsN) : undefined],
+  ] },
+  { id: 'shop', title: 'Управление магазином', lock: true, items: [
+    ['orders', 'admin/shop/orders', 'Заказы', boot?.badges.orders],
+    ['clients', 'admin/shop/clients', 'Клиенты'],
+    ['promo', 'admin/shop/promo', 'Промокоды'],
+    ['loyalty', 'admin/shop/loyalty', 'Система лояльности'],
+  ] },
 ];
+const href = (p: string) => v1(p);
+const cur = SECTIONS.find((s) => s.items.some((i) => i[0] === active)) ?? SECTIONS[0];
+const curItem = cur.items.find((i) => i[0] === active);
+const IC: Record<string, string> = {
+  pages: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+  products: '<path d="M8 3l-5 4 2 4 3-1v11h8V10l3 1 2-4-5-4c-1 2-2.5 3-4 3S9 5 8 3z"/>',
+  leads: '<path d="M4 5h16v11H8l-4 4V5z"/>',
+  sales: '<path d="M3 12h4l3 7 4-14 3 7h4"/>',
+  metrika: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  seo: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+  ai: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/>',
+  behavior: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  recs: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  orders: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  clients: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.5 5.2"/>',
+  promo: '<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v8a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2z"/><path d="M9.5 14.5l5-5"/>',
+  loyalty: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>',
+  collapse: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15.5 10l-2 2 2 2"/>',
+  expand: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13.5 10l2 2-2 2"/>',
+  top: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>',
+  side: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+};
+const svg = (k: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+const quick: Item[] = [SECTIONS[0].items[2], SECTIONS[0].items[3], SECTIONS[2].items[0]];
+const logout = "try{sessionStorage.removeItem('ak_admin_auth');localStorage.removeItem('ak_admin_keep');localStorage.removeItem('ak_metrika_cache')}catch(e){};location.reload()";
 ---
 
 <!doctype html>
@@ -26,17 +81,95 @@ const tabs: [Tab, string, string, string][] = [
     <meta name="robots" content="noindex, nofollow" />
     <title>{title} – админка ALEX KROWN</title>
     <link rel="icon" href={asset('concepts/img/logo.svg')} type="image/svg+xml" />
+    {/* вид меню – до отрисовки, чтобы не мигало: ak_nav = b|a, ak_nav_mini = 1 – свёрнуто; на «Товарах» – свёрнуто сразу */}
+    <script is:inline define:vars={{ autoMini }}>
+      (function () {
+        var d = document.documentElement, n = 'b', m = '0';
+        try { n = localStorage.getItem('ak_nav') || 'b'; m = localStorage.getItem('ak_nav_mini') || '0'; } catch (e) {}
+        d.classList.add('uni'); /* каркас – по классу на html: замок входа подменяет содержимое страницы, а класс body остаётся от формы входа */
+        d.dataset.nav = n === 'a' ? 'a' : 'b';
+        if (m === '1' || autoMini) d.classList.add('mini');
+      })();
+    </script>
+    {boot && <script is:inline set:html={boot.script} />}
   </head>
-  <body class="adm">
-    <nav class="topnav" aria-label="Разделы админки">
-      <span class="brand"><img src={asset('concepts/img/logo.svg')} alt="" style="border-radius:0;width:auto;height:28px" />ALEX KROWN</span>
-      {tabs.map(([key, href, label, n]) => (
-        <a class:list={['tab', { on: active === key }]} href={v1(href)}>{label}{n && <span class="n">{n}</span>}</a>
-      ))}
-      <span class="site">Сайт: <a href={site} target="_blank" rel="noopener">{site.replace(/^https?:\/\//, '')}</a></span>
-      {/* выход из кабинета (вход – scripts/lock-admin.mjs, помнится до закрытия вкладки, с галочкой – и после), как «Выйти» у EV; стирает оба входа */}
-      <button type="button" class="logout" onclick="try{sessionStorage.removeItem('ak_admin_auth');localStorage.removeItem('ak_admin_keep');localStorage.removeItem('ak_metrika_cache')}catch(e){};location.reload()" style="background:none;border:0;color:rgba(255,255,255,.75);font:inherit;font-size:13px;cursor:pointer;padding:0">Выйти</button>
+  <body class="adm uni">
+    <aside class="uside" aria-label="Разделы админки">
+      <a class="ulogo" href={href('admin')}><img src={asset('concepts/img/logo.svg')} alt="" /><span>ALEX KROWN</span><small>админка</small></a>
+      <nav class="ulist">
+        {SECTIONS.map((s) => (
+          <>
+            <h4><span>{s.title}</span>{s.lock && <i set:html={svg('lock')} />}</h4>
+            {s.items.map(([k, p, t, n]) => (
+              <a class:list={['uit', { on: k === active, has: !!n && k !== 'products' }]} href={href(p)} title={t}>
+                <i set:html={svg(k)} /><span class="ut">{t}</span>{n && <b class="uc">{n}</b>}
+              </a>
+            ))}
+          </>
+        ))}
+      </nav>
+      <div class="ufoot">
+        <button type="button" class="ubtn" data-mini title="Свернуть или развернуть меню"><i class="i-col" set:html={svg('collapse')} /><i class="i-exp" set:html={svg('expand')} /><span>Свернуть меню</span></button>
+        <div class="uswitch"><span>Меню</span><span class="useg"><button type="button" class="on" data-nav="b">Сбоку</button><button type="button" data-nav="a">Сверху</button></span></div>
+        <button type="button" class="ubtn uswitch-mini" data-nav="a" title="Меню сверху"><i set:html={svg('top')} /></button>
+      </div>
+    </aside>
+
+    <div class="ucol">
+      <header class="utop">
+        <button type="button" class="uburger" data-drawer aria-label="Меню" set:html={svg('menu')} />
+        <nav class="usecs" aria-label="Разделы">
+          <a class="ulogo-a" href={href('admin')}><img src={asset('concepts/img/logo.svg')} alt="" />ALEX KROWN</a>
+          {SECTIONS.map((s) => <a class:list={['usec', { on: s === cur }]} href={href(s.items[0][1])}>{s.title}{s.lock && <i set:html={svg('lock')} />}</a>)}
+        </nav>
+        <div class="ucrumbs"><span>{cur.title}</span> › <b>{curItem?.[2] ?? title}</b></div>
+        <span class="usite">Сайт: <a href={site} target="_blank" rel="noopener">{site.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></span>
+        <button type="button" class="uback" data-nav="b" title="Вернуть боковое меню"><i set:html={svg('side')} />Меню сбоку</button>
+        <button type="button" class="ulogout" onclick={logout}>Выйти</button>
+      </header>
+      <nav class="usub" aria-label="Страницы раздела">
+        {cur.items.map(([k, p, t, n]) => <a class:list={{ on: k === active }} href={href(p)}>{t}{n && k !== 'products' && <b class="uc">{n}</b>}</a>)}
+      </nav>
+      {demo && <p class="udemo">Прототип единой админки: данные – копия с боя на {boot?.at}, кнопки работают, но ничего не сохраняют.</p>}
+      <main><slot /></main>
+    </div>
+
+    <nav class="utab" aria-label="Быстрые разделы">
+      {quick.map(([k, p, t, n]) => <a class:list={{ on: k === active }} href={href(p)}><i set:html={svg(k)} /><span>{t}</span>{n && <b>{n}</b>}</a>)}
+      <button type="button" data-drawer><i set:html={svg('menu')} /><span>Меню</span></button>
     </nav>
-    <main><slot /></main>
+    <div class="ushade" data-drawer-close></div>
+
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+        /* разделы статистики: переключатель периода, «показать все», поиск по таблице */
+        document.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-perseg] button'), m = e.target.closest('[data-more]');
+          if (b) {
+            var w = b.closest('[data-perwrap]'), p = b.getAttribute('data-p');
+            b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+            w.querySelectorAll('[data-per]').forEach(function (x) { x.hidden = x.getAttribute('data-per') !== p; });
+          }
+          if (m) { var tb = document.getElementById(m.getAttribute('data-more')); if (tb) tb.classList.add('all'); m.remove(); }
+        });
+        document.addEventListener('input', function (e) {
+          var t = e.target, id = t.getAttribute && t.getAttribute('data-filter');
+          if (!id) return;
+          var q = t.value.trim().toLowerCase(), tb = document.getElementById(id);
+          tb.classList.toggle('all', !!q);
+          tb.querySelectorAll('tbody tr').forEach(function (r) { r.hidden = !!q && r.textContent.toLowerCase().indexOf(q) < 0; });
+        });
+        document.addEventListener('click', function (e) {
+          var t = e.target.closest('[data-mini],[data-nav],[data-drawer],[data-drawer-close]');
+          if (!t) return;
+          if (t.hasAttribute('data-mini')) { var on = !d.classList.contains('mini'); d.classList.toggle('mini', on); set('ak_nav_mini', on ? '1' : '0'); }
+          else if (t.hasAttribute('data-nav')) { d.dataset.nav = t.getAttribute('data-nav'); set('ak_nav', d.dataset.nav); }
+          else if (t.hasAttribute('data-drawer')) d.classList.add('drawer');
+          else d.classList.remove('drawer');
+        });
+      })();
+    </script>
   </body>
 </html>

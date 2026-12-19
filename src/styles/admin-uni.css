@@ -1,0 +1,124 @@
+/* Единая админка (решение владельца 15.12.2026): каркас вокруг готовых разделов – боковое меню «Б» с иконками,
+   сворачивание в полоску, переключатель на меню сверху «А»; телефон – только «Б». Цвет каркаса – #005653
+   (правило админок – всё зелёное), внутренности разделов – как были. */
+:root{--ug:#005653;--ugh:#003f3d;--uga:#8fe3d6;--ugl:#e6f2f1;--uw:248px;--uwm:68px}
+html.uni body{display:grid;grid-template-columns:var(--uw) minmax(0,1fr);min-height:100vh}
+html.uni.mini body{grid-template-columns:var(--uwm) minmax(0,1fr)}
+.uside{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--ug);color:#fff;padding:14px 12px 12px;z-index:40}
+.ulogo{display:flex;align-items:center;gap:9px;padding:4px 8px 10px;text-decoration:none;color:#fff;font-weight:700;letter-spacing:.06em;font-size:14px;white-space:nowrap}
+.ulogo img{width:26px;height:26px;flex:none}
+.ulogo small{font-weight:500;letter-spacing:0;opacity:.7;font-size:12px}
+.ulist{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;margin:0 -4px;padding:0 4px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+.ulist h4{display:flex;align-items:center;justify-content:space-between;margin:11px 10px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;opacity:.6}
+.ulist h4 i svg{width:12px;height:12px}
+.uit{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:8px;text-decoration:none;color:rgba(255,255,255,.86)!important;font-size:13.5px;position:relative}
+.uit:hover{background:rgba(255,255,255,.08)}
+.uit.on{background:rgba(143,227,214,.18);color:#fff!important;font-weight:600;box-shadow:inset 3px 0 0 var(--uga)}
+.uit i{width:20px;height:20px;flex:none;display:grid;place-items:center}
+.uit i svg,.ubtn i svg{width:19px;height:19px}
+.ut{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uc{font-size:11px;font-weight:600;background:rgba(255,255,255,.18);border-radius:8px;padding:0 6px;line-height:17px}
+.ufoot{display:flex;flex-direction:column;gap:6px;padding-top:10px;margin-top:8px;border-top:1px solid rgba(255,255,255,.15)}
+.ubtn{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:rgba(255,255,255,.82);padding:8px 10px;border-radius:8px;font-size:13px;text-align:left}
+.ubtn:hover{background:rgba(255,255,255,.08);color:#fff}
+.ubtn .i-exp,.uswitch-mini{display:none}
+.uswitch{display:flex;align-items:center;gap:8px;padding:2px 10px;font-size:12px;color:rgba(255,255,255,.65)}
+.useg{display:inline-flex;margin-left:auto;background:rgba(0,0,0,.2);border-radius:8px;padding:2px}
+.useg button{border:0;background:none;color:rgba(255,255,255,.82);padding:4px 10px;border-radius:6px;font-size:12px}
+.useg button.on{background:var(--uga);color:#0c2a28;font-weight:600}
+/* свёрнуто */
+html.mini .uside{padding:14px 8px 12px}
+html.mini .ulogo{justify-content:center;padding:4px 0 10px}
+html.mini .ulogo span,html.mini .ulogo small,html.mini .ut,html.mini .uc,html.mini .ubtn span,html.mini .uswitch{display:none}
+html.mini .ulist{scrollbar-width:none}
+html.mini .ulist h4{height:1px;margin:9px 8px;padding:0;background:rgba(255,255,255,.18);overflow:hidden;color:transparent}
+html.mini .uit{justify-content:center;padding:8px 0}
+html.mini .uit.has::after{content:"";position:absolute;top:5px;right:12px;width:8px;height:8px;border-radius:50%;background:var(--uga)}
+html.mini .ubtn{justify-content:center;padding:9px 0}
+html.mini .ubtn .i-col{display:none}html.mini .ubtn .i-exp{display:grid}
+html.mini .uswitch-mini{display:flex}
+/* правая колонка */
+.ucol{min-width:0;display:flex;flex-direction:column}
+.utop{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;min-height:52px;padding:0 20px;background:#fff;border-bottom:1px solid #e2e5e3;font-size:13px}
+.ucrumbs{color:#77817e;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ucrumbs b{color:#1e1e1e}
+.usite{color:#77817e;white-space:nowrap}.usite a{color:var(--ug)}
+.ulogout{height:34px;padding:0 14px;border:1px solid #d9dedc;border-radius:8px;background:#fff;color:#1e1e1e;font-size:13px}
+.uburger,.usecs,.uback,.usub,.utab,.ushade{display:none}
+.udemo{margin:12px 20px 0;padding:9px 14px;border:1px solid #c7e1de;background:var(--ugl);color:#174b48;border-radius:10px;font-size:13px}
+html.uni body main{width:100%}
+.adm .pa__side{top:66px}
+/* вид «А»: разделы сверху, под ними страницы раздела */
+@media(min-width:901px){
+  html.uni[data-nav=a] body{grid-template-columns:minmax(0,1fr)}
+  html[data-nav=a] .uside{display:none}
+  html[data-nav=a] .utop{background:var(--ug);color:#fff;border:0;min-height:56px;gap:18px}
+  html[data-nav=a] .usecs{display:flex;align-items:stretch;align-self:stretch;gap:4px}
+  html[data-nav=a] .ulogo-a{display:flex;align-items:center;gap:8px;margin-right:14px;font-weight:700;letter-spacing:.06em;text-decoration:none;color:#fff;white-space:nowrap}
+  html[data-nav=a] .ulogo-a img{width:24px;height:24px}
+  html[data-nav=a] .usec{display:flex;align-items:center;gap:5px;padding:0 13px;text-decoration:none;color:rgba(255,255,255,.78);font-weight:500;border-bottom:3px solid transparent;white-space:nowrap}
+  html[data-nav=a] .usec.on{color:#fff;border-bottom-color:var(--uga)}
+  html[data-nav=a] .usec i svg{width:13px;height:13px}
+  html[data-nav=a] .ucrumbs{display:none}
+  html[data-nav=a] .usite{margin-left:auto;color:rgba(255,255,255,.65)}html[data-nav=a] .usite a{color:#fff}
+  html[data-nav=a] .uback{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:transparent;color:#fff;font-size:12.5px;white-space:nowrap}
+  html[data-nav=a] .uback i svg{width:16px;height:16px}
+  html[data-nav=a] .ulogout{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+  html[data-nav=a] .usub{display:flex;gap:2px;padding:0 20px;background:#fff;border-bottom:1px solid #e2e5e3;overflow-x:auto;position:sticky;top:56px;z-index:29}
+  html[data-nav=a] .usub a{display:flex;align-items:center;gap:6px;padding:12px 14px;text-decoration:none;color:#46524f;font-weight:500;white-space:nowrap;border-bottom:2px solid transparent}
+  html[data-nav=a] .usub a.on{color:var(--ug);border-bottom-color:var(--ug)}
+  html[data-nav=a] .usub .uc{background:var(--ugl);color:var(--ug)}
+  html[data-nav=a] .adm .pa__side{top:112px}
+}
+@media(max-width:1400px){.usite{display:none}html[data-nav=a] .ulogout{margin-left:0}}
+/* телефон – только «Б»: меню по ☰ шторкой, внизу быстрые кнопки */
+@media(max-width:900px){
+  html.uni body{display:block;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .uside{position:fixed;top:0;bottom:0;left:0;height:auto;width:min(84vw,320px);transform:translateX(-105%);transition:transform .22s;z-index:61}
+  html.mini .uside{padding:14px 12px 12px}
+  html.mini .ulogo span,html.mini .ulogo small,html.mini .ut,html.mini .uc{display:revert}
+  html.mini .ulist h4{height:auto;margin:11px 10px 4px;background:none;color:inherit}
+  html.mini .uit{justify-content:flex-start;padding:10px}
+  html.mini .uit.has::after{display:none}
+  .uit{padding:10px}
+  .ufoot{display:none}
+  html.drawer .uside{transform:none}
+  html.drawer .ushade{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60}
+  .utop{background:var(--ug);color:#fff;border:0;padding:0 12px;gap:10px}
+  .uburger{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:9px;background:rgba(255,255,255,.12);color:#fff}
+  .uburger svg{width:20px;height:20px}
+  .ucrumbs{color:#fff;font-size:15px}.ucrumbs span,.ucrumbs{font-weight:600}.ucrumbs span{display:none}.ucrumbs b{color:#fff}
+  .ucrumbs{font-size:0}.ucrumbs b{font-size:15px}
+  .ulogout{background:transparent;border-color:rgba(255,255,255,.35);color:#fff;height:32px;padding:0 10px}
+  .udemo{margin:10px 12px 0;font-size:12.5px}
+  .adm main{padding:14px 12px 30px}
+  .utab{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid #e2e5e3;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .utab a,.utab button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;font-size:10.5px;color:#5d6966;text-decoration:none;padding:4px 0;position:relative}
+  .utab svg{width:23px;height:23px}
+  .utab .on{color:var(--ug);font-weight:600}
+  .utab b{position:absolute;top:0;right:calc(50% - 22px);background:var(--ug);color:#fff;font-size:10px;border-radius:8px;padding:0 5px;line-height:15px}
+  .adm .pa__side{top:auto}
+}
+
+/* разделы «Статистика» (прототип 19.12.2026): таблицы, позиции, полоски, рекомендации */
+.vt.st td{padding:7px 6px;vertical-align:top}
+.vt.st .r,.vt .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vt.st tr.more{display:none}
+.vt.st.all tr.more{display:table-row}
+.vt.st.all tr.more[hidden]{display:none}
+.st-more{margin-top:10px}
+.pos{display:inline-block;min-width:34px;padding:1px 6px;border-radius:5px;text-align:center}
+.pos.p3{background:#dff1e6;color:#1f6a3e;font-weight:600}
+.pos.p10{background:#eef6f0;color:#2d6a48}
+.pos.p20{background:#fbf3e2;color:#8a5a12}
+.pos.bad{background:#fbe5e7;color:#9b2533;font-weight:600}
+.bar{display:inline-block;width:calc(100% - 52px);max-width:260px;height:8px;border-radius:4px;background:#eef0ef;vertical-align:middle;overflow:hidden}
+.bar i{display:block;height:100%;background:#005653;border-radius:4px}
+.recs{padding:6px 20px}
+.rec{display:flex;gap:14px;align-items:center;padding:14px 0;border-top:1px solid #f0f2f1}
+.rec:first-child{border-top:0}
+.rec .tag{flex:0 0 auto;min-width:64px;justify-content:center}
+.rec--urgent{background:#fbe5e7!important;color:#9b2533!important;font-weight:600}
+.rec--important{background:#fbf3e2!important;color:#8a5a12!important;font-weight:600}
+.rec--maybe{background:#eef0ef!important}
+@media(max-width:700px){.rec{flex-wrap:wrap}.rec .btn{margin-left:78px}}
