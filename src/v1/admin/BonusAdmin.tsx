@@ -10,14 +10,17 @@ const API_MODE = import.meta.env.PUBLIC_LOYALTY === 'api';
    значение не сохраняется, иначе кабинет у покупателей не откроется. Сохранение – коммитом, как у товаров. */
 
 export interface Level { id: string; title: string; fromRub: number; percent: number }
-export interface Program { signupBonus: number; maxRedeemPercent: number; levels: Level[]; paymentDays: number; returnDays: number; autoAdvanceDays?: number }
+/** Скидка за сумму заказа (Артём 19.12.2026): от суммы товаров до промокода и баллов, на доставку не действует. */
+export interface VolumeStep { fromRub: number; percent: number }
+export interface Program { signupBonus: number; maxRedeemPercent: number; levels: Level[]; paymentDays: number; returnDays: number; autoAdvanceDays?: number; volumeDiscounts?: VolumeStep[] }
 type Status = { kind: 'idle' | 'saving' | 'building' | 'done' | 'error'; text: string; sha?: string };
 /** черновик формы – текст, как набран: «7,» не должен превращаться в 7 посреди набора (как Settings.tsx shop-modules) */
 interface DraftLevel { id: string; title: string; fromRub: string; percent: string }
-interface Draft { signupBonus: string; maxRedeemPercent: string; levels: DraftLevel[]; paymentDays: string; returnDays: string; autoAdvanceDays: string }
+interface Draft { signupBonus: string; maxRedeemPercent: string; levels: DraftLevel[]; paymentDays: string; returnDays: string; autoAdvanceDays: string; volume: { fromRub: string; percent: string }[] }
 const toDraft = (p: Program): Draft => ({
   signupBonus: String(p.signupBonus), maxRedeemPercent: String(p.maxRedeemPercent), paymentDays: String(p.paymentDays), returnDays: String(p.returnDays), autoAdvanceDays: String(p.autoAdvanceDays ?? 0),
   levels: p.levels.map((l) => ({ id: l.id, title: l.title, fromRub: String(l.fromRub), percent: String(l.percent) })),
+  volume: (p.volumeDiscounts ?? []).map((v) => ({ fromRub: String(v.fromRub), percent: String(v.percent) })),
 });
 
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.').replace(/\s/g, '')));
@@ -25,6 +28,7 @@ const pctOk = (x: number) => Number.isFinite(x) && x >= 0 && x <= 100;
 const toProgram = (d: Draft): Program => ({
   signupBonus: num(d.signupBonus), maxRedeemPercent: num(d.maxRedeemPercent), paymentDays: num(d.paymentDays), returnDays: num(d.returnDays), autoAdvanceDays: num(d.autoAdvanceDays),
   levels: d.levels.map((l) => ({ id: l.id, title: l.title.trim(), fromRub: num(l.fromRub), percent: num(l.percent) })),
+  volumeDiscounts: d.volume.map((v) => ({ fromRub: num(v.fromRub), percent: num(v.percent) })),
 });
 /* движок сравнивает пороги в копейках после округления – так же и здесь, иначе 100 и 100,001 пройдут админку и сломают кабинет */
 const kop = (rub: number) => Math.round(rub * 100);
@@ -48,6 +52,13 @@ export function problems(p: Program): string[] {
   if (!Number.isInteger(p.returnDays) || p.returnDays < 0 || p.returnDays > 365) out.push('Баллы после доставки – через 0–365 дней');
   const auto = p.autoAdvanceDays ?? 0;
   if (!Number.isInteger(auto) || auto < 0 || auto > 60) out.push('Этапы сами – через 0–60 дней (0 – выключено)');
+  const vol = p.volumeDiscounts ?? [];
+  if (vol.length > 5) out.push('Скидка за сумму – не больше 5 порогов');
+  vol.forEach((v, i) => {
+    if (!Number.isFinite(v.fromRub) || kop(v.fromRub) <= 0) out.push(`Скидка за сумму, строка ${i + 1}: сумма больше 0 ₽`);
+    if (!Number.isFinite(v.percent) || Math.round(v.percent * 100) <= 0 || v.percent > 100) out.push(`Скидка за сумму, строка ${i + 1}: процент от 0 до 100%`);
+  });
+  if (new Set(vol.map((v) => kop(v.fromRub))).size !== vol.length) out.push('Скидка за сумму: суммы повторяются');
   return out;
 }
 
@@ -101,6 +112,7 @@ export default function BonusAdmin({ initial }: { initial: Program }) {
   const errs = problems(p);
   const changed = JSON.stringify(p) !== JSON.stringify(saved);
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch });
+  const setVol = (i: number, patch: Partial<Draft['volume'][number]>) => set({ volume: d.volume.map((v, j) => (j === i ? { ...v, ...patch } : v)) });
   const setLevel = (i: number, patch: Partial<DraftLevel>) => set({ levels: d.levels.map((l, j) => (j === i ? { ...l, ...patch } : l)) });
   const val = (e: Event) => (e.target as HTMLInputElement).value;
 
@@ -164,6 +176,33 @@ export default function BonusAdmin({ initial }: { initial: Program }) {
           const percent = Number.isFinite(last.percent) ? Math.min(100, last.percent + 1) : 0;
           set({ levels: [...d.levels, { id: `level-${Date.now().toString(36)}`, title: 'Новый статус', fromRub: String(fromRub), percent: String(percent) }] });
         }}>+ Добавить статус</button>
+      </div>
+
+      <div class="panel">
+        <h2>Скидка за сумму заказа</h2>
+        <p class="muted" style="margin:-4px 0 12px">Скидка в корзине сама, когда товаров набрано на сумму от порога. Берётся самый большой порог, до которого дотянули. На доставку не действует; промокод и баллы применяются к сумме уже со скидкой.</p>
+        {d.volume.length > 0 && (
+          <table class="vt" style="width:100%">
+            <thead><tr><th>Товаров на сумму от, ₽</th><th>Скидка, %</th><th></th></tr></thead>
+            <tbody>
+              {d.volume.map((v, i) => (
+                <tr>
+                  <td><input aria-label="Сумма от, ₽" inputMode="numeric" value={v.fromRub} onInput={(e) => setVol(i, { fromRub: val(e) })} /></td>
+                  <td><input aria-label="Скидка, %" inputMode="decimal" value={v.percent} onInput={(e) => setVol(i, { percent: val(e) })} /></td>
+                  <td><button class="btn ghost" title="Убрать порог" onClick={() => set({ volume: d.volume.filter((_, j) => j !== i) })}>×</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {d.volume.length < 5 && (
+          <button class="btn" style="margin-top:10px" onClick={() => {
+            const last = p.volumeDiscounts?.[p.volumeDiscounts.length - 1];
+            const fromRub = last && Number.isFinite(last.fromRub) ? last.fromRub + 100_000 : 100_000;
+            const percent = last && Number.isFinite(last.percent) ? Math.min(100, last.percent + 3) : 5;
+            set({ volume: [...d.volume, { fromRub: String(fromRub), percent: String(percent) }] });
+          }}>+ Добавить порог</button>
+        )}
       </div>
 
       <div class="panel">

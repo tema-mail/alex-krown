@@ -6,6 +6,9 @@ import { FREE_DELIVERY_FROM, isFreeDelivery, toFreeDelivery } from '../delivery'
 import FavBuy from './FavBuy';
 import PromoField from './PromoField';
 import { promoItemsDiscount } from '../promo';
+import { pct, stepsOf, volumeOf } from '../volume';
+
+const VOLUME_STEPS = stepsOf(PROGRAM);
 import { maxPointsFor, promoBlocksPoints, setUsePointsChoice, usePointsChoice } from '../cartPoints';
 
 /* Шторки магазина «Вариант 1»: корзина, избранное и всплывашка «добавлено». Открываются кнопками
@@ -87,8 +90,9 @@ export default function Sheets({ catalogHref, orderHref, favHref }: { catalogHre
   const items = ready ? cart.value : [];
   const fav = ready ? favs.value : [];
   const t = toast.value;
-  /* сумма товаров после промокода (скидку посчитал сервер магазина, promo.ts) */
-  const items0 = ready ? Math.max(0, cartTotal.value - promoItemsDiscount.value) : 0;
+  /* сумма товаров после скидки за сумму заказа (volume.ts) и промокода (его сервер считает уже от остатка, promo.ts) */
+  const vol = volumeOf(ready ? cartTotal.value : 0, VOLUME_STEPS);
+  const items0 = ready ? Math.max(0, cartTotal.value - vol.rub - promoItemsDiscount.value) : 0;
   /* списание баллов прямо в корзине (Артём 16.12.2026) – у вошедшего с баллами; точную сумму пересчитает оформление */
   const ptsAvail = ready && !HIDE_LK && snap.value.email !== null ? snap.value.available : 0;
   const ptsMax = maxPointsFor(items0, ptsAvail);
@@ -110,6 +114,13 @@ export default function Sheets({ catalogHref, orderHref, favHref }: { catalogHre
         footer={
           items.length > 0 && (
             <>
+              {vol.rub > 0 && (
+                <p class="dr__total dr__total--sub"><span>Скидка за сумму заказа {pct(vol.percent)}</span><b>−{fmt(vol.rub)}</b></p>
+              )}
+              {/* подсказка о следующем пороге – с половины суммы до него: на маленькой корзине «ещё 97 000 ₽» только отпугнёт */}
+              {vol.next && vol.next.leftRub <= vol.next.step.fromRub / 2 && (
+                <p class="dr__note">Добавьте товаров на {fmt(vol.next.leftRub)} – скидка {pct(vol.next.step.percent)} на весь заказ.</p>
+              )}
               <PromoField />
               {promoItemsDiscount.value > 0 && (
                 <p class="dr__total dr__total--sub"><span>Скидка по промокоду</span><b>−{fmt(promoItemsDiscount.value)}</b></p>

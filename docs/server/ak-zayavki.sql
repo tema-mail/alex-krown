@@ -27,6 +27,9 @@ select coalesce(jsonb_agg(z order by i desc), '[]'::jsonb)::text from (
     -- промокод заказа (15.12.2026): код и скидка на товары; скидку на доставку расчёт хранит вместе с порогом
     'promoCode', o.quote ->> 'promoCode',
     'promoRub', round(coalesce((o.quote -> 'promoDiscount' ->> '$big')::numeric, 0) / 100, 2),
+    -- скидка за сумму заказа (19.12.2026): у заказов до неё поля нет – 0
+    'volumeRub', round(coalesce((o.quote -> 'volumeDiscount' ->> '$big')::numeric, 0) / 100, 2),
+    'volumePercent', round(coalesce((o.quote -> 'volumeBp' ->> '$big')::numeric, 0) / 100, 2),
     -- номер покупателя для кнопки «Карточка клиента» (15.12.2026, владелец: «из заказа провалиться в клиента»);
     -- из таблицы клиентов – только номер и только у зарегистрированных: гостевой заказ заводит пустую запись guest-…
     'customerId', (select c.id::text from customers.customer c where c.id = o.customer_id and c.email not like '%@guest.invalid')
