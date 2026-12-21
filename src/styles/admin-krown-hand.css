@@ -1,0 +1,56 @@
+/* Вид ALEX KROWN – ручное поверх сгенерированного (scripts/krown-theme.py вставляет этот файл в конец admin-krown.css).
+   Шрифты и формы как на странице «Продажи»: Montserrat, крупное – Playfair, кнопки-пилюли, двойные рамки карточек. */
+/* переменные и на html: окна редактора могут жить вне каркаса */
+html.kt{--bg:#0b0b0b;--bg2:#121212;--card:#161616;--line:rgba(244,244,242,.09);--line2:rgba(244,244,242,.16);--tx:#f4f4f2;--soft:#c9c9c4;--mute:#8d8d88;--hi:rgba(255,255,255,.06); --acc:#f4f4f2;--warn:#e9a8a0;--ok:#a9d4b1;--serif:'Playfair Display','Times New Roman',serif;--sans:'Montserrat Variable','Montserrat',sans-serif;--ease:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.32,.72,0,1)}
+html.kt[data-theme=light]{--bg:#f4f4f2;--bg2:#ebebe7;--card:#fbfbf9;--line:rgba(13,13,13,.08);--line2:rgba(13,13,13,.14);--tx:#0d0d0d;--soft:#3a3a38;--mute:#77776f;--hi:rgba(255,255,255,.9);--acc:#0d0d0d;--warn:#a8473b;--ok:#2f7a45}
+html.kt,html.kt .kr{--amb:#d8b46a}
+html.kt[data-theme=light],html.kt[data-theme=light] .kr{--amb:#8a6420}
+html.kt body.adm{font-family:var(--sans)}
+html.kt .ksec{max-width:1500px;margin:0;padding:clamp(22px,3vh,36px) 0 90px;color:var(--tx);font:400 14px/1.5 var(--sans)}
+html.kt .ksec :is(input,select,textarea,button){font-family:var(--sans)}
+html.kt .udemo{display:inline-flex;align-items:center;gap:10px;margin:18px 0 0;padding:6px 14px;border-radius:999px;border:1px solid var(--line2);font-size:11.5px;letter-spacing:.04em;color:var(--mute)}
+html.kt .udemo::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amb)}
+
+/* заголовки разделов – засечки, как «Выручка» */
+html.kt .ksec :is(.tools h1,h1){font:400 clamp(28px,3vw,40px)/1.05 var(--serif);letter-spacing:-.01em}
+html.kt .ksec :is(.panel h2,.kb__col h2,.ed__head h2){font-weight:500;letter-spacing:.01em}
+
+/* поверхности: карточки скруглённые, с мягкой тенью */
+html.kt .ksec .panel{border-radius:22px;padding:24px 26px;box-shadow:inset 0 1px 0 var(--hi),0 30px 60px -44px rgba(0,0,0,.6)}
+html.kt .ksec :is(.pa__side,.pt,.kb__col,.tw,.pages){border-radius:20px}
+html.kt .ksec .kb__card{border-radius:16px}
+
+/* кнопки – пилюли, нажатие проседает */
+html.kt .ksec .btn{height:38px;padding:0 18px;border-radius:999px;transition:transform .35s var(--spring),border-color .3s,background .3s,color .3s}
+html.kt .ksec .btn:active{transform:scale(.97)}
+html.kt .ksec .btn.primary:hover{background:var(--soft);border-color:var(--soft)}
+html.kt .ksec :is(.seg,.pick){border-radius:999px}
+html.kt .ksec :is(.seg button,.pick button){border-radius:999px;transition:background .4s var(--ease),color .4s var(--ease)}
+html.kt .ksec .chip{border-radius:999px}
+
+/* поля ввода */
+html.kt .ksec :is(input[type=search],input[type=text],input[type=number],input[type=email],input[type=tel],input:not([type]),select,textarea){border-radius:12px;color:var(--tx);background:var(--bg2);border-color:var(--line2)}
+html.kt .ksec :is(input,select,textarea):focus{outline:0;border-color:var(--tx);box-shadow:0 0 0 3px color-mix(in srgb,var(--tx) 12%,transparent)}
+html.kt .ksec ::placeholder{color:var(--mute)}
+html.kt .ksec select option{background:var(--card);color:var(--tx)}
+
+/* таблицы: шапка как подписи KROWN, строки с мягкой подсветкой */
+html.kt .ksec .vt th{font-size:10.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+html.kt .ksec .vt tbody tr{transition:background .25s var(--ease)}
+html.kt .ksec .vt tbody tr:hover{background:var(--hi)}
+html.kt .ksec .muted{color:var(--mute)}
+
+/* окна редактора – стекло над затемнением */
+html.kt .ed__panel{border-radius:24px;box-shadow:0 40px 120px -30px rgba(0,0,0,.7)}
+html.kt .ed__bg{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+
+/* рамки разделов магазина (Заказы, Клиенты) – встроенная админка магазина */
+html.kt .shopframe{border:0;border-radius:22px;background:var(--card)}
+
+/* Метрика (код EV): свои переменные блока – в цвета KROWN; --line блока перебивал каркасный */
+html.kt .mk{--vis:var(--soft);--vis-soft:color-mix(in srgb,var(--tx) 14%,transparent);--lead:var(--amb);--prev:var(--mute);--good:var(--ok);--bad:var(--warn);--line:inherit;--muted:var(--mute)}
+/* кнопки разделов без своего цвета – не чёрный браузерный, а цвет текста */
+html.kt :where(.ksec) :where(button,select,input,textarea){color:inherit}
+html.kt .kr .udemo{background:color-mix(in srgb,var(--tx) 4%,transparent);background-image:none;box-shadow:none}
+/* строка «Заявок: N… [кнопки]» – кнопки переносятся, а не уезжают за экран телефона (в основе ряд без переноса) */
+html.kt .ksec p:has(> .sync__dot) > span[style]{flex-wrap:wrap;max-width:100%}

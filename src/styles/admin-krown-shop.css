@@ -1,0 +1,155 @@
+/* СГЕНЕРИРОВАНО scripts/krown-theme.py из shop-modules/apps/admin/src/styles/admin.css – вид KROWN
+   для фрейма «Заказы» и «Клиенты». Переменные (--bg, --tx…) фрейм берёт у страницы-родителя. */
+html.kt .panel{background:var(--card);border:1px solid var(--line)}
+html.kt .muted{color:var(--mute)}
+html.kt .demo-note{border:1px solid var(--amb);background:var(--card);color:var(--amb)}
+html.kt .btn{border:1px solid var(--line);background:var(--card);color:var(--tx)}
+html.kt .btn:hover{border-color:var(--line2)}
+html.kt .btn.primary{background:var(--tx);border-color:var(--tx);color:var(--bg)}
+html.kt .btn.primary:hover{background:var(--tx)}
+html.kt .btn.gold{background:var(--amb);border-color:var(--amb);color:var(--tx)}
+html.kt .btn.ghost{color:var(--soft)}
+html.kt .tools input[type=search],html.kt .tools select{border:1px solid var(--line);background:var(--card)}
+html.kt .chip{background:var(--card);color:var(--soft)}
+html.kt .pages{background:var(--card);border:1px solid var(--line)}
+html.kt .phead{background:var(--card);color:var(--mute)}
+html.kt .prow{border-top:1px solid var(--line)}
+html.kt .prow:hover{background:var(--card)}
+html.kt .pgroup{background:var(--card);border-top:1px solid var(--line);color:var(--soft)}
+html.kt .pgroup span{color:var(--mute)}
+html.kt .thumb{background:var(--card)}
+html.kt .purl{color:var(--warn)}
+html.kt .pkind{color:var(--mute)}
+html.kt details.pcat[open]>summary{background:color-mix(in srgb,var(--amb) 16%,transparent)}
+html.kt .caret{border-left:6px solid var(--line2)}
+html.kt .pa__side{background:var(--card);border:1px solid var(--line)}
+html.kt .pa__cap{color:var(--mute)}
+html.kt .pa__side button{color:var(--tx)}
+html.kt .pa__side button span{color:var(--mute)}
+html.kt .pa__side button:hover{background:var(--card)}
+html.kt .pa__side button.on{background:var(--tx);color:var(--bg)}
+html.kt .pa__side button.on span{color:var(--amb)}
+html.kt .pa__side .pa__addpart{color:var(--warn);border-top:1px solid var(--line)}
+html.kt .pa__bulk{background:var(--card);border:1px solid var(--amb)}
+html.kt .pt{background:var(--card);border:1px solid var(--line)}
+html.kt .pt__head{background:var(--card);color:var(--mute)}
+html.kt .pt__row{border-top:1px solid var(--line)}
+html.kt .pt__row:hover{background:var(--card)}
+html.kt .pt__row.is-sel{background:color-mix(in srgb,var(--amb) 16%,transparent)}
+html.kt .pt__mark{background:var(--warn);color:var(--bg)}
+html.kt .pt__price s{color:var(--mute)}
+html.kt .pa__toast{background:var(--tx);color:var(--bg);box-shadow:0 12px 30px rgba(0,0,0,.25)}
+html.kt .sw span{background:var(--line2)}
+html.kt .sw span::after{background:var(--card)}
+html.kt .sw input:checked+span{background:var(--ok)}
+html.kt .sw input:focus-visible+span{outline:2px solid var(--amb)}
+html.kt .ed__bg{background:rgba(20,22,21,.45)}
+html.kt .ed__panel{background:var(--card);box-shadow:-20px 0 50px rgba(0,0,0,.18)}
+html.kt .ed__head{border-bottom:1px solid var(--line)}
+html.kt .ed__tabs{border-bottom:1px solid var(--line)}
+html.kt .ed__tabs button{color:var(--soft)}
+html.kt .ed__tabs button.on{color:var(--tx);border-bottom-color:var(--warn)}
+html.kt .ed__foot{border-top:1px solid var(--line)}
+html.kt .f{color:var(--soft)}
+html.kt .f em{color:var(--mute)}
+html.kt .f input,html.kt .f select,html.kt .f textarea,html.kt .vt input{border:1px solid var(--line);color:var(--tx);background:var(--card)}
+html.kt .f input:focus,html.kt .f textarea:focus,html.kt .vt input:focus{border-color:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 12%,transparent)}
+html.kt .url{border:1px solid var(--line)}
+html.kt .url em{color:var(--mute)}
+html.kt .snip{border:1px solid var(--line);background:var(--card)}
+html.kt .snip__url{color:var(--soft)}
+html.kt .snip__t{color:var(--tx)}
+html.kt .snip__d{color:var(--soft)}
+html.kt .gal__item{background:var(--card)}
+html.kt .gal__cover{background:var(--tx);color:var(--bg)}
+html.kt .gal__del{background:color-mix(in srgb,var(--card) 90%,transparent)}
+html.kt .gal__add{border:1.5px dashed var(--line2);color:var(--soft)}
+html.kt .gal__add small{color:var(--mute)}
+html.kt .gal__add:hover{border-color:var(--warn);color:var(--warn)}
+html.kt .ck{border:1px solid var(--line)}
+html.kt .ck input{accent-color:var(--warn)}
+html.kt .ck--block small{color:var(--mute)}
+html.kt .vt th{color:var(--mute)}
+html.kt .vt td{border-top:1px solid var(--line)}
+html.kt .vt code{background:var(--card)}
+html.kt .steps>li::before{background:var(--tx);color:var(--bg)}
+html.kt .drop{border:1.5px dashed var(--line2);color:var(--soft)}
+html.kt .drop b{color:var(--tx)}
+html.kt .drop:hover{border-color:var(--warn)}
+html.kt .drop--ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}
+html.kt .kb__col{background:var(--bg2)}
+html.kt .kb__col h2 span{color:var(--mute)}
+html.kt .kb__card{background:var(--card);border:1px solid var(--line)}
+html.kt .kb__meta{color:var(--mute)}
+html.kt .kb__meta b{color:var(--tx)}
+html.kt .sync{border:1px solid var(--line);background:var(--card)}
+html.kt .sync__dot{background:var(--line2)}
+html.kt .sync--on .sync__dot{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 15%,transparent)}
+html.kt .sync--off{border-color:var(--amb);background:var(--card)}
+html.kt .sync__st{background:var(--card)}
+html.kt .sync__st--saving,html.kt .sync__st--building{background:color-mix(in srgb,var(--amb) 16%,transparent);color:var(--amb)}
+html.kt .sync__st--done{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+html.kt .sync__st--error{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+html.kt .pa__newpart{border-top:1px solid var(--line)}
+html.kt .pa__newpart input{border:1px solid var(--line)}
+html.kt .pt__off{background:var(--bg2);color:var(--soft)}
+html.kt .gal__item--new{outline:2px dashed var(--amb)}
+html.kt .gal__badge{background:rgba(28,32,31,.8);color:var(--bg)}
+html.kt .login{background:var(--card);border:1px solid var(--line)}
+html.kt .login p{color:var(--soft)}
+html.kt .login input{border:1px solid var(--line)}
+html.kt .login button{background:var(--tx);color:var(--bg)}
+html.kt .err{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+html.kt .list{background:var(--card);border:1px solid var(--line)}
+html.kt .st{background:var(--card);color:var(--soft)}
+html.kt .st.ban{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+html.kt .login label{color:var(--soft)}
+html.kt .login .hint{color:var(--soft)}
+html.kt .overlay{background:rgba(28,32,31,.55)}
+html.kt .boot{color:var(--mute)}
+html.kt .pw__eye{color:var(--mute)}
+html.kt .login .pw__eye{color:var(--mute)}
+html.kt .pw__eye:hover{color:var(--tx)}
+html.kt .back a{color:var(--soft)}
+html.kt .kv dt{color:var(--mute)}
+html.kt .nums p{color:var(--mute)}
+html.kt .nums b{color:var(--tx)}
+html.kt .f label{color:var(--soft)}
+html.kt .chipbtn{border:1px solid var(--line);background:var(--card);color:var(--soft)}
+html.kt .chipbtn.on{background:var(--tx);border-color:var(--tx);color:var(--bg)}
+html.kt .btn.danger{background:var(--warn);border-color:var(--warn);color:var(--bg)}
+html.kt .warn{background:var(--card);border:1px solid var(--amb);color:var(--amb)}
+html.kt .note{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+html.kt .vt.audit tr.off td{color:var(--mute)}
+html.kt .vt.rows tbody tr:hover{background:var(--card)}
+html.kt .attn{background:color-mix(in srgb,var(--warn) 16%,transparent);border:1px solid var(--warn)}
+html.kt .attn h2{color:var(--warn)}
+html.kt .attn__list button{border:1px solid var(--warn);background:var(--card);color:var(--warn)}
+html.kt .seg{border:1px solid var(--line);background:var(--card)}
+html.kt .seg button{color:var(--soft)}
+html.kt .seg button.on{background:var(--tx);color:var(--bg)}
+html.kt .kb__col{background:var(--bg2)}
+html.kt .kb__col h2 span{color:var(--mute)}
+html.kt .kb__card{background:var(--card);border:1px solid var(--line);color:var(--tx)}
+html.kt .kb__card:hover{border-color:var(--line2)}
+html.kt .kb__card.is-attention{border-color:var(--warn)}
+html.kt .kb__meta{color:var(--mute)}
+html.kt .kb__meta b{color:var(--tx)}
+html.kt .chip.red{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+html.kt .chipbtn{border:1px solid var(--line);background:var(--card);color:var(--soft)}
+html.kt .chipbtn.on{background:var(--tx);border-color:var(--tx);color:var(--bg)}
+html.kt .ed__bg{background:rgba(20, 22, 21, .45)}
+html.kt .ed__panel{background:var(--card);box-shadow:-20px 0 50px rgba(0, 0, 0, .18)}
+html.kt .ed__head{border-bottom:1px solid var(--line)}
+html.kt .kv dt{color:var(--mute)}
+html.kt .warn{background:var(--card);border:1px solid var(--amb);color:var(--amb)}
+html.kt .note{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+html.kt .btn.danger{background:var(--warn);border-color:var(--warn);color:var(--bg)}
+html.kt .f label{color:var(--soft)}
+html.kt .f textarea{border:1px solid var(--line)}
+html.kt .f input{border:1px solid var(--line)}
+html.kt .hist.off{color:var(--mute)}
+html.kt body.adm{background:var(--bg);color:var(--tx);font-family:var(--sans)}
+html.kt .adm :is(input,select,textarea,button){font-family:var(--sans);color:inherit}
+html.kt .adm :is(.panel,.kpi,.card){border-radius:18px}
+html.kt .adm :is(.btn,.seg,.seg button){border-radius:999px}

@@ -80,7 +80,10 @@ import AdminV1 from '../../../layouts/AdminV1.astro';
       div.className = 'mk-view';
       div.dataset.view = k;
       div.hidden = true;
-      div.innerHTML = d.views[k];
+      // вид KROWN: тепловая карта «Цели × источники» красится в HTML бирюзовым основы – переводим в янтарный KROWN
+      div.innerHTML = document.documentElement.classList.contains('kt')
+        ? d.views[k].replace(/rgba\(11,\s*122,\s*116,\s*([\d.]+)\)/g, (_m: string, a: string) => `color-mix(in srgb,var(--amb) ${Math.round(+a * 100)}%,transparent)`)
+        : d.views[k];
       box.append(div);
     }
     if (keys.length && !show(keyOf(new URLSearchParams(location.search)))) show('ind:month');
