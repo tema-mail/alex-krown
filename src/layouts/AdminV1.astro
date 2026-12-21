@@ -4,9 +4,13 @@
     сверху (вариант «А»); выбор помнится. Телефон – только «Б»: меню по ☰, внизу быстрые Заявки, Продажи, Заказы.
     Внутренности готовых разделов не трогаем – меняется только каркас вокруг них.
     Острова (Preact) – src/v1/admin/; сохранение каталога – через службу сайта ak-save (src/v1/admin/save.ts).
-    PUBLIC_ADMIN_DEMO=1 – сборка прототипа: данные с боя внутри страницы (страница шифруется замком), сохранение выключено. */
+    PUBLIC_ADMIN_DEMO=1 – сборка прототипа: данные с боя внутри страницы (страница шифруется замком), сохранение выключено.
+    PUBLIC_ADMIN_THEME=krown – вид ALEX KROWN (21.12.2026): каркас KrownShell вместо меню «Б», внутренности разделов
+    перекрашивает admin-krown.css (правила только под html.kt – основа для других магазинов не меняется). */
 import '../styles/admin.css';
 import '../styles/admin-uni.css';
+import '../styles/admin-krown.css';
+import KrownShell from '../components/admin/KrownShell.astro';
 import { v1, asset, allProducts } from '../v1/site';
 import { demoBoot } from '../v1/admin/demo';
 import { recsData } from '../v1/admin/stats-data';
@@ -19,6 +23,7 @@ interface Props { title: string; active: Tab; autoMini?: boolean; demoKeys?: str
 const { title, active, autoMini = false, demoKeys = [] } = Astro.props;
 const site = new URL(v1(''), Astro.site).href;
 const demo = import.meta.env.PUBLIC_ADMIN_DEMO === '1';
+const krown = import.meta.env.PUBLIC_ADMIN_THEME === 'krown';
 const boot = demo ? demoBoot(demoKeys) : null;
 const recsN = demo ? recsData().filter((r) => r.level !== 'maybe').length : 0;
 
@@ -74,7 +79,7 @@ const logout = "try{sessionStorage.removeItem('ak_admin_auth');localStorage.remo
 ---
 
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class={krown ? 'krh kt' : undefined} data-theme={krown ? 'dark' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -82,9 +87,13 @@ const logout = "try{sessionStorage.removeItem('ak_admin_auth');localStorage.remo
     <title>{title} – админка ALEX KROWN</title>
     <link rel="icon" href={asset('concepts/img/logo.svg')} type="image/svg+xml" />
     {/* вид меню – до отрисовки, чтобы не мигало: ak_nav = b|a, ak_nav_mini = 1 – свёрнуто; на «Товарах» – свёрнуто сразу */}
-    <script is:inline define:vars={{ autoMini }}>
+    <script is:inline define:vars={{ autoMini, krown }}>
       (function () {
         var d = document.documentElement, n = 'b', m = '0';
+        if (krown) { /* вид KROWN: тема и свёрнутое меню – свои ключи */
+          try { var t = localStorage.getItem('akk_theme'); if (t) d.dataset.theme = t; if (autoMini || localStorage.getItem('akk_mini') === '1') d.classList.add('mini'); } catch (e) {}
+          return;
+        }
         try { n = localStorage.getItem('ak_nav') || 'b'; m = localStorage.getItem('ak_nav_mini') || '0'; } catch (e) {}
         d.classList.add('uni'); /* каркас – по классу на html: замок входа подменяет содержимое страницы, а класс body остаётся от формы входа */
         d.dataset.nav = n === 'a' ? 'a' : 'b';
@@ -93,7 +102,14 @@ const logout = "try{sessionStorage.removeItem('ak_admin_auth');localStorage.remo
     </script>
     {boot && <script is:inline set:html={boot.script} />}
   </head>
-  <body class="adm uni">
+  <body class:list={['adm', { uni: !krown }]}>
+    {krown ? (
+      <KrownShell active={active} title={curItem?.[2] ?? title} site={site} logout={logout}
+        badges={{ products: String(allProducts.length), leads: boot?.badges.leads, orders: boot?.badges.orders, recs: recsN ? String(recsN) : undefined }}>
+        {demo && <p class="udemo">Прототип: данные – копия с боя на {boot?.at}, кнопки работают, но ничего не сохраняют.</p>}
+        <main class="ksec"><slot /></main>
+      </KrownShell>
+    ) : (<>
     <aside class="uside" aria-label="Разделы админки">
       <a class="ulogo" href={href('admin')}><img src={asset('concepts/img/logo.svg')} alt="" /><span>ALEX KROWN</span><small>админка</small></a>
       <nav class="ulist">
@@ -139,6 +155,7 @@ const logout = "try{sessionStorage.removeItem('ak_admin_auth');localStorage.remo
       <button type="button" data-drawer><i set:html={svg('menu')} /><span>Меню</span></button>
     </nav>
     <div class="ushade" data-drawer-close></div>
+    </>)}
 
     <script is:inline>
       (function () {
@@ -168,7 +185,7 @@ const logout = "try{sessionStorage.removeItem('ak_admin_auth');localStorage.remo
         });
         document.addEventListener('click', function (e) {
           var t = e.target.closest('[data-mini],[data-nav],[data-drawer],[data-drawer-close]');
-          if (!t) return;
+          if (!t || d.classList.contains('kt')) return; /* у вида KROWN своё меню – KrownShell */
           if (t.hasAttribute('data-mini')) { var on = !d.classList.contains('mini'); d.classList.toggle('mini', on); set('ak_nav_mini', on ? '1' : '0'); }
           else if (t.hasAttribute('data-nav')) { d.dataset.nav = t.getAttribute('data-nav'); set('ak_nav', d.dataset.nav); }
           else if (t.hasAttribute('data-drawer')) d.classList.add('drawer');
