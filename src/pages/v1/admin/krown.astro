@@ -484,6 +484,8 @@ const NAV: { t: string; items: [string, string, string, string?][] }[] = [
   .rv.in{opacity:1;transform:none;filter:none}
   .kr-tab,.kr-shade{display:none}
 
+  /* невысокий экран ноутбука: меню целиком без прокрутки */
+  @media (min-width:901px) and (max-height:880px){.kr-it{height:35px}.kr-fb{height:34px}.kr-gt{margin:12px 12px 5px}.kr-brand{padding-bottom:16px}.kr-user{padding-top:8px;margin-top:4px}}
   @media (max-width:1180px){.kpi{grid-column:span 6}.chart,.flow,.list,.top{grid-column:span 12}}
   /* телефон: меню шторкой, внизу быстрые разделы; всё в одну колонку во всю ширину */
   @media (max-width:900px){
