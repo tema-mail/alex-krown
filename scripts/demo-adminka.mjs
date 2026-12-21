@@ -27,16 +27,29 @@ const edit = (f, fn) => fs.writeFileSync(f, fn(fs.readFileSync(f, 'utf8')));
 if (!fs.existsSync(path.join(ROOT, '.demo-data/zayavki-merged.json'))) throw new Error('нет копии с боя в .demo-data');
 
 // 1. админка сайта с данными
-run('npx astro build', ROOT, { PUBLIC_ADMIN_DEMO: '1', TILDA_COPY: '0', PUBLIC_BASE: BASE, PUBLIC_SITE_URL: 'https://tema-mail.github.io' });
+// ADMIN_THEME=krown – вид ALEX KROWN для всей админки (scripts/krown-theme.py, components/admin/KrownShell.astro)
+run('npx astro build', ROOT, { PUBLIC_ADMIN_DEMO: '1', TILDA_COPY: '0', PUBLIC_BASE: BASE, PUBLIC_SITE_URL: 'https://tema-mail.github.io', PUBLIC_ADMIN_THEME: process.env.ADMIN_THEME || '' });
 
 // 2. админка магазина под подпапку
 const SHOP_OUT = path.join(DIST, 'admin-shop');
 run(`npx astro build --base ${BASE}/admin-shop/ --outDir ${SHOP_OUT}`, SHOP, { PUBLIC_SHOP_NAME: 'ALEX KROWN' });
 const mock = `${BASE}/admin-shop/demo-mock.js`;
 fs.copyFileSync(path.join(ROOT, 'src/v1/admin/demo-mock.js'), path.join(SHOP_OUT, 'demo-mock.js'));
-const EMBED_CSS = '.topnav{display:none!important}body{background:#f6f7f6}main{padding-top:0}';
+let EMBED_CSS = '.topnav{display:none!important}body{background:#f6f7f6}main{padding-top:0}';
+let EMBED_JS = '';
+if (process.env.ADMIN_THEME === 'krown') {
+  // вид KROWN во фрейме: цвета – слой admin-krown-shop.css, переменные темы и шрифты берём у страницы-родителя
+  // и следим за переключением темы (кнопка в меню родителя)
+  EMBED_CSS += fs.readFileSync(path.join(ROOT, 'src/styles/admin-krown-shop.css'), 'utf8').replace(/<\/style/gi, '');
+  EMBED_JS = `<script>(function(){try{var P=parent.document.documentElement,d=document.documentElement;if(P===d||!P.classList.contains('kt'))return;
+d.classList.add('kt');var V=['--bg','--bg2','--card','--line','--line2','--tx','--soft','--mute','--hi','--warn','--ok','--amb','--sans','--serif','--ease','--spring'];
+function sync(){var cs=parent.getComputedStyle(P);V.forEach(function(v){d.style.setProperty(v,cs.getPropertyValue(v))});d.dataset.theme=P.dataset.theme||'dark'}
+sync();new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['data-theme','class']});
+var f='';for(var s of parent.document.styleSheets){try{for(var r of s.cssRules)if(r.type===5)f+=r.cssText}catch(e){}}
+var st=document.createElement('style');st.textContent=f;document.head.appendChild(st)}catch(e){}})()</script>`;
+}
 for (const f of walk(SHOP_OUT)) {
-  if (f.endsWith('.html')) edit(f, (h) => h.replace('<head>', `<head><script src="${mock}"></script><style>${EMBED_CSS}</style>`));
+  if (f.endsWith('.html')) edit(f, (h) => h.replace('<head>', `<head><script src="${mock}"></script><style>${EMBED_CSS}</style>${EMBED_JS}`));
   if (f.endsWith('.js') && !f.endsWith('demo-mock.js')) edit(f, (s) => s.replace(/`\/(orders|customers)\//g, '`' + BASE + '/admin-shop/$1/'));
 }
 
