@@ -80,6 +80,12 @@ for (const rel of filesOf(SHOP)) {
   }
 })(SHOP);
 
+/* Разделы статистики, которых нет в боевой админке (Артём 22.12.2026: как в прежней – SEO, ИИ видимость, Поведение,
+   Рекомендации не нужны; данные у них только в прототипе), на бой не едут – иначе по прямому адресу видна пустая страница */
+for (const base of [join(DIST, 'admin'), join(SHOP, 'admin')]) {
+  for (const p of ['seo', 'ai', 'behavior', 'recs']) rmSync(join(base, p), { recursive: true, force: true });
+}
+
 /* Админка без замка на домен не едет: её страницы переезжают в dist/admin, сейфы остаются в dist/v1/admin */
 if (!(process.env.ADMIN_LOGIN && process.env.ADMIN_PASS)) {
   let had = false;

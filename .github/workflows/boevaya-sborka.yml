@@ -40,6 +40,8 @@ jobs:
           PUBLIC_LOYALTY: api
           PUBLIC_METRIKA_ID: '112281637'
           PUBLIC_SHOP_ROOT: '1'
+          # единая админка в виде ALEX KROWN (Артём 22.12.2026); без переменной – основа adminka-magazin-v1
+          PUBLIC_ADMIN_THEME: krown
           TILDA_COPY: '0'
           PUBLIC_HIDE_LK: ${{ inputs.skryt_lk && '1' || '' }}
           # кабинет по прямой ссылке /lk даже при скрытых входах (владелец 15.12.2026)
