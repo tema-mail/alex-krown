@@ -64,7 +64,7 @@ const { data } = Astro.props;
   </section>
 </div>
 
-{data && <script type="application/json" id="kr-data" set:html={JSON.stringify(data)} />}
+{data && <script type="application/json" id="kr-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />}
   <script is:inline>
   window.krDash = function (D) {
     var d = document.documentElement;
@@ -73,6 +73,8 @@ const { data } = Astro.props;
     var ST = { settled: 'Оплачен', paid: 'Оплачен', shipped: 'Отправлен', delivered: 'Доставлен', cancelled: 'Отменён', new: 'Новый', pending: 'Ждёт оплаты' };
     var PAID = ['paid', 'shipped', 'delivered', 'settled'];
     var last = D.live ? new Date() : D.orders.length ? new Date(D.orders[0].at) : new Date(); last.setHours(23, 59, 59);
+    /* имя, город, товары и источник пишет покупатель – в разметку только экранированными */
+    var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
     var $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
     var date = function (s) { var x = new Date(s); return x.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', ''); };
     var at = D.at ? new Date(D.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
@@ -115,16 +117,16 @@ const { data } = Astro.props;
       }).join('') + (no.length ? '<li class="x" style="--w:' + no.length / os.length + ';--i:4"><span class="st">Отменён</span><b>' + no.length + '</b><span class="tr"><span></span></span></li>' : '');
       // заказы
       $('[data-orders]').innerHTML = os.slice(0, 6).map(function (o, i) {
-        return '<li style="--i:' + i + '"><button type="button" class="o-row" aria-expanded="false"><span class="o-who"><b>' + o.buyer + '</b><small>' + o.n + ' · ' + date(o.at) + ' · ' + o.city + '</small></span>' +
-          '<span class="o-st s-' + o.status + '">' + (ST[o.status] || o.status) + '</span><span class="o-sum">' + fmt(o.total) + ' ₽</span><span class="o-ch"></span></button>' +
-          '<div class="o-det"><div>' + o.items.map(function (it) { return '<p><span>' + it.t + '</span><span>' + it.q + ' × ' + fmt(it.p) + ' ₽</span></p>'; }).join('') +
-          '<p class="o-meta"><span>' + (o.delivery || 'Доставка') + '</span><span>' + o.source + '</span></p></div></div></li>';
+        return '<li style="--i:' + i + '"><button type="button" class="o-row" aria-expanded="false"><span class="o-who"><b>' + esc(o.buyer) + '</b><small>' + esc(o.n) + ' · ' + date(o.at) + ' · ' + esc(o.city) + '</small></span>' +
+          '<span class="o-st s-' + esc(o.status) + '">' + esc(ST[o.status] || o.status) + '</span><span class="o-sum">' + fmt(o.total) + ' ₽</span><span class="o-ch"></span></button>' +
+          '<div class="o-det"><div>' + o.items.map(function (it) { return '<p><span>' + esc(it.t) + '</span><span>' + it.q + ' × ' + fmt(it.p) + ' ₽</span></p>'; }).join('') +
+          '<p class="o-meta"><span>' + esc(o.delivery || 'Доставка') + '</span><span>' + esc(o.source) + '</span></p></div></div></li>';
       }).join('') || '<li class="empty">За период заказов нет</li>';
       // что покупают и города
       var prod = {}, city = {};
       ok.forEach(function (o) { city[o.city] = (city[o.city] || 0) + o.total; o.items.forEach(function (it) { prod[it.t] = (prod[it.t] || 0) + it.q * it.p; }); });
       var list = function (m) { var a = Object.keys(m).sort(function (x, y) { return m[y] - m[x]; }).slice(0, 5), mx = a.length ? m[a[0]] : 1;
-        return a.map(function (k, i) { return '<li style="--w:' + m[k] / mx + ';--i:' + i + '"><span class="t-n">' + k + '</span><span class="t-v">' + fmt(m[k]) + ' ₽</span><span class="t-b"><span></span></span></li>'; }).join('') || '<li class="empty">–</li>'; };
+        return a.map(function (k, i) { return '<li style="--w:' + m[k] / mx + ';--i:' + i + '"><span class="t-n">' + esc(k) + '</span><span class="t-v">' + fmt(m[k]) + ' ₽</span><span class="t-b"><span></span></span></li>'; }).join('') || '<li class="empty">–</li>'; };
       $('[data-tops]').innerHTML = list(prod); $('[data-cities]').innerHTML = list(city);
       requestAnimationFrame(function () { requestAnimationFrame(function () { $$('.kr-bento .core').forEach(function (c) { c.classList.add('go'); }); }); });
     }
