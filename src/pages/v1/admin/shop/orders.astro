@@ -1,18 +1,10 @@
 ---
-/** Админка → Управление магазином → Заказы: настоящая админка магазина (shop-modules, apps/admin) внутри общего меню.
-    Свой вход у магазина остаётся; в прототипе (PUBLIC_ADMIN_DEMO=1) она собрана рядом (admin-shop/) и берёт копию с боя у этой страницы. */
+/** Админка → Управление магазином → Заказы: настоящая админка магазина (shop-modules, apps/admin) внутри общего меню –
+    components/admin/ShopFrame.astro (один вход и вид KROWN – scripts/shop-embed.mjs). */
 import AdminV1 from '../../../../layouts/AdminV1.astro';
-import { asset } from '../../../../v1/site';
-const demo = import.meta.env.PUBLIC_ADMIN_DEMO === '1';
-const src = demo ? asset('admin-shop/orders/') + '?embed=1' : 'https://admin.alex-krown.com/orders/';
+import ShopFrame from '../../../../components/admin/ShopFrame.astro';
 ---
 
 <AdminV1 title="Заказы" active="orders" demoKeys={["shop"]}>
-  <iframe class="shopframe" src={src} title="Админка магазина – Заказы"></iframe>
+  <ShopFrame path="orders" title="Заказы" />
 </AdminV1>
-
-<style is:global>
-  body.uni main:has(.shopframe){padding:0;max-width:none}
-  .shopframe{display:block;width:100%;height:calc(100vh - 52px - 46px);border:0;background:#f3f4f3}
-  @media(max-width:900px){.shopframe{height:calc(100vh - 52px - 46px - 64px)}}
-</style>

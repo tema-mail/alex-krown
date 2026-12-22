@@ -1,0 +1,39 @@
+---
+/** Админка магазина (shop-modules, apps/admin) внутри единой админки: «Заказы» и «Клиенты» (Артём 22.12.2026 – одна админка).
+    Бой: фрейм https://admin.alex-krown.com (PUBLIC_SHOP_ADMIN – другой адрес, например стенд). Сборку магазина правит
+    scripts/shop-embed.mjs: вид KROWN во фрейме, тема и один вход – сообщениями от этой страницы. Фрейм пишет «ak-ready» –
+    страница отвечает темой и парой логин/пароль замка админки (только в origin магазина). Тему меняют в меню – фрейм следом.
+    Прототип (PUBLIC_ADMIN_DEMO=1): сборка магазина рядом (admin-shop/), без сообщений – как раньше (scripts/demo-adminka.mjs). */
+import { asset } from '../../v1/site';
+interface Props { path: 'orders' | 'customers'; title: string }
+const { path, title } = Astro.props;
+const demo = import.meta.env.PUBLIC_ADMIN_DEMO === '1';
+const shop = (import.meta.env.PUBLIC_SHOP_ADMIN || 'https://admin.alex-krown.com').replace(/\/$/, '');
+const src = demo ? asset(`admin-shop/${path}/`) + '?embed=1' : `${shop}/${path}/`;
+---
+
+<iframe class="shopframe" src={demo ? src : undefined} data-src={demo ? undefined : src} data-origin={demo ? undefined : shop} title={`Админка магазина – ${title}`}></iframe>
+
+<script is:inline>
+  (function () {
+    var f = document.querySelector('iframe.shopframe[data-src]'); if (!f) return;
+    var O = f.dataset.origin, d = document.documentElement;
+    var theme = function () { return d.dataset.theme === 'light' ? 'light' : 'dark'; };
+    f.src = f.dataset.src + '?theme=' + theme();
+    var pair = function () { try { return JSON.parse(sessionStorage.getItem('ak_admin_auth') || localStorage.getItem('ak_admin_keep') || 'null'); } catch (e) { return null; } };
+    addEventListener('message', function (e) {
+      if (e.origin !== O || e.source !== f.contentWindow || !e.data || e.data.t !== 'ak-ready') return;
+      var a = pair() || {};
+      f.contentWindow.postMessage({ t: 'ak-krown', theme: theme(), login: a.login || '', pass: a.pass || '' }, O);
+    });
+    new MutationObserver(function () { if (f.contentWindow) f.contentWindow.postMessage({ t: 'ak-krown', theme: theme() }, O); })
+      .observe(d, { attributes: true, attributeFilter: ['data-theme'] });
+  })();
+</script>
+
+<style is:global>
+  body.uni main:has(.shopframe), html.kt main:has(.shopframe){padding:0;max-width:none}
+  .shopframe{display:block;width:100%;height:calc(100vh - 52px - 46px);border:0;background:transparent}
+  html.kt .shopframe{height:calc(100dvh - 76px)}
+  @media(max-width:900px){.shopframe{height:calc(100vh - 52px - 46px - 64px)} html.kt .shopframe{height:calc(100dvh - 64px - 96px)}}
+</style>
