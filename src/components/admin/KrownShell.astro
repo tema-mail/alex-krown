@@ -2,7 +2,7 @@
 /** Каркас админки ALEX KROWN в цветах бренда (Артём 21.12.2026: «делай теперь всю такую админку для кроуна»).
     Боковое меню – по стеклянному сайдбару базы блоков (demo/steklyannyy-saydbar.html): жидкая подсветка, подсказки
     у свёрнутого меню, круг сворачивания. Телефон – шторка и таб-бар «жидкое стекло» (demo/tab-bary-animaciya.html).
-    Им пользуются страница «Продажи» (pages/v1/admin/krown.astro) и вся админка в сборке PUBLIC_ADMIN_THEME=krown
+    Им пользуется вся админка в сборке PUBLIC_ADMIN_THEME=krown
     (layouts/AdminV1.astro). Внутренности разделов перекрашивает styles/admin-krown.css. */
 import '@fontsource-variable/montserrat';
 import '@fontsource/playfair-display/400.css';
@@ -30,12 +30,16 @@ const IC: Record<string, string> = {
 const svg = (k: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 type It = [string, string, string];
 const NAV: { t: string; items: It[] }[] = [
-  { t: 'Сайт', items: [['pages', 'admin', 'Страницы'], ['products', 'admin/products', 'Товары'], ['leads', 'admin/leads', 'Заявки'], ['sales', 'admin/krown', 'Продажи']] },
-  { t: 'Статистика', items: [['metrika', 'admin/metrika', 'Метрика'], ['seo', 'admin/seo', 'SEO-позиции'], ['ai', 'admin/ai', 'ИИ видимость'], ['behavior', 'admin/behavior', 'Поведение'], ['recs', 'admin/recs', 'Рекомендации']] },
+  { t: 'Сайт', items: [['pages', 'admin', 'Страницы'], ['products', 'admin/products', 'Товары'], ['leads', 'admin/leads', 'Заявки'], ['sales', 'admin/sales', 'Продажи']] },
+  // боевая сборка (без PUBLIC_ADMIN_DEMO) – как в прежней админке: только «Метрика» (Артём 22.12.2026: нейросети снимает сам,
+  // Рекомендации и Поведение на стопе); SEO, ИИ видимость, Поведение, Рекомендации – только в прототипе
+  { t: 'Статистика', items: import.meta.env.PUBLIC_ADMIN_DEMO === '1'
+    ? [['metrika', 'admin/metrika', 'Метрика'], ['seo', 'admin/seo', 'SEO-позиции'], ['ai', 'admin/ai', 'ИИ видимость'], ['behavior', 'admin/behavior', 'Поведение'], ['recs', 'admin/recs', 'Рекомендации']]
+    : [['metrika', 'admin/metrika', 'Метрика']] },
   { t: 'Магазин', items: [['orders', 'admin/shop/orders', 'Заказы'], ['clients', 'admin/shop/clients', 'Клиенты'], ['promo', 'admin/shop/promo', 'Промокоды'], ['loyalty', 'admin/shop/loyalty', 'Лояльность']] },
 ];
 const group = NAV.find((s) => s.items.some((i) => i[0] === active))?.t ?? 'Сайт';
-const TAB: It[] = [['leads', 'admin/leads', 'Заявки'], ['sales', 'admin/krown', 'Продажи'], ['orders', 'admin/shop/orders', 'Заказы'], ['products', 'admin/products', 'Товары']];
+const TAB: It[] = [['leads', 'admin/leads', 'Заявки'], ['sales', 'admin/sales', 'Продажи'], ['orders', 'admin/shop/orders', 'Заказы'], ['products', 'admin/products', 'Товары']];
 const home = TAB.findIndex((t) => t[0] === active);
 const host = site ? site.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
 ---
@@ -43,7 +47,7 @@ const host = site ? site.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
 <div class="kr">
   <div class="kr-grain" aria-hidden="true"></div>
   <aside class="kr-side" aria-label="Меню">
-    <a class="kr-brand" href={v1('admin/krown')}>
+    <a class="kr-brand" href={v1('admin/sales')}>
       <span class="kr-mono">AK</span>
       <span class="kr-word"><b>ALEX KROWN</b><small>кабинет</small></span>
     </a>

@@ -1,10 +1,34 @@
 ---
 /** Админка → Продажи: настоящие заказы боевого сайта (остров Orders, режим sales). Данные – с сервера
-    магазина через службу ak-save (/ak-save/zayavki); статусы, оплаты и возвраты ведёт админка магазина. */
+    магазина через службу ak-save (/ak-save/zayavki); статусы, оплаты и возвраты ведёт админка магазина.
+    Вид KROWN (PUBLIC_ADMIN_THEME=krown, 22.12.2026): сверху сводка KrownSalesDash, под ней тот же список продаж.
+    В прототипе (PUBLIC_ADMIN_DEMO=1) сводка считается по копии с боя – покупатели обезличены, тестовые не в счёт. */
 import AdminV1 from '../../../layouts/AdminV1.astro';
 import Orders from '../../../v1/admin/Orders';
+import KrownSalesDash from '../../../components/admin/KrownSalesDash.astro';
+import { demoData } from '../../../v1/admin/demo';
+import { behaviorData } from '../../../v1/admin/stats-data';
+
+const krown = import.meta.env.PUBLIC_ADMIN_THEME === 'krown';
+const demo = import.meta.env.PUBLIC_ADMIN_DEMO === '1';
+let data;
+if (krown && demo) {
+  const ids: string[] = [];
+  const orders = (demoData().zayavki.orders as any[]).filter((o) => !o.crm?.test).map((o) => {
+    const id = String(o.customerId ?? o.id);
+    if (!ids.includes(id)) ids.push(id);
+    return {
+      n: String(o.num || o.id), buyer: `Покупатель ${ids.indexOf(id) + 1}`, status: String(o.status), total: Number(o.total) || 0,
+      at: String(o.placedAt), city: String(o.city || '–'), delivery: String(o.delivery || '').split(',')[0], source: String(o.source || 'Сайт').replace(/^Сайт:\s*/, ''),
+      items: (Array.isArray(o.items) ? o.items : []).map((i: any) => ({ t: String(i.title || '').replace(/\s*\(.*?\)\s*$/, ''), q: Number(i.qty) || 1, p: Number(i.price) || 0 })),
+    };
+  }).sort((a, b) => b.at.localeCompare(a.at));
+  const b = behaviorData();
+  data = { orders, visits: { week: b[0].kpi.visits || 0, month: b[1].kpi.visits || 0 }, at: demoData().zayavki.at };
+}
 ---
 
-<AdminV1 title="Продажи" active="sales">
+<AdminV1 title="Продажи" active="sales" demoKeys={['zayavki']}>
+  {krown && <KrownSalesDash data={data} />}
   <Orders client:load mode="sales" />
 </AdminV1>
