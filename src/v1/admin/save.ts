@@ -107,6 +107,8 @@ export interface ShopOrder {
   source: string | null; page: string | null; paidAt: string | null;
   /** промокод заказа и скидка по нему на товары (0 – код на доставку); у старых файлов заявок полей нет */
   promoCode?: string | null; promoRub?: number;
+  /** Скидка за сумму заказа и её процент (19.12.2026); нет – 0. */
+  volumeRub?: number; volumePercent?: number;
   /** номер зарегистрированного покупателя в админке магазина; гость или старый файл заявок – нет */
   customerId?: string | null;
   /** что с заказом делали в админке (служба ak-save, ak_crm.py): этап, статус, комментарии, история */

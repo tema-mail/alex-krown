@@ -15,6 +15,9 @@ import CdekDelivery, { type CdekChoice } from './CdekDelivery';
 import { saveCdekPoint, savedCdekPoint, type SavedPoint } from '../saved-address';
 import PromoField from './PromoField';
 import { dropPromo, promoCode, promoExtra, promoItemsDiscount, promoResult, recheckPromo } from '../promo';
+import { pct, stepsOf, volumeOf } from '../volume';
+
+const VOLUME_STEPS = stepsOf(PROGRAM);
 import { cdekDays } from '../cdek';
 import { PICKUP, PICKUP_LINE, PICKUP_MAP } from '../pickup';
 import type { QuoteView, ShopApi } from '../../vendor/shop-engine/shop-engine.js';
@@ -251,10 +254,17 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
   useEffect(() => {
     if (promoNoPoints && usePoints) setUsePoints(false);
   }, [promoNoPoints, usePoints]);
-  /* начислим – с денег за товары после промокода (так считает сервер, quote.ts); у вошедшего – расчёт кабинета */
-  const earn = q ? q.earn : earnFor(ready ? Math.max(0, cartTotal.value - promoItemsDiscount.value) : 0);
-  /* бесплатная доставка – по сумме к оплате после промокода и списания баллов (владелец 16.11.2026; так же сервер, quote.ts) */
-  const payable = Math.max(0, (loggedIn && q ? q.payRub : ready ? cartTotal.value : 0) - promoItemsDiscount.value);
+  /* скидка за сумму заказа (Артём 19.12.2026, volume.ts): расчёт кабинета её уже вычел, если сервер её знает (volumeRub в
+     ответе); демо и старый сервер – не знают, вычитаем сами */
+  const vol = volumeOf(ready ? cartTotal.value : 0, VOLUME_STEPS);
+  const qVol = q ? (q as { volumeRub?: unknown; volumePercent?: unknown }) : null;
+  const qHasVol = !!qVol && typeof qVol.volumeRub === 'number';
+  /* сервер знает скидку – показываем его цифры: строка и «Итого» не разойдутся, даже если правила на сервере другие */
+  if (loggedIn && qHasVol) Object.assign(vol, { rub: qVol!.volumeRub as number, percent: Number(qVol!.volumePercent) || 0 });
+  /* начислим – с денег за товары после скидки и промокода (так считает сервер, quote.ts); у вошедшего – расчёт кабинета */
+  const earn = q ? q.earn : earnFor(ready ? Math.max(0, cartTotal.value - vol.rub - promoItemsDiscount.value) : 0);
+  /* бесплатная доставка – по сумме к оплате после скидки, промокода и баллов (владелец 16.11.2026; так же сервер, quote.ts) */
+  const payable = Math.max(0, (loggedIn && q ? q.payRub - (qHasVol ? 0 : vol.rub) : ready ? cartTotal.value - vol.rub : 0) - promoItemsDiscount.value);
   const freeNow = isFreeDelivery(payable);
   /* Доставка в сумме заказа (владелец 08.12.2026: «доставка должна считаться в общую сумму заказа справа»):
      самовывоз – бесплатно, СДЭК – тариф службы с наценкой, а от порога – бесплатно. Пункт ещё не выбран – цены нет. */
@@ -429,7 +439,7 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
       const freeDelivery = freeNow;
       const order = { no, sent: true, total: payRub, freeDelivery, payNote: paidNote, lk: loggedIn, ...(payOrderId ? { payOrderId } : {}) };
       /* заказ отправлен – «покупка» в Метрике (оплата у ALEX KROWN – после, у менеджера или картой) */
-      ecPurchase(no, items.map((i) => ({ uid: i.uid, title: i.title, price: i.price, size: i.size, qty: i.qty })), Math.max(0, cartTotal.value - promoItemsDiscount.value)); // выручка – за вычетом промокода
+      ecPurchase(no, items.map((i) => ({ uid: i.uid, title: i.title, price: i.price, size: i.size, qty: i.qty })), Math.max(0, cartTotal.value - vol.rub - promoItemsDiscount.value)); // выручка – за вычетом скидки за сумму и промокода
       try {
         sessionStorage.setItem(LAST, JSON.stringify(order));
       } catch {}
@@ -649,6 +659,9 @@ export default function Order({ catalogHref, policyHref, offerHref, consentHref 
           ))}
         </ul>
         <p class="dr__total"><span>Товары</span><b>{fmt(cartTotal.value)}</b></p>
+        {vol.rub > 0 && (
+          <p class="dr__total dr__total--sub"><span>Скидка за сумму заказа {pct(vol.percent)}</span><b>−{fmt(vol.rub)}</b></p>
+        )}
         {promoItemsDiscount.value > 0 && (
           <p class="dr__total dr__total--sub"><span>Скидка по промокоду</span><b>−{fmt(promoItemsDiscount.value)}</b></p>
         )}

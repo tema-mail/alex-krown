@@ -4,6 +4,8 @@
 import V1 from '../../layouts/V1.astro';
 import ProductCard from '../ProductCard.astro';
 import { v1, ogImg, byUid, sections, subsOf, sectionName, MENU, type Section } from '../site';
+import { CATALOG_ICONS } from '../catalog-icons';
+import '../../styles/catalog-icons.css';
 
 interface Props { s: Section }
 const { s } = Astro.props;
@@ -43,9 +45,15 @@ const cover = list[0]?.photos[0];
       {
         chips.length > 0 && (
           <nav class="chips chips--scroll" aria-label="Подразделы">
-            {chips.map(([t, p]) => (
-              <a class="chip" href={v1(p)} aria-current={p === s.path ? 'page' : undefined}>{t}</a>
-            ))}
+            {chips.map(([t, p]) => {
+              const ic = isTop ? CATALOG_ICONS[p] : undefined; /* иконки – только у разделов на /catalog/ (владелец 19.12.2026) */
+              return (
+                <a class:list={['chip', ic && 'chip--ic']} href={v1(p)} aria-current={p === s.path ? 'page' : undefined}>
+                  {ic && <span class="chip__ic"><svg viewBox={`0 0 ${ic.box} ${ic.box}`} aria-hidden="true" set:html={ic.body} /></span>}
+                  {t}
+                </a>
+              );
+            })}
           </nav>
         )
       }

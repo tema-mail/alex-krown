@@ -23,5 +23,15 @@
   ],
   "paymentDays": 7,
   "returnDays": 14,
-  "autoAdvanceDays": 3
+  "autoAdvanceDays": 3,
+  "volumeDiscounts": [
+    {
+      "fromRub": 100000,
+      "percent": 7
+    },
+    {
+      "fromRub": 200000,
+      "percent": 10
+    }
+  ]
 }

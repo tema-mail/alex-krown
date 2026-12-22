@@ -1,0 +1,34 @@
+/* Чипы разделов с иконкой в кружке – только на /catalog/ (владелец 19.12.2026). Подключает views/Catalog.astro. */
+.chip.chip--ic {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 16px 5px 5px;
+}
+.chip__ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.chip__ic svg {
+  width: 18px;
+  height: 18px;
+}
+@media (width <= 760px) {
+  .chips--scroll .chip.chip--ic {
+    gap: 6px;
+    padding: 4px 12px 4px 4px;
+  }
+  .chip__ic {
+    width: 24px;
+    height: 24px;
+  }
+  .chip__ic svg {
+    width: 15px;
+    height: 15px;
+  }
+}

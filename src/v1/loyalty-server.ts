@@ -12,6 +12,9 @@ export interface Program {
   returnDays: number;
   /** Этапы заказа сами через столько дней (shop-modules orders.autoAdvanceDays, 15.12.2026); нет или 0 – выключено. */
   autoAdvanceDays?: number;
+  /** Скидка за сумму заказа (Артём 19.12.2026: от 100 000 ₽ – 7 %, от 200 000 ₽ – 10 %; shop-modules orders.volumeDiscounts):
+      порог – по сумме товаров до промокода и баллов, на доставку не действует. Нет или пусто – скидки нет. */
+  volumeDiscounts?: { fromRub: number; percent: number }[];
 }
 
 const bp = (percent: number) => String(Math.round(percent * 100));
@@ -22,9 +25,14 @@ export function serverSettings(p: Program) {
   if (!(p.paymentDays >= 1 && p.paymentDays <= 7)) throw new Error('paymentDays вне 1–7');
   const auto = p.autoAdvanceDays ?? 0;
   if (!(Number.isInteger(auto) && auto >= 0 && auto <= 60)) throw new Error('autoAdvanceDays вне 0–60');
+  const vol = p.volumeDiscounts ?? [];
+  if (vol.length > 5) throw new Error('скидок за сумму больше 5');
+  for (const v of vol) if (!(kop(v.fromRub) !== '0' && bp(v.percent) !== '0' && v.fromRub > 0 && v.percent > 0 && v.percent <= 100)) throw new Error('скидка за сумму: порог > 0, процент 0–100');
+  if (new Set(vol.map((v) => kop(v.fromRub))).size !== vol.length) throw new Error('пороги скидки за сумму повторяются');
   return {
     tiers: { levels: p.levels.map((l) => ({ id: l.id, title: l.title, minSpend: kop(l.fromRub), cashbackBp: bp(l.percent) })), period: { kind: 'all' } },
     bonus: { pointValue: '100', maxRedeemBp: bp(p.maxRedeemPercent), expireAfterDays: null, signupBonus: String(p.signupBonus), subscribeBonus: '0' },
-    orders: { paymentMinutes: p.paymentDays * 1440, returnDays: p.returnDays, baseCashbackBp: bp(p.levels[0].percent), paymentConfirmation: 'shop', ...(auto > 0 ? { autoAdvanceDays: auto } : {}) },
+    orders: { paymentMinutes: p.paymentDays * 1440, returnDays: p.returnDays, baseCashbackBp: bp(p.levels[0].percent), paymentConfirmation: 'shop', ...(auto > 0 ? { autoAdvanceDays: auto } : {}),
+      ...(vol.length ? { volumeDiscounts: vol.map((v) => ({ fromKop: kop(v.fromRub), bp: bp(v.percent) })) } : {}) },
   };
 }
