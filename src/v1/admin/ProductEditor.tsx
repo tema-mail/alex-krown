@@ -24,10 +24,10 @@ type VMedia = { file: string; src: string; base64?: string; sound: boolean; pos:
 const TABS = ['Основное', 'Фото', 'Разделы', 'Варианты', 'Размеры и вес', 'SEO'] as const;
 const digits = (v: string) => v.replace(/\D/g, '');
 
-export default function ProductEditor({ product, sections, imgBase, siteBase, sitePath, savedHidden, onClose, onSave, onDelete }: {
+export default function ProductEditor({ product, sections, imgBase, siteBase, sitePath, savedHidden, onClose, onSave, onDelete, onCopy }: {
   product: AdmProduct; sections: SectionOpt[]; imgBase: string; siteBase: string; sitePath: (path: string) => string;
   /** видимость по последнему сохранению (окно после сохранения с фото остаётся открытым) */ savedHidden: boolean;
-  onClose: () => void; onSave: (p: AdmProduct, files: File[], extra: Upload[]) => void; onDelete: (p: AdmProduct) => void;
+  onClose: () => void; onSave: (p: AdmProduct, files: File[], extra: Upload[]) => void; onDelete: (p: AdmProduct) => void; onCopy?: (p: AdmProduct) => void;
 }) {
   const [p, setP] = useState<AdmProduct>(product);
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
@@ -87,6 +87,8 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, si
   const doSave = () => onSave({ ...p, videos: vids.map((m) => ({ file: m.file, poster: m.poster?.name || '', sound: !!m.sound, pos: Math.min(m.pos, p.photos.length + files.length) })) }, files.map((f) => f.file), uploadsOf(vids));
   const [tab, setTab] = useState<(typeof TABS)[number]>('Основное');
   const isNew = !product.uid;
+  /* есть ли в окне несохранённое – перед копированием переспросить: копируется сохранённый товар */
+  const dirty = () => files.length > 0 || vids.length !== product.videos.length || vids.some((v) => 'base64' in v && v.base64) || JSON.stringify(p) !== JSON.stringify(product);
   useEffect(() => setP(product), [product]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -250,6 +252,7 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, si
         {!isNew && (
           <footer class="ed__foot">
             <button class="btn ghost" style="color:#b0333f" onClick={() => onDelete(p)}>Удалить товар</button>
+            {onCopy && <button class="btn" title="Копия сохранённого товара со всеми фото, размерами и описанием – появится скрытой рядом с этим" onClick={() => (dirty() && !confirm('Несохранённые правки в копию не попадут – копируется сохранённый товар. Продолжить?') ? undefined : onCopy(p))}>⧉ Копировать товар</button>}
             {/* адрес – по сохранённым разделам и видимости, не по несохранённой правке в окне; после сохранения сайт обновляется 1–2 минуты */}
             {savedHidden
               ? <span class="ed__note">Товар скрыт – на сайте его не видно</span>

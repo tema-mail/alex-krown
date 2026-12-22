@@ -223,6 +223,26 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
     setEdit(null);
     await persist(raw.filter((x) => x.uid !== a.uid), sections.map((s) => ({ ...s, uids: s.uids.filter((u) => u !== a.uid) })), `удалён товар «${a.title}»`);
   };
+  /* «Копировать товар» как в Тильде (владелец 22.12.2026): копия сохранённого товара со всем – фото, видео, размеры,
+     цены, описание, SEO, разделы – сразу появляется рядом с оригиналом и открывается для правки. Копия скрыта,
+     пока её не включат: недозаполненный двойник на сайте не нужен. Фото и видео – те же файлы, что у оригинала. */
+  const duplicate = async (uid: string) => {
+    if (status.kind === 'saving' || busy.current) return;
+    const src = raw.find((x) => x.uid === uid);
+    if (!src) return;
+    let id = String(Date.now());
+    while (raw.some((x) => x.uid === id)) id = String(Number(id) + 1);
+    const title = `${src.title} (копия)`;
+    const top = src.path.includes('/tproduct/') ? src.path.split('/tproduct/')[0] : 'catalog';
+    const copy: Raw = { ...JSON.parse(JSON.stringify(src)), uid: id, path: `${top}/tproduct/${id}-${slugify(title)}`, title, hidden: true };
+    const at = raw.findIndex((x) => x.uid === uid);
+    const nextRaw = [...raw.slice(0, at + 1), copy, ...raw.slice(at + 1)];
+    const nextSecs = sections.map((s) => (s.uids.includes(uid) ? { ...s, uids: s.uids.flatMap((u) => (u === uid ? [u, id] : [u])) } : s));
+    const secs = secOf(uid);
+    setEdit(null);
+    setSel(new Set());
+    if (await persist(nextRaw, nextSecs, `копия товара «${src.title}»`)) setEdit({ ...toAdm(copy), sections: secs });
+  };
   const setHidden = (uids: string[], hidden: boolean) =>
     persist(raw.map((x) => (uids.includes(x.uid) ? { ...x, hidden } : x)), sections, `${hidden ? 'скрыто' : 'показано'} на сайте: ${uids.length} шт.`);
   const addTo = (uids: string[], path: string) =>
@@ -360,6 +380,7 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
               <b>Выбрано: {sel.size}</b>
               <button class="btn" onClick={() => (setHidden([...sel], true), setSel(new Set()))}>Скрыть с сайта</button>
               <button class="btn" onClick={() => (setHidden([...sel], false), setSel(new Set()))}>Показать на сайте</button>
+              {sel.size === 1 && <button class="btn" onClick={() => duplicate([...sel][0])}>⧉ Копировать товар</button>}
               <select class="btn" value="" onChange={(e) => { const v = (e.target as HTMLSelectElement).value; if (v) (addTo([...sel], v), setSel(new Set())); }}>
                 <option value="">Добавить в раздел…</option>{tree.map((t) => <option value={t.path}>{t.depth ? '– ' : ''}{t.label}</option>)}
               </select>
@@ -411,7 +432,7 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
         </section>
       </div>
 
-      {edit && <ProductEditor product={edit} sections={tree} imgBase={imgBase} siteBase={siteBase} sitePath={sitePath} savedHidden={raw.find((r) => r.uid === edit.uid)?.hidden ?? edit.hidden} onClose={() => setEdit(null)} onSave={save} onDelete={remove} />}
+      {edit && <ProductEditor key={edit.uid || 'new'} product={edit} sections={tree} imgBase={imgBase} siteBase={siteBase} sitePath={sitePath} savedHidden={raw.find((r) => r.uid === edit.uid)?.hidden ?? edit.hidden} onClose={() => setEdit(null)} onSave={save} onDelete={remove} onCopy={(p) => duplicate(p.uid)} />}
       {csv && <CsvImport raw={raw} secs={sections} siteBase={siteBase} sitePath={sitePath} imgBase={imgBase} placeIn={(s, u, w) => placeIn(s as Sec[], u, w)} onApply={(r, s, m) => persist(r as Raw[], s as Sec[], m)} onClose={() => setCsv(false)} />}
     </div>
   );

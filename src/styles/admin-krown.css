@@ -268,3 +268,6 @@ html.kt .kr .udemo{background:color-mix(in srgb,var(--tx) 4%,transparent);backgr
 /* строка «Заявок: N… [кнопки]» – кнопки переносятся, а не уезжают за экран телефона (в основе ряд без переноса) */
 html.kt .ksec p:has(> .sync__dot) > span[style]{flex-wrap:wrap;max-width:100%}
 
+
+/* окно товара открыто – нижнее меню телефона прячем: окно лежит внутри страницы, и меню перекрывало его подвал (22.12.2026) */
+html.kt body:has(.ed) .kr-tab{display:none}
