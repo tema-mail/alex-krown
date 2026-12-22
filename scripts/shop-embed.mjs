@@ -6,13 +6,17 @@
 // без вкладок и бренда (меню даёт родитель), «Сменить пароль», «Приложение для входа», «Выйти», «Выйти везде» остаются.
 // Один вход: родитель передаёт пару логин/пароль замка админки сайта, фрейм сам входит в магазин (/api/admin/login, тот же
 // origin – проверка Origin магазина проходит). Не подошла или нужен код 2FA – обычная форма входа магазина, один раз.
-//   node scripts/shop-embed.mjs <папка-сборки-админки-магазина> <origin родителя>[,<origin>…]
+//   node scripts/shop-embed.mjs <папка-сборки-админки-магазина> <origin родителя>[,<origin>…] [домен-почты]
+//   домен-почты (deford.ru): логин замка без «@» (super_admin) пробуется в магазине как почта super_admin@deford.ru –
+//   у СВЕРХ админа пароль в магазине тот же, а магазин принимает только почту (проверено 22.12.2026).
 //   пример: node scripts/shop-embed.mjs /tmp/admin-dist https://alex-krown.com,https://crown.deford.ru
 import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const [distArg, originsArg] = process.argv.slice(2);
+const [distArg, originsArg, domainArg = ''] = process.argv.slice(2);
+const DOMAIN = domainArg.replace(/^@/, '');
+if (DOMAIN && !/^[\w.-]+\.[a-z]{2,}$/i.test(DOMAIN)) throw new Error('домен почты вида deford.ru');
 if (!distArg || !originsArg) { console.error('нужно: <папка-сборки> <origin,…>'); process.exit(1); }
 const DIST = path.resolve(distArg);
 const ORIGINS = originsArg.split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
@@ -53,7 +57,7 @@ fs.writeFileSync(path.join(OUT, 'krown.css'), `/* СГЕНЕРИРОВАНО scr
 
 const JS = `/* СГЕНЕРИРОВАНО scripts/shop-embed.mjs (alex-krown): админка магазина во фрейме единой админки KROWN */
 (function () {
-  var OK = ${JSON.stringify(ORIGINS)}, d = document.documentElement;
+  var OK = ${JSON.stringify(ORIGINS)}, DOM = ${JSON.stringify(DOMAIN)}, d = document.documentElement;
   if (window.top === window) return;
   var anc = location.ancestorOrigins && location.ancestorOrigins.length ? location.ancestorOrigins[0] : (document.referrer ? new URL(document.referrer).origin : '');
   if (OK.indexOf(anc) < 0) return;
@@ -71,6 +75,7 @@ const JS = `/* СГЕНЕРИРОВАНО scripts/shop-embed.mjs (alex-krown): �
   function login(l, p) {
     if (tried || !l || !p) return done();
     tried = true;
+    if (l.indexOf('@') < 0) { if (!DOM) return done(); l = l + '@' + DOM; }
     json('GET', '/api/admin/me').then(function (r) {
       if (r.ok) return done();
       return json('POST', '/api/admin/login', { email: l, password: p, remember: true }).then(function (x) { return x.ok ? x.json() : null; }).then(function (a) {
@@ -98,4 +103,4 @@ for (const f of walk(DIST).filter((x) => x.endsWith('.html'))) {
   h = h.replace('<head>', '<head><link rel="stylesheet" href="/embed/krown.css"><script src="/embed/krown.js"></script>');
   fs.writeFileSync(f, h); n++;
 }
-console.log(`админка магазина: ${n} страниц с видом KROWN во фрейме, родители: ${ORIGINS.join(', ')}`);
+console.log(`админка магазина: ${n} страниц с видом KROWN во фрейме, родители: ${ORIGINS.join(', ')}${DOMAIN ? `, логин без @ → @${DOMAIN}` : ''}`);
