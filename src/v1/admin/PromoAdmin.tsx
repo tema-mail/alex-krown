@@ -149,10 +149,10 @@ export default function PromoAdmin({ sections, products }: { sections: PromoSect
       </div>
       <p class="muted" style="margin:-4px 0 12px">Покупатель вводит код в корзине – скидку считает магазин, она видна в заказе, в оплате и чеке, в заявке и в уведомлении. Сохраняется сразу, без пересборки сайта.</p>
       {!connected && <p class="demo-note">Промокоды видны и правятся только после входа в админку на alex-krown.com.</p>}
-      {msg && <div class="demo-note" role={msg.kind === 'error' ? 'alert' : 'status'} style={msg.kind === 'error' ? 'border-color:#e6b4b4;background:#fdf2f2;color:#8c1c2c' : ''}>{msg.text}</div>}
+      {msg && <div class={`demo-note${msg.kind === 'error' ? ' is-err' : ''}`} role={msg.kind === 'error' ? 'alert' : 'status'}>{msg.text}</div>}
 
       {draft && checked && (
-        <div class="panel" style="background:#fafbfa">
+        <div class="panel promo-draft">
           <h2>{draft.id ? `Промокод ${draft.code}` : 'Новый промокод'}</h2>
           <div class="fgrid">
             <label class="f"><span>Код <em>латиница и цифры, регистр не важен</em></span><input value={draft.code} maxLength={32} onInput={(e) => set({ code: val(e) })} placeholder="WINTER20" /></label>
@@ -205,7 +205,7 @@ export default function PromoAdmin({ sections, products }: { sections: PromoSect
             баллы за покупку начисляются с суммы после скидки.
           </div>
           <label class="f" style="margin-top:10px"><span>Заметка <em>видна только в админке</em></span><textarea rows={2} maxLength={500} value={draft.note} onInput={(e) => set({ note: val(e) })} /></label>
-          {checked.errors.length > 0 && <div class="demo-note" role="alert" style="border-color:#e6b4b4;background:#fdf2f2;color:#8c1c2c;display:block;margin-top:10px">{checked.errors.map((x) => <div>{x}</div>)}</div>}
+          {checked.errors.length > 0 && <div class="demo-note is-err" role="alert" style="display:block;margin-top:10px">{checked.errors.map((x) => <div>{x}</div>)}</div>}
           <div class="tools" style="margin:12px 0 0">
             <button class="btn" disabled={busy} onClick={() => setDraft(null)}>Отмена</button>
             <button class="btn primary" disabled={busy || checked.errors.length > 0} onClick={save}>{busy ? 'Сохраняем…' : 'Сохранить'}</button>

@@ -281,3 +281,7 @@ details.pcat[open] .caret{transform:rotate(90deg)}
    админка «шире экрана» (владелец 13.12.2026). На телефоне все поля – 16 px. */
 @media(max-width:700px){input,select,textarea{font-size:16px!important}}
 @media(prefers-reduced-motion:reduce){.upl__bar--run span{animation:none;width:100%;opacity:.4}}
+
+/* форма промокода и ошибки форм – цветом из класса, чтобы тёмная тема KROWN перекрашивала (мобилка, пункт 5) */
+.promo-draft{background:#fafbfa}
+.demo-note.is-err{border-color:#e6b4b4;background:#fdf2f2;color:#8c1c2c}

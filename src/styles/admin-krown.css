@@ -271,3 +271,8 @@ html.kt .ksec p:has(> .sync__dot) > span[style]{flex-wrap:wrap;max-width:100%}
 
 /* окно товара открыто – нижнее меню телефона прячем: окно лежит внутри страницы, и меню перекрывало его подвал (22.12.2026) */
 html.kt body:has(.ed) .kr-tab{display:none}
+
+/* форма промокода в тёмной теме – не белая (Артём 24.12.2026, мобилка, пункт 5) */
+html.kt .promo-draft{background:var(--bg2);border-color:var(--line2)}
+html.kt .demo-note.is-err{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--card));color:var(--warn)}
+html.kt .promo-draft :is(label,span,em){color:var(--soft)}
