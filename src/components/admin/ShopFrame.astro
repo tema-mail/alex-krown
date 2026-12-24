@@ -19,7 +19,10 @@ const src = demo ? asset(`admin-shop/${path}/`) + '?embed=1' : `${shop}/${path}/
     var f = document.querySelector('iframe.shopframe[data-src]'); if (!f) return;
     var O = f.dataset.origin, d = document.documentElement;
     var theme = function () { return d.dataset.theme === 'light' ? 'light' : 'dark'; };
-    f.src = f.dataset.src + '?theme=' + theme();
+    // открыть сразу нужную карточку: заказ – #номер (из «Заявок» и «Продаж»), покупатель – ?id=номер (карточка заказа)
+    var hash = /^#[1-9]\d{0,17}$/.test(location.hash) ? location.hash : '';
+    var cid = new URLSearchParams(location.search).get('id'), card = cid && /^[1-9]\d{0,17}$/.test(cid) && /\/customers\/$/.test(f.dataset.src);
+    f.src = card ? f.dataset.src + 'card/?id=' + cid + '&theme=' + theme() : f.dataset.src + '?theme=' + theme() + hash;
     var pair = function () { try { return JSON.parse(sessionStorage.getItem('ak_admin_auth') || localStorage.getItem('ak_admin_keep') || 'null'); } catch (e) { return null; } };
     addEventListener('message', function (e) {
       if (e.origin !== O || e.source !== f.contentWindow || !e.data || e.data.t !== 'ak-ready') return;

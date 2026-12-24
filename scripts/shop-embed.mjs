@@ -2,6 +2,7 @@
 // Правит ГОТОВУЮ сборку админки магазина (shop-modules/apps/admin – исходники не меняются, основа для других магазинов):
 // в каждую страницу – внешние embed/krown.css и embed/krown.js (CSP магазина: script-src 'self', style-src 'self' –
 // встроенные <style>/<script> там не работают). Вне фрейма ничего не меняется: та же админка по своему адресу.
+// Отдельной вкладкой: заказы, клиенты и главная перекидывают на ту же страницу единой админки (первый origin), ?direct=1 – нет.
 // Во фрейме разрешённого родителя: вид KROWN (шрифты свои – font-src 'self'), тема – от родителя сообщением, шапка магазина
 // без вкладок и бренда (меню даёт родитель), «Сменить пароль», «Приложение для входа», «Выйти», «Выйти везде» остаются.
 // Один вход: родитель передаёт пару логин/пароль замка админки сайта, фрейм сам входит в магазин (/api/admin/login, тот же
@@ -58,7 +59,17 @@ fs.writeFileSync(path.join(OUT, 'krown.css'), `/* СГЕНЕРИРОВАНО scr
 const JS = `/* СГЕНЕРИРОВАНО scripts/shop-embed.mjs (alex-krown): админка магазина во фрейме единой админки KROWN */
 (function () {
   var OK = ${JSON.stringify(ORIGINS)}, DOM = ${JSON.stringify(DOMAIN)}, d = document.documentElement;
-  if (window.top === window) return;
+  // открыли магазин отдельной вкладкой (старая ссылка, закладка) – на ту же страницу внутри единой админки: там меню и путь
+  // назад (Артём 24.12.2026, пункт 1 мануала мобилки). ?direct=1 – остаться здесь; вход по ссылке из письма (/reset/) не трогаем
+  if (window.top === window) {
+    var q = new URLSearchParams(location.search), p = location.pathname, home = OK[0] + '/admin/shop/';
+    if (q.get('direct') === '1') return;
+    var id = q.get('id'), to = /^\\/orders\\/?$/.test(p) ? home + 'orders/' + (/^#[1-9]\\d{0,17}$/.test(location.hash) ? location.hash : '')
+      : /^\\/customers\\/card\\/?$/.test(p) && id && /^[1-9]\\d{0,17}$/.test(id) ? home + 'clients/?id=' + id
+      : /^\\/(customers\\/?)?$/.test(p) ? home + (p === '/' ? 'orders/' : 'clients/') : '';
+    if (to) location.replace(to);
+    return;
+  }
   var anc = location.ancestorOrigins && location.ancestorOrigins.length ? location.ancestorOrigins[0] : (document.referrer ? new URL(document.referrer).origin : '');
   if (OK.indexOf(anc) < 0) return;
   var T = 'akk_theme';
