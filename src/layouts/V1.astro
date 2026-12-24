@@ -12,6 +12,7 @@ import '../styles/v1.css';
 import Sheets from '../v1/islands/Sheets';
 import { API_MODE, HIDE_LK } from '../v1/loyalty';
 import CookieBanner from '../v1/islands/CookieBanner';
+import Konsultant from '../v1/islands/Konsultant';
 import Preloader from '../v1/Preloader.astro';
 import TabBar from '../v1/TabBar.astro';
 import { v1, asset, img, MENU, MENU_PHOTO, MENU_INFO, FOOTER, SOCIAL, PHONE, EMAIL, ADDRESS } from '../v1/site';
@@ -38,6 +39,8 @@ const noindex = process.env.PUBLIC_INDEX !== '1' || /^(account(\/|$)|checkout$|c
 /* счётчик Метрики – только на боевом домене (PUBLIC_METRIKA_ID, у alex-krown.com 112281637): на показе в GitHub
    события электронной коммерции (v1/ecommerce.ts) копятся в dataLayer и никуда не уходят, статистика сайта чистая */
 const metrika = Number(process.env.PUBLIC_METRIKA_ID) || 0;
+/* чат с ИИ-консультантом: адрес службы (/api/konsultant/otvet); без переменной виджета на страницах нет */
+const konsultant = process.env.PUBLIC_KONSULTANT || '';
 /* Метрика – только после «Принимаю» в окне cookie (152-ФЗ ст. 9, остров CookieBanner, как у EV SIBIR):
    akInitMetrika вызывает окно или повторный визит с сохранённым согласием; «Отказаться» – счётчик не грузится */
 const metrikaTag = metrika
@@ -212,6 +215,7 @@ const org = {
 
     <Sheets client:idle catalogHref={v1('catalog')} orderHref={v1('checkout')} favHref={v1('favorites')} />
     {metrika > 0 && <CookieBanner client:idle policyHref={v1('privacy-policy')} />}
+    {konsultant && !/^(checkout|account)/.test(path) && <Konsultant client:idle api={konsultant} policyHref={v1('privacy-policy')} />}
     <script>
       import '../v1/client';
     </script>
