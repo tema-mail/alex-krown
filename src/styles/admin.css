@@ -313,3 +313,14 @@ details.pcat[open] .caret{transform:rotate(90deg)}
   .vt--m .c-in{display:none}
   .vt--m td[colspan]{grid-column:1/-1}
 }
+/* телефон: цена в строке товара справа, вкладки окна товара переносятся – видны все (Артём 24.12.2026, мобилка, пункт 12) */
+@media(max-width:900px){
+  .pt__head,.pt__row{grid-template-columns:28px 48px minmax(0,1fr) auto}
+  .pt__row>.pt__price{display:block;grid-column:4;grid-row:1;text-align:right;white-space:nowrap}
+  .pt__row>.pt__price s{display:block;font-size:12px}
+  .pt__row>.pt__price small{display:none!important}
+}
+@media(max-width:700px){
+  .ed__tabs{flex-wrap:wrap;padding:0 12px;gap:0 2px;overflow:visible}
+  .ed__tabs button{padding:10px 8px}
+}
