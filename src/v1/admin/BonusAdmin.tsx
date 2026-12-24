@@ -143,7 +143,7 @@ export default function BonusAdmin({ initial }: { initial: Program }) {
         <button class="btn primary" disabled={!changed || errs.length > 0 || status.kind === 'saving'} onClick={save}>Сохранить</button>
       </div>
       <p class="demo-note">{HIDE_LK ? 'Кабинет покупателя на сайте сейчас выключен: покупатели не видят баллы и не могут ими платить. Правила вступят в силу, когда кабинет включим.' : API_MODE ? 'Новые правила действуют на новые заказы; уже оформленные считаются по правилам на момент заказа.' : 'Кабинет покупателя сейчас демо: баллы хранятся в браузере покупателя. Новые правила действуют на новые заказы; уже оформленные считаются по правилам на момент заказа.'}</p>
-      {errs.length > 0 && <div class="demo-note" role="alert" style="border-color:#e6b4b4;background:#fdf2f2;color:#8c1c2c;display:block">{errs.map((x) => <div>{x}</div>)}</div>}
+      {errs.length > 0 && <div class="demo-note is-err" role="alert" style="display:block">{errs.map((x) => <div>{x}</div>)}</div>}
 
       <div class="panel">
         <h2>Бонусы</h2>
