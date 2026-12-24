@@ -167,7 +167,8 @@ const { data } = Astro.props;
     const [z, m] = await Promise.all([zayavki(), metrika().catch(() => null)]);
     const v = (m as any)?.views ?? {};
     /* одно правило выручки с таблицей «Продаж» (мобилка, пункт 11): оплачен и не отмечен возвратом или отменой, тестовые – мимо */
-    const status = (o: (typeof z.orders)[number]) => (isPaid(o) ? (['return', 'cancelled'].includes(saleStatusOf(o)) ? 'cancelled' : 'paid') : String(o.status));
+    const SALE: Record<string, string> = { paid: 'paid', sent: 'shipped', delivered: 'delivered', return: 'cancelled', cancelled: 'cancelled' };
+    const status = (o: (typeof z.orders)[number]) => (isPaid(o) ? SALE[saleStatusOf(o)] : String(o.status));
     const orders = z.orders.filter((o) => !o.crm?.test).map((o) => ({
       n: String(o.num || o.id), buyer: o.name || 'Покупатель', status: status(o), total: Number(o.total) || 0,
       at: String(o.placedAt), city: o.city || '–', delivery: String(o.delivery || '').split(',')[0], source: String(o.source || 'Сайт').replace(/^Сайт:\s*/, ''),
