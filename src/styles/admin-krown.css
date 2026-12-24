@@ -281,6 +281,7 @@ html.kt .promo-draft label{color:var(--soft)}
   html.kt .kb-phone button{border-color:var(--line2);background:var(--card);color:var(--soft)}
   html.kt .kb-phone button.on{background:var(--tx);border-color:var(--tx);color:var(--bg)}
   html.kt .vt--m tr{background:var(--card);border-color:var(--line);border-radius:16px}
+  html.kt .vt--m td{border:0;background:none}
   html.kt .vt--m .c-goods{color:var(--soft)}
   html.kt .vt--m :is(.c-when,.c-num){color:var(--mute)}
 }
