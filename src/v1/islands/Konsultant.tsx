@@ -155,7 +155,7 @@ export default function Konsultant({ api, policyHref }: { api: string; policyHre
     dobavit({ rol: 'p', tekst: v });
     setBusy(true);
     const ac = new AbortController();
-    const h = setTimeout(() => ac.abort(), 90000);
+    const h = setTimeout(() => ac.abort(), 120000);
     try {
       const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sid: st.sid, vopros: v }), signal: ac.signal });
       const d = await r.json().catch(() => ({}));
