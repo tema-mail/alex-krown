@@ -126,7 +126,7 @@ const host = site ? site.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
     var tab = $('.kr-tab'), lq = $('.kr-lq'), tbs = [].slice.call(tab.querySelectorAll(':scope > a,:scope > button')), home = +tab.dataset.home, cur = home;
     function placeTab(i, inst) {
       var pad = parseFloat(getComputedStyle(tab).paddingLeft) || 0, W = tab.clientWidth - pad * 2;
-      var g = d.classList.contains('tabmin') ? 1 : 1.9, u = W / (tbs.length - 1 + g), l = pad + u * i;
+      var g = 1, u = W / (tbs.length - 1 + g), l = pad + u * i; // пункты равной ширины – у каждого подпись (мобилка, пункт 2)
       flow(lq, l, l + u * g, '--pl', '--pr', inst);
     }
     function pickTab(i) {
@@ -258,8 +258,10 @@ const host = site ? site.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
     .kr-site{display:none}
     .kr{display:block;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
     html.mini .kr{--sideW:264px}
-    html.mini .kr-word,html.mini .kr-t,html.mini .kr-gt,html.mini .kr-it em{opacity:1;pointer-events:auto}
-    html.mini .kr-word{transform:none}html.mini .kr-it em{position:static}
+    /* «Товары» на компьютере сворачивают меню (autoMini) – в шторке телефона подписи без размытия (мобилка, пункт 3) */
+    html.mini .kr-word,html.mini .kr-t,html.mini .kr-gt,html.mini .kr-it em{opacity:1;filter:none;pointer-events:auto}
+    html.mini .kr-word,html.mini .kr-t{transform:none}html.mini .kr-it em{position:static}
+    html.mini .kr-gt{color:var(--mute)}html.mini .kr-gt::after{opacity:0}
     .kr-side{position:fixed;left:0;top:0;bottom:0;height:auto;width:min(86vw,320px);transform:translateX(-102%);transition:transform .6s var(--spring);z-index:40;box-shadow:30px 0 80px -30px rgba(0,0,0,.6)}
     .kr-fb[data-mini]{display:none}
     html.drawer .kr-side{transform:none}
@@ -292,18 +294,15 @@ const host = site ? site.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
     .kr-lq::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,color-mix(in srgb,var(--bg) 22%,transparent) 50%,transparent 70%);transform:translateX(-130%)}
     .kr-lq.shine::after{animation:shine 1s var(--ease) .3s}
     @keyframes shine{to{transform:translateX(130%)}}
-    .kr-tab>a,.kr-tab>button{position:relative;z-index:2;flex:1 1 0;min-width:0;height:100%;padding:0;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:500;color:var(--mute);-webkit-tap-highlight-color:transparent;
-      transition:flex-grow .55s var(--spring),color .35s var(--ease),transform .35s var(--spring)}
-    .kr-tab>.on{flex-grow:1.9;color:var(--bg)}
-    html.tabmin .kr-tab>.on{flex-grow:1}
+    .kr-tab>a,.kr-tab>button{position:relative;z-index:2;flex:1 1 0;min-width:0;height:100%;padding:0;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;font-size:10.5px;font-weight:500;color:var(--mute);-webkit-tap-highlight-color:transparent;
+      transition:color .35s var(--ease),transform .35s var(--spring)}
+    .kr-tab>.on{color:var(--bg)}
     .kr-tab>a:active,.kr-tab>button:active{transform:scale(.88)}
     .kr-tab i{display:grid;place-items:center}
-    .kr-tab i svg{width:22px;height:22px}
+    .kr-tab i svg{width:21px;height:21px}
     .kr-tab>.on i{animation:pop .65s var(--spring)}
     @keyframes pop{0%{transform:scale(.55) rotate(-16deg)}55%{transform:scale(1.2) rotate(5deg)}100%{transform:none}}
-    .kr-tab>*>span{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;filter:blur(6px);transition:max-width .5s var(--spring),margin .5s var(--spring),opacity .25s,filter .3s}
-    .kr-tab>.on>span{max-width:90px;margin-left:8px;opacity:1;filter:none;transition-delay:.06s,.06s,.18s,.18s}
-    html.tabmin .kr-tab>.on>span{max-width:0;margin-left:0;opacity:0;filter:blur(6px);transition-delay:0s}
+    .kr-tab>*>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1;letter-spacing:.01em}
   }
   @media (prefers-reduced-motion:reduce){.kr *,.kr *::before,.kr *::after{transition-duration:.01ms!important;transition-delay:0s!important;animation:none!important}.rv{opacity:1;transform:none;filter:none}.kr-word b{color:var(--tx)}}
   .kr-out{margin-left:auto;font-size:12px;color:var(--mute);padding:5px 10px;border-radius:9px;transition:color .3s,background .3s}.kr-out:hover{color:var(--tx);background:var(--hi)}
