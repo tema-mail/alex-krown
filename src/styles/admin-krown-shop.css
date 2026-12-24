@@ -149,6 +149,9 @@ html.kt .f label{color:var(--soft)}
 html.kt .f textarea{border:1px solid var(--line)}
 html.kt .f input{border:1px solid var(--line)}
 html.kt .hist.off{color:var(--mute)}
+html.kt .mo__found button{border:1px solid var(--line);background:var(--card);color:var(--tx)}
+html.kt .mo__lines li{background:var(--card)}
+html.kt .mo__link input{border:1px solid var(--line);background:var(--card)}
 html.kt body.adm{background:var(--bg);color:var(--tx);font-family:var(--sans)}
 html.kt .adm :is(input,select,textarea,button){font-family:var(--sans);color:inherit}
 html.kt .adm :is(.panel,.kpi,.card){border-radius:18px}

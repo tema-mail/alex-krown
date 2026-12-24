@@ -153,6 +153,8 @@ html.kt .upop__card--err .upop__row b{color:var(--warn)}
 html.kt .upop__bar{background:var(--bg2)}
 html.kt .upop__bar span{background:var(--tx)}
 html.kt .upop__hint{color:var(--soft)}
+html.kt .promo-draft{background:var(--card)}
+html.kt .demo-note.is-err{border-color:var(--warn);background:var(--card);color:var(--warn)}
 html.kt .uc{background:color-mix(in srgb,var(--card) 18%,transparent)}
 html.kt .udemo{border:1px solid var(--ok);color:var(--tx)}
 html.kt .pos.p3{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
@@ -197,6 +199,12 @@ html.kt #actions:target .mk-act{border-color:var(--amb)}
 @media(max-width:700px){
 html.kt .sync+.upl{box-shadow:0 10px 30px rgba(0,0,0,.18)}
 html.kt .ed__body .upl{box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+html.kt .kb-phone button{border:1px solid var(--line);background:var(--card);color:var(--soft)}
+html.kt .kb-phone button.on{background:var(--tx);border-color:var(--tx);color:var(--bg)}
+html.kt .vt--m tr{border:1px solid var(--line);background:var(--card)}
+html.kt .vt--m .c-goods{color:var(--soft)}
+html.kt .vt--m .c-when{color:var(--mute)}
+html.kt .vt--m .c-num{color:var(--mute)}
 html.kt .rec{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line2)}
 html.kt .rec:first-child{border-top:1px solid var(--line)}
 html.kt .rec-urgent{border-left-color:var(--warn)}
@@ -285,3 +293,4 @@ html.kt .promo-draft label{color:var(--soft)}
   html.kt .vt--m .c-goods{color:var(--soft)}
   html.kt .vt--m :is(.c-when,.c-num){color:var(--mute)}
 }
+
