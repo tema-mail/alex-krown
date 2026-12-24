@@ -1,1 +1,1 @@
-npm audit: high 1	undici 8.12.1 – только сборка (astro → unifont, шрифты), сайт статический под nginx, на сервере не выполняется; обновить astro отдельным шагом (ТЕХДОЛГ, 15.12.2026)
+npm audit: high 2, critical 0	css-select и domutils (CPU при разборе HTML) – только сборка (@astrojs/preact, svgo), сайт статический под nginx, чужой HTML в сборку не попадает; починка npm – откат @astrojs/preact на 4.x, ждём новую версию (24.12.2026). vite и undici обновлены 24.12
