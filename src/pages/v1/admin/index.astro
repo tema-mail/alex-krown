@@ -196,6 +196,17 @@ const q = (...s: (string | undefined)[]) => s.filter(Boolean).join(' ').toLowerC
     .pages--n .phead{font-size:9.5px;gap:8px}.pages--n .prow{gap:8px;padding:10px 12px}
     #pper{margin-left:0!important}
   }
+  /* телефон: название страницы во всю ширину, цифры строкой под ним с подписью (Артём 24.12.2026, мобилка, пункт 10) */
+  @media(max-width:700px){
+    .pages--n .phead{display:none}
+    .pages--n .prow{grid-template-columns:44px auto auto minmax(0,1fr);grid-template-areas:"th nm nm nm" "th v s .";gap:4px 14px}
+    .pages--n .prow>:nth-child(1){grid-area:th;align-self:start}
+    .pages--n .prow>:nth-child(2){grid-area:nm;min-width:0}
+    .pages--n .prow>.pnum{grid-area:v;text-align:left;font-size:12.5px;white-space:nowrap}
+    .pages--n .prow>.pnum--s{grid-area:s}
+    .pages--n .prow>.pnum::before{content:attr(title) ' ';font-weight:400;opacity:.6}
+    .pages--n .lvl1 .pname{padding-left:0}
+  }
 </style>
 
 <script is:inline>
