@@ -11,7 +11,9 @@ import type { ShopOrder } from './save';
 
 /** «Заказы» магазина внутри единой админки (Артём 24.12.2026, пункт 1 мануала мобилки): кнопки «Оплаты и возвраты»
     ведут сюда в той же вкладке, а не на admin.alex-krown.com отдельно – там нет меню и пути назад. */
-const ADMIN = `${(import.meta.env.BASE_URL || '/').replace(/\/$/, '')}${import.meta.env.PUBLIC_SHOP_ROOT === '1' ? '' : '/v1'}/admin/shop/`.replace(/\/{2,}/g, '/');
+// import.meta.env нет под node --test (scripts/orders-model.test.mjs) – там адрес по умолчанию
+const ENV: Partial<ImportMetaEnv> = import.meta.env ?? {};
+const ADMIN = `${(ENV.BASE_URL || '/').replace(/\/$/, '')}${ENV.PUBLIC_SHOP_ROOT === '1' ? '' : '/v1'}/admin/shop/`.replace(/\/{2,}/g, '/');
 export const SHOP_ORDERS = `${ADMIN}orders/`;
 /** Карточка покупателя магазина – там же, во фрейме «Клиентов» (?id=номер, components/admin/ShopFrame.astro). */
 export const SHOP_CLIENTS = `${ADMIN}clients/`;
