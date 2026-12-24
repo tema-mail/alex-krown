@@ -276,3 +276,11 @@ html.kt body:has(.ed) .kr-tab{display:none}
 html.kt .promo-draft{background:var(--bg2);border-color:var(--line2)}
 html.kt .demo-note.is-err{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--card));color:var(--warn)}
 html.kt .promo-draft label{color:var(--soft)}
+/* карточки заявок и продаж, этапы доски на телефоне – цветами KROWN (мобилка, пункты 8–9) */
+@media(max-width:700px){
+  html.kt .kb-phone button{border-color:var(--line2);background:var(--card);color:var(--soft)}
+  html.kt .kb-phone button.on{background:var(--tx);border-color:var(--tx);color:var(--bg)}
+  html.kt .vt--m tr{background:var(--card);border-color:var(--line);border-radius:16px}
+  html.kt .vt--m .c-goods{color:var(--soft)}
+  html.kt .vt--m :is(.c-when,.c-num){color:var(--mute)}
+}
