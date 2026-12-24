@@ -10,9 +10,20 @@ const { path, title } = Astro.props;
 const demo = import.meta.env.PUBLIC_ADMIN_DEMO === '1';
 const shop = (import.meta.env.PUBLIC_SHOP_ADMIN || 'https://admin.alex-krown.com').replace(/\/$/, '');
 const src = demo ? asset(`admin-shop/${path}/`) + '?embed=1' : `${shop}/${path}/`;
+// Вход владельца одним паролем (Артём 24.12.2026, вариант Б): логин замка → почта сотрудника в магазине, если она другая,
+// «логин=почта,логин2=почта2» из SHOP_SSO_MAP (секрет сборки, не PUBLIC). Пишется в атрибут фрейма: страница админки
+// зашифрована замком целиком (lock-admin.mjs), открытым скриптом соответствие не уходит. Пароль в магазине – тот же,
+// что в замке (staff-cli set-password). Логин без пары – как раньше: «логин@домен» в shop-embed.mjs.
+const sso = Object.fromEntries(
+  String(import.meta.env.SHOP_SSO_MAP || '')
+    .split(',')
+    .map((x) => x.split('=').map((y) => y.trim()))
+    .filter((p): p is [string, string] => p.length === 2 && /^[\w.-]{1,64}$/.test(p[0]!) && /^[^@\s]+@[\w.-]+\.[a-z]{2,}$/i.test(p[1]!)),
+);
+const ssoAttr = !demo && Object.keys(sso).length ? JSON.stringify(sso) : undefined;
 ---
 
-<iframe class="shopframe" src={demo ? src : undefined} data-src={demo ? undefined : src} data-origin={demo ? undefined : shop} title={`Админка магазина – ${title}`}></iframe>
+<iframe class="shopframe" src={demo ? src : undefined} data-src={demo ? undefined : src} data-origin={demo ? undefined : shop} data-sso={ssoAttr} title={`Админка магазина – ${title}`}></iframe>
 
 <script is:inline>
   (function () {
@@ -23,11 +34,12 @@ const src = demo ? asset(`admin-shop/${path}/`) + '?embed=1' : `${shop}/${path}/
     var hash = /^#[1-9]\d{0,17}$/.test(location.hash) ? location.hash : '';
     var cid = new URLSearchParams(location.search).get('id'), card = cid && /^[1-9]\d{0,17}$/.test(cid) && /\/customers\/$/.test(f.dataset.src);
     f.src = card ? f.dataset.src + 'card/?id=' + cid + '&theme=' + theme() : f.dataset.src + '?theme=' + theme() + hash;
+    var M = {}; try { M = JSON.parse(f.dataset.sso || '{}'); } catch (e) { M = {}; }
     var pair = function () { try { return JSON.parse(sessionStorage.getItem('ak_admin_auth') || localStorage.getItem('ak_admin_keep') || 'null'); } catch (e) { return null; } };
     addEventListener('message', function (e) {
       if (e.origin !== O || e.source !== f.contentWindow || !e.data || e.data.t !== 'ak-ready') return;
       var a = pair() || {};
-      f.contentWindow.postMessage({ t: 'ak-krown', theme: theme(), login: a.login || '', pass: a.pass || '' }, O);
+      f.contentWindow.postMessage({ t: 'ak-krown', theme: theme(), login: (a.login && Object.prototype.hasOwnProperty.call(M, a.login) ? M[a.login] : a.login) || '', pass: a.pass || '' }, O);
     });
     // «Сменить пароль», «Приложение для входа», «Выйти», «Выйти везде» магазина – в меню «≡», а не строкой над «Заказами»
     // (Артём 24.12.2026, мобилка, пункт 4): нажатие уходит во фрейм, там жмётся та же кнопка магазина (scripts/shop-embed.mjs)

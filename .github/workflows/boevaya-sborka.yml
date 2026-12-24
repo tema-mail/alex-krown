@@ -42,6 +42,8 @@ jobs:
           PUBLIC_SHOP_ROOT: '1'
           # единая админка в виде ALEX KROWN (Артём 22.12.2026); без переменной – основа adminka-magazin-v1
           PUBLIC_ADMIN_THEME: krown
+          # вход владельца в «Заказы» одним паролем: логин замка → почта сотрудника магазина (ShopFrame.astro), секрет
+          SHOP_SSO_MAP: ${{ secrets.SHOP_SSO_MAP }}
           TILDA_COPY: '0'
           PUBLIC_HIDE_LK: ${{ inputs.skryt_lk && '1' || '' }}
           # кабинет по прямой ссылке /lk даже при скрытых входах (владелец 15.12.2026)
