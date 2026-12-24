@@ -22,6 +22,7 @@ export default function Leads({ orders, onSaved, onReload }: { orders: ShopOrder
   const [drag, setDrag] = useState('');
   const [over, setOver] = useState<Stage | ''>('');
   const [err, setErr] = useState('');
+  const [col, setCol] = useState<Stage>('new'); // на телефоне видна одна колонка доски – этап выбирается кнопкой (мобилка, пункт 9)
 
   const needle = q.trim().toLowerCase();
   const shown = orders.filter((o) => (!src || entryOf(o.source) === src)
@@ -60,12 +61,18 @@ export default function Leads({ orders, onSaved, onReload }: { orders: ShopOrder
       </div>
       {err && <p class="gal__err" style="margin:0 0 12px">{err}</p>}
       {view === 'board' ? (
+        <>
+        <div class="kb-phone" role="group" aria-label="Этап">
+          {STAGES.map(([stg, title]) => (
+            <button type="button" class={col === stg ? 'on' : ''} aria-pressed={col === stg} onClick={() => setCol(stg)}>{title}<span>{shown.filter((o) => stageOf(o) === stg).length}</span></button>
+          ))}
+        </div>
         <div class="kb">
           {STAGES.map(([stg, title]) => {
             const items = shown.filter((o) => stageOf(o) === stg);
             return (
               <section
-                class={`kb__col${over === stg ? ' is-over' : ''}`}
+                class={`kb__col${over === stg ? ' is-over' : ''}${col === stg ? ' is-cur' : ''}`}
                 onDragOver={(e) => { e.preventDefault(); setOver(stg); }}
                 onDragLeave={() => setOver('')}
                 onDrop={(e) => { e.preventDefault(); setOver(''); const n = drag || e.dataTransfer?.getData('text/plain') || ''; setDrag(''); if (n) void move(n, stg); }}
@@ -100,16 +107,17 @@ export default function Leads({ orders, onSaved, onReload }: { orders: ShopOrder
             );
           })}
         </div>
+        </>
       ) : (
         <div class="tw">
-          <table class="vt" style="width:100%;min-width:860px">
+          <table class="vt vt--m" style="width:100%;min-width:860px">
             <thead><tr><th>Когда</th><th>Имя</th><th>Телефон</th><th>Товар</th><th>Сумма</th><th>Вход</th><th>Этап</th></tr></thead>
             <tbody>
               {shown.map((o) => (
                 <tr style="cursor:pointer" onClick={() => setOpenNum(o.num)}>
-                  <td>{whenShort(o.placedAt)}</td><td>{o.name || 'Без имени'}</td><td>{o.phone || '–'}</td>
-                  <td>{goodsLine(o)}</td><td><b>{rub(o.total)}</b></td><td class="muted">{entryOf(o.source)}</td>
-                  <td><span class="tag">{STAGE_NAME[stageOf(o)]}</span>{isPaid(o) && <span class="tag tag--paid">Оплачен</span>}</td>
+                  <td class="c-when">{whenShort(o.placedAt)}</td><td class="c-name">{o.name || 'Без имени'}</td><td class="c-ph">{o.phone || '–'}</td>
+                  <td class="c-goods">{goodsLine(o)}</td><td class="c-sum"><b>{rub(o.total)}</b></td><td class="muted c-in">{entryOf(o.source)}</td>
+                  <td class="c-st"><span class="tag">{STAGE_NAME[stageOf(o)]}</span>{isPaid(o) && <span class="tag tag--paid">Оплачен</span>}</td>
                 </tr>
               ))}
               {!shown.length && <tr><td colSpan={7} class="muted" style="text-align:center;padding:20px">Заявок пока нет</td></tr>}

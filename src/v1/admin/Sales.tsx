@@ -39,20 +39,20 @@ export default function Sales({ orders, onSaved }: { orders: ShopOrder[]; onSave
         <select value={st} onChange={(e) => setSt((e.target as HTMLSelectElement).value)} aria-label="Статус заказа"><option value="">Все статусы</option>{SALE_STATUSES.map(([k, t]) => <option value={k}>{t}</option>)}</select>
       </div>
       <div class="tw">
-        <table class="vt" style="width:100%;min-width:900px">
+        <table class="vt vt--m vt--sales" style="width:100%;min-width:900px">
           <thead><tr><th>№</th><th>Оплачен</th><th>Покупатель</th><th>Товар</th><th>Сумма</th><th>Доставка</th><th>Статус</th><th>Вход</th></tr></thead>
           <tbody>
             {shown.map((o) => {
               const s = saleStatusOf(o);
               return (
                 <tr style="cursor:pointer" onClick={() => setOpenNum(o.num)}>
-                  <td><b>{o.num}</b></td><td>{whenShort(o.paidAt || o.placedAt)}</td>
-                  <td>{o.name || 'Без имени'}<br /><span class="muted">{o.city || ''}</span></td>
-                  <td>{goodsLine(o)}</td>
-                  <td><b>{rub(o.total)}</b></td>
-                  <td class="muted">{short(o.delivery)}</td>
-                  <td><span class={`tag${s === 'paid' || s === 'delivered' ? ' tag--paid' : s === 'return' || s === 'cancelled' ? ' tag--bad' : ''}`}>{SALE_NAME[s]}</span></td>
-                  <td class="muted">{entryOf(o.source)}</td>
+                  <td class="c-num"><b>{o.num}</b></td><td class="c-when">{whenShort(o.paidAt || o.placedAt)}</td>
+                  <td class="c-name">{o.name || 'Без имени'}<br /><span class="muted">{o.city || ''}</span></td>
+                  <td class="c-goods">{goodsLine(o)}</td>
+                  <td class="c-sum"><b>{rub(o.total)}</b></td>
+                  <td class="muted c-del">{short(o.delivery)}</td>
+                  <td class="c-st"><span class={`tag${s === 'paid' || s === 'delivered' ? ' tag--paid' : s === 'return' || s === 'cancelled' ? ' tag--bad' : ''}`}>{SALE_NAME[s]}</span></td>
+                  <td class="muted c-in">{entryOf(o.source)}</td>
                 </tr>
               );
             })}
