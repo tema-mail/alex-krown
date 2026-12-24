@@ -45,13 +45,16 @@ const faces = FONTS.map(([family, file, style, weight, range]) => {
 // переменные – как у каркаса KrownShell (.kr) и слоя разделов (--amb)
 const VARS = `html.kt{--bg:#0b0b0b;--bg2:#121212;--card:#161616;--line:rgba(244,244,242,.09);--line2:rgba(244,244,242,.16);--tx:#f4f4f2;--soft:#c9c9c4;--mute:#8d8d88;--hi:rgba(255,255,255,.06);--acc:#f4f4f2;--warn:#e9a8a0;--ok:#a9d4b1;--amb:#d8b46a;--ease:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.32,.72,0,1);--serif:'Playfair Display','Times New Roman',serif;--sans:'Montserrat Variable','Montserrat',sans-serif}
 html.kt[data-theme=light]{--bg:#f4f4f2;--bg2:#ebebe7;--card:#fbfbf9;--line:rgba(13,13,13,.08);--line2:rgba(13,13,13,.14);--tx:#0d0d0d;--soft:#3a3a38;--mute:#77776f;--hi:rgba(255,255,255,.9);--acc:#0d0d0d;--warn:#a8473b;--ok:#2f7a45;--amb:#8a6420}`;
-// шапка магазина во фрейме: без бренда и вкладок, действия сотрудника – справа одной строкой
+// шапка магазина во фрейме скрыта целиком (Артём 24.12.2026, мобилка, пункт 4): меню даёт родитель, а «Сменить пароль»,
+// «Приложение для входа», «Выйти», «Выйти везде» – в его меню «≡» (ShopFrame.astro), нажатие приходит сюда сообщением ak-cmd.
+// Плитки «Заказов» – в одну строку (пункт 7); «Выручка за месяц» скрыта: выручка одна – в «Продажах», по их правилу
+// (без тестовых заказов, возвратов и отмен; пункт 11).
 const FRAME = `html.kt,html.kt body{background:var(--bg)!important;color:var(--tx);font-family:var(--sans)}
-html.kt .topnav{position:static;min-height:0;padding:10px 20px;justify-content:flex-end;background:transparent;border-bottom:1px solid var(--line)}
-html.kt .topnav .brand,html.kt .topnav .tab{display:none!important}
-html.kt .topnav .who{margin-left:0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--mute);font-size:12.5px}
-html.kt .topnav .who button{background:none;border:0;padding:0;color:var(--soft);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line2)}
+html.kt .topnav{display:none!important}
 html.kt main{padding-top:16px}
+html.kt .kpi .panel:nth-child(4){display:none}
+html.kt .kpi{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){html.kt main{padding-top:10px}html.kt .kpi{gap:8px;margin-bottom:12px}html.kt .kpi .panel{padding:10px 12px;border-radius:14px}html.kt .kpi p{font-size:10.5px;line-height:1.25;margin:0 0 4px}html.kt .kpi b{font-size:18px}}
 html.kt-wait body{visibility:hidden}`;
 const SHOP_CSS = fs.readFileSync(path.join(ROOT, 'src/styles/admin-krown-shop.css'), 'utf8');
 fs.writeFileSync(path.join(OUT, 'krown.css'), `/* СГЕНЕРИРОВАНО scripts/shop-embed.mjs (alex-krown) – вид KROWN админки магазина во фрейме единой админки */\n${faces}\n${VARS}\n${FRAME}\n${SHOP_CSS}`);
@@ -96,8 +99,15 @@ const JS = `/* СГЕНЕРИРОВАНО scripts/shop-embed.mjs (alex-krown): �
       });
     }).catch(done);
   }
+  var CMD = { password: 'Сменить пароль', totp: 'Приложение для входа', logout: 'Выйти', all: 'Выйти везде' };
   addEventListener('message', function (e) {
-    if (OK.indexOf(e.origin) < 0 || e.source !== parent || !e.data || e.data.t !== 'ak-krown') return;
+    if (OK.indexOf(e.origin) < 0 || e.source !== parent || !e.data) return;
+    if (e.data.t === 'ak-cmd' && CMD[e.data.cmd]) {
+      var b = [].slice.call(document.querySelectorAll('.topnav .who button')).filter(function (x) { return x.textContent.trim() === CMD[e.data.cmd]; })[0];
+      if (b) b.click();
+      return;
+    }
+    if (e.data.t !== 'ak-krown') return;
     theme(e.data.theme);
     if (e.data.login !== undefined) login(e.data.login, e.data.pass);
   });

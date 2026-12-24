@@ -29,12 +29,27 @@ const src = demo ? asset(`admin-shop/${path}/`) + '?embed=1' : `${shop}/${path}/
       var a = pair() || {};
       f.contentWindow.postMessage({ t: 'ak-krown', theme: theme(), login: a.login || '', pass: a.pass || '' }, O);
     });
+    // «Сменить пароль», «Приложение для входа», «Выйти», «Выйти везде» магазина – в меню «≡», а не строкой над «Заказами»
+    // (Артём 24.12.2026, мобилка, пункт 4): нажатие уходит во фрейм, там жмётся та же кнопка магазина (scripts/shop-embed.mjs)
+    var foot = document.querySelector('.kr-foot');
+    if (foot) {
+      var box = document.createElement('div'); box.className = 'kr-shopacc';
+      box.innerHTML = '<p class="kr-gt">Вход в магазин</p>';
+      [['password', 'Пароль магазина'], ['totp', 'Приложение для входа'], ['logout', 'Выйти из магазина'], ['all', 'Выйти из магазина везде']].forEach(function (c) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'kr-fb'; b.textContent = c[1];
+        b.addEventListener('click', function () { d.classList.remove('drawer'); if (f.contentWindow) f.contentWindow.postMessage({ t: 'ak-cmd', cmd: c[0] }, O); });
+        box.appendChild(b);
+      });
+      foot.insertBefore(box, foot.firstChild);
+    }
     new MutationObserver(function () { if (f.contentWindow) f.contentWindow.postMessage({ t: 'ak-krown', theme: theme() }, O); })
       .observe(d, { attributes: true, attributeFilter: ['data-theme'] });
   })();
 </script>
 
 <style is:global>
+  .kr-shopacc{display:flex;flex-direction:column;gap:0;padding-bottom:8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  .kr-shopacc .kr-gt{margin:4px 12px 4px}.kr-shopacc .kr-fb{height:34px;font-size:13px}
   body.uni main:has(.shopframe), html.kt main:has(.shopframe){padding:0;max-width:none}
   .shopframe{display:block;width:100%;height:calc(100vh - 52px - 46px);border:0;background:transparent}
   html.kt .shopframe{height:calc(100dvh - 76px)}

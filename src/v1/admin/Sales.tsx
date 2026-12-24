@@ -19,14 +19,18 @@ export default function Sales({ orders, onSaved }: { orders: ShopOrder[]; onSave
   /* в выручку не идут возвраты и отменённые */
   const won = sales.filter((o) => !['return', 'cancelled'].includes(saleStatusOf(o)));
   const revenue = won.reduce((s, o) => s + o.total, 0);
+  /* выручка за месяц – здесь же и по тому же правилу (без тестовых, возвратов и отмен); в «Заказах» магазина плитка выручки
+     скрыта, чтобы не было двух разных чисел (Артём 24.12.2026, мобилка, пункт 11) */
+  const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
+  const month = won.filter((o) => new Date(o.paidAt || o.placedAt) >= m0).reduce((s, o) => s + o.total, 0);
   const delivered = sales.filter((o) => saleStatusOf(o) === 'delivered').length;
   const open = sales.find((o) => o.num === openNum) ?? orders.find((o) => o.num === openNum);
 
   return (
     <>
       <div class="kpi4">
-        {[['Продаж', String(won.length)], ['Выручка', rub(revenue)], ['Средний чек', won.length ? rub(revenue / won.length) : '–'], ['Доставлено', `${delivered} из ${won.length}`]].map(([t, v]) => (
-          <div class="panel" style="margin:0"><p class="muted" style="margin:0 0 6px;font-size:12px">{t}</p><b style="font-size:22px">{v}</b></div>
+        {[['Продаж', String(won.length)], ['Выручка', rub(revenue), `за месяц ${rub(month)}`], ['Средний чек', won.length ? rub(revenue / won.length) : '–'], ['Доставлено', `${delivered} из ${won.length}`]].map(([t, v, sub]) => (
+          <div class="panel" style="margin:0"><p class="muted" style="margin:0 0 6px;font-size:12px">{t}</p><b style="font-size:22px">{v}</b>{sub && <p class="muted" style="margin:4px 0 0;font-size:12px">{sub}</p>}</div>
         ))}
       </div>
       <div class="tools">
