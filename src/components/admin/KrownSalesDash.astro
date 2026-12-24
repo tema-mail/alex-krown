@@ -160,13 +160,16 @@ const { data } = Astro.props;
 <script>
   /* живые данные: заказы и визиты; без входа в админку запросы не уходят (save.ts берёт вход из замка) */
   import { zayavki, metrika } from '../../v1/admin/save';
+  import { isPaid, saleStatusOf } from '../../v1/admin/orders-model';
   const visits = (h: unknown) => { const m = /Визиты<\/span><b>([\d\s\u00a0]+)</.exec(String(h ?? '')); return m ? Number(m[1].replace(/\D/g, '')) : 0; };
   async function go() {
     if (document.getElementById('kr-data') || !document.querySelector('.krd')) return;
     const [z, m] = await Promise.all([zayavki(), metrika().catch(() => null)]);
     const v = (m as any)?.views ?? {};
+    /* одно правило выручки с таблицей «Продаж» (мобилка, пункт 11): оплачен и не отмечен возвратом или отменой, тестовые – мимо */
+    const status = (o: (typeof z.orders)[number]) => (isPaid(o) ? (['return', 'cancelled'].includes(saleStatusOf(o)) ? 'cancelled' : 'paid') : String(o.status));
     const orders = z.orders.filter((o) => !o.crm?.test).map((o) => ({
-      n: String(o.num || o.id), buyer: o.name || 'Покупатель', status: String(o.status), total: Number(o.total) || 0,
+      n: String(o.num || o.id), buyer: o.name || 'Покупатель', status: status(o), total: Number(o.total) || 0,
       at: String(o.placedAt), city: o.city || '–', delivery: String(o.delivery || '').split(',')[0], source: String(o.source || 'Сайт').replace(/^Сайт:\s*/, ''),
       items: (o.items || []).map((i) => ({ t: String(i.title || '').replace(/\s*\(.*?\)\s*$/, ''), q: Number(i.qty) || 1, p: Number(i.price) || 0 })),
     })).sort((a, b) => b.at.localeCompare(a.at));
