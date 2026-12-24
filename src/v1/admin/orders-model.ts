@@ -9,6 +9,13 @@
    – в карточке обязательно «Вход» – откуда человек пришёл, товар и сумма. */
 import type { ShopOrder } from './save';
 
+/** «Заказы» магазина внутри единой админки (Артём 24.12.2026, пункт 1 мануала мобилки): кнопки «Оплаты и возвраты»
+    ведут сюда в той же вкладке, а не на admin.alex-krown.com отдельно – там нет меню и пути назад. */
+const ADMIN = `${(import.meta.env.BASE_URL || '/').replace(/\/$/, '')}${import.meta.env.PUBLIC_SHOP_ROOT === '1' ? '' : '/v1'}/admin/shop/`.replace(/\/{2,}/g, '/');
+export const SHOP_ORDERS = `${ADMIN}orders/`;
+/** Карточка покупателя магазина – там же, во фрейме «Клиентов» (?id=номер, components/admin/ShopFrame.astro). */
+export const SHOP_CLIENTS = `${ADMIN}clients/`;
+
 export type Stage = 'new' | 'work' | 'done' | 'lost';
 export type SaleStatus = 'paid' | 'sent' | 'delivered' | 'return' | 'cancelled';
 

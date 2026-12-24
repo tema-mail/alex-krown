@@ -2,14 +2,13 @@ import { useEffect, useState } from 'preact/hooks';
 import { humanError, zayavki, type OrderCrm, type ShopOrder } from './save';
 import Leads from './Leads';
 import Sales from './Sales';
-import { isPaid } from './orders-model';
+import { SHOP_ORDERS, isPaid } from './orders-model';
 
 /* «Заявки» и «Продажи» админки: настоящие заказы боевого сайта (владелец 08.12.2026: «делай, чтобы заявки
    туда и шли»). Сервер отдаёт их по адресу /ak-save/zayavki и обновляет раз в минуту, страница – тоже.
    С 11.12.2026 – как у EV SIBIR: карточку заявки можно перетащить в другой этап и открыть, статус продажи
    и «Доставлен» ставятся в карточке; правки хранит служба ak-save (поле crm заказа, ak_crm.py).
    Заявки – доска (Leads.tsx), продажи – оплаченные заказы (Sales.tsx), карточка – OrderCard.tsx. */
-const ADMIN_URL = 'https://admin.alex-krown.com/orders/';
 
 export default function Orders({ mode }: { mode: 'sales' | 'leads' }) {
   const [list, setList] = useState<ShopOrder[] | null>(null);
@@ -63,7 +62,7 @@ export default function Orders({ mode }: { mode: 'sales' | 'leads' }) {
         <span style="margin-left:auto;display:flex;gap:8px">
           {tests > 0 && <button class="btn ghost" onClick={() => setShowTests((v) => !v)}>{showTests ? 'Скрыть тестовые' : `Тестовые скрыты: ${tests}`}</button>}
           <button class="btn" disabled={busy} onClick={() => void load()}>{busy ? 'Обновляем…' : 'Обновить'}</button>
-          <a class="btn" href={ADMIN_URL} target="_blank" rel="noopener">Оплаты и возвраты</a>
+          <a class="btn" href={SHOP_ORDERS}>Оплаты и возвраты</a>
         </span>
       </p>
       {mode === 'sales' ? <Sales orders={orders} onSaved={patch} /> : <Leads orders={orders} onSaved={patch} onReload={() => void load()} />}

@@ -1,15 +1,13 @@
 import { useState } from 'preact/hooks';
 import { crmSave, humanError, type OrderCrm, type ShopOrder } from './save';
 import {
-  SALE_NAME, SALE_STATUSES, STAGE_NAME, STAGES, entryOf, isPaid, rub, saleStatusOf, samePhone, splitSize, stageOf, when,
+  SALE_NAME, SALE_STATUSES, SHOP_CLIENTS, SHOP_ORDERS, STAGE_NAME, STAGES, entryOf, isPaid, rub, saleStatusOf, samePhone, splitSize, stageOf, when,
   type SaleStatus, type Stage,
 } from './orders-model';
 
 /* Карточка заявки и заказа (11.12.2026) – как карточка заявки EV SIBIR (server/admin_lead.py), лаконично:
    кто, что купил и на какую сумму, откуда пришёл («Вход»), статус, комментарии, история.
    Владелец: «мне точно нужен вход… товар поставить, какой купил, и сумму». Правило для всех ЛК магазинов. */
-const ADMIN_URL = 'https://admin.alex-krown.com/orders/';
-const CUSTOMER_URL = 'https://admin.alex-krown.com/customers/card/?id=';
 
 const Row = ({ k, children }: { k: string; children: any }) => (
   <div class="row"><span>{k}</span><span>{children}</span></div>
@@ -76,7 +74,7 @@ export default function OrderCard({ order: o, all, mode, onSaved, onClose, onOpe
             <Row k="Имя">{o.name || 'Без имени'}</Row>
             <Row k="Аккаунт">
               {o.customerId && /^[1-9]\d{0,17}$/.test(o.customerId)
-                ? <a class="btn" href={CUSTOMER_URL + o.customerId} target="_blank" rel="noopener">Карточка клиента →</a>
+                ? <a class="btn" href={`${SHOP_CLIENTS}?id=${o.customerId}`}>Карточка клиента →</a>
                 : 'нет аккаунта – гость или данные удалены'}
             </Row>
             <Row k="Телефон">{o.phone ? <a href={`tel:${phone}`} style="font-weight:600">{o.phone}</a> : '–'}</Row>
@@ -125,7 +123,7 @@ export default function OrderCard({ order: o, all, mode, onSaved, onClose, onOpe
             {shop && <p class={shop.ok ? 'muted' : 'gal__err'} style="margin:10px 0 0">{shop.message}</p>}
             {shop && !shop.ok && (status === 'sent' || status === 'delivered') && <button class="btn" style="margin-top:8px" disabled={busy} onClick={() => send('status', status)}>Повторить отметку в магазине</button>}
             {mode === 'sale' && o.crm?.deliveredAt && <p class="muted" style="margin:10px 0 0">Доставлен – отмечено {when(o.crm.deliveredAt)}</p>}
-            {mode === 'sale' && <p class="muted" style="margin:10px 0 0;font-size:12.5px">«Отправлен» и «Доставлен» ставятся руками – для СДЭК, своей доставки и самовывоза; магазин отмечает заказ тем же нажатием, по «Доставлен» начисляются баллы. Деньги и возвраты – в <a href={ADMIN_URL} target="_blank" rel="noopener">админке магазина</a>.</p>}
+            {mode === 'sale' && <p class="muted" style="margin:10px 0 0;font-size:12.5px">«Отправлен» и «Доставлен» ставятся руками – для СДЭК, своей доставки и самовывоза; магазин отмечает заказ тем же нажатием, по «Доставлен» начисляются баллы. Деньги и возвраты – в <a href={`${SHOP_ORDERS}#${o.id}`}>«Заказах»</a>.</p>}
           </section>
 
           <section class="oc__sec">
