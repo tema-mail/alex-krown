@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { fmt } from '../store';
 import { API_MODE, pointsWord, PROGRAM } from '../loyalty';
 import type { Account, OrderView, ShopApi } from '../../vendor/shop-engine/shop-engine.js';
+import { LkDelivery, deliveryOf, orderBadge } from './LkDelivery';
 import { IconCrown, LkShell, Tier, dateRu, pts } from './LkHome';
 
 // Кабинет: «Мои баллы» (баланс и история) и «Мои заказы» (docs/ПЛАН-ЛК.md, решение 5) – перенос
@@ -58,13 +59,16 @@ function OrderCard({ o, shop }: { o: OrderView; shop: ShopApi }) {
     }
   };
   const demo = API_MODE ? undefined : shop.demo;
+  const badge = orderBadge(o);
+  const delivery = deliveryOf(o);
   return (
     <article class="lk-card lk-order">
       <div class="lk-card__head">
         <h2 class="lk-h3">№ {o.externalNum ?? o.id}</h2>
-        <em class={`lk-st lk-st--${o.status}`}>{o.statusTitle}</em>
+        <em class={`lk-st ${badge.cls}`}>{badge.title}</em>
       </div>
       <p class="lk-muted">{dateRu(o.placedAt)}</p>
+      {delivery && <LkDelivery d={delivery} />}
       <ul class="lk-lines">
         {o.lines.map((l) => <li><span>{l.title} × {l.qty}</span><b>{fmt(l.amountRub)}</b></li>)}
       </ul>

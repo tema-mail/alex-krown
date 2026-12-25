@@ -115,3 +115,31 @@
 .lk-login__links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
 .lk-login__or { margin: 4px 0 -6px; }
 .lk-login > .btn:not(.btn--solid) { width: 100%; }
+
+/* доставка СДЭК в карточке заказа (25.12.2026) */
+.lk { --wait: #f0c26b; --wait-bg: #221f16; }
+:root[data-theme='light'] .lk { --wait: #7a5410; --wait-bg: #f7edd6; }
+.lk-st--ready { color: var(--wait); }
+.lk-dlv { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--ink-3); }
+.lk-dlv--ready { border-color: var(--wait); background: var(--wait-bg); }
+.lk-dlv__top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--mute); font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.lk-dlv__now { font: 400 22px/1.25 var(--serif); }
+.lk-dlv__to { font-size: 14px; line-height: 1.5; color: var(--soft); overflow-wrap: anywhere; }
+.lk-dlv__to b { color: var(--paper); font-weight: 600; }
+.lk-dlv__track { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; font-size: 14px; }
+.lk-dlv__track b { font-weight: 600; font-size: 15px; letter-spacing: .02em; font-variant-numeric: tabular-nums; user-select: all; }
+.lk-dlv__track button { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--paper); font: 500 10.5px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.lk-dlv__track button:hover { border-color: var(--paper); }
+.lk-dlv__path { margin: 0; padding: 0; list-style: none; }
+.lk-dlv__path li { position: relative; display: grid; gap: 2px; padding: 0 0 14px 20px; font-size: 14px; line-height: 1.4; }
+.lk-dlv__path li:last-child { padding-bottom: 0; }
+.lk-dlv__path li::before { content: ''; position: absolute; left: 0; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--mute); }
+.lk-dlv__path li:not(:last-child)::after { content: ''; position: absolute; left: 4px; top: 16px; bottom: -3px; width: 1px; background: var(--line); }
+.lk-dlv > .lk-dlv__path li:first-child::before { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent); }
+.lk-dlv__path b { font-weight: 400; color: var(--soft); }
+.lk-dlv > .lk-dlv__path li:first-child b { font-weight: 600; color: var(--paper); }
+.lk-dlv__path span { font-size: 12.5px; color: var(--mute); }
+.lk-dlv__more summary { padding: 8px 0; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lk-dlv__more .lk-dlv__path { padding-top: 6px; }
+.lk-dlv__btns { display: grid; gap: 8px; }
+.lk-dlv__btns .btn { white-space: normal; text-align: center; padding: 14px 16px; font-size: 11px; }

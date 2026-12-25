@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { API_MODE, DataError, getShop, pointsWord, PROGRAM, resetCabinet, STAND, syncSnap, v1url as v1 } from '../loyalty';
 import { fmt } from '../store';
+import { orderBadge } from './LkDelivery';
 import type { Account, ShopApi } from '../../vendor/shop-engine/shop-engine.js';
 
 // Личный кабинет покупателя ALEX KROWN (docs/ПЛАН-ЛК.md, решение 5) – перенос milovini-samara/src/islands/LkHome.tsx:
@@ -330,7 +331,7 @@ export default function LkHome() {
             ) : (
               <ul class="lk-mini">
                 {a.orders.slice(0, 3).map((o) => (
-                  <li><span>№ {o.externalNum ?? o.id} · {dateRu(o.placedAt)}</span><b>{fmt(o.totalRub)}</b><em class={`lk-st lk-st--${o.status}`}>{o.statusTitle}</em></li>
+                  <li><span>№ {o.externalNum ?? o.id} · {dateRu(o.placedAt)}</span><b>{fmt(o.totalRub)}</b><em class={`lk-st ${orderBadge(o).cls}`}>{orderBadge(o).title}</em></li>
                 ))}
               </ul>
             )}
