@@ -11,6 +11,7 @@ tema_semantica: "Кожаные джоггеры и экокожа (15 вопр�
 ssylki: "/catalog/man/joggers/ · /catalog/woman/joggers/ · /catalog/man/dzhogeri-kozha/ · /catalog/man/hoodie/ · /catalog/menshoes/ · /blog/total-black-mens-style/"
 date: 2026-12-16
 cover: leather-joggers-how-to-wear.webp
+coverAlt: "Чёрные джоггеры из кожи ALEX KROWN с кожаным верхом и светлыми кроссовками"
 ---
 
 # С чем носить джоггеры: кожаные, утеплённые и чёрные

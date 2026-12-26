@@ -11,6 +11,7 @@ tema_semantica: "Киберпанк, техвир и футуризм в жиз�
 ssylki: "/catalog/man/jackets/ · /catalog/man/joggers/ · /catalog/woman/overalls/ · /catalog/woman/tops/ · /blog/avant-garde-fashion/ · /blog/rave-outfit/"
 date: 2026-12-16
 cover: cyberpunk-style.webp
+coverAlt: "Чёрные джоггеры «IAYI» ALEX KROWN с лонгсливом и чёрными кроссовками"
 ---
 
 # Киберпанк стиль одежды в жизни: техвир, darkwear и футуризм без костюма

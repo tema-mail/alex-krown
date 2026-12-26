@@ -11,6 +11,7 @@ tema_semantica: "Российский стритвир и андеграунд-�
 ssylki: "/catalog/man/ · /catalog/woman/ · /catalog/hats/ · /catalog/man/jackets/ · /catalog/man/joggers/ · /blog/opium-style/ · /blog/russian-streetwear-brands/"
 date: 2026-12-16
 cover: underground-style.webp
+coverAlt: "Чёрное худи «Black Lightning Black» и джоггеры ALEX KROWN с чёрными кроссовками"
 ---
 
 # Андеграунд стиль одежды: вещи, образы и где купить

@@ -11,6 +11,7 @@ tema_semantica: "Total black: мужской чёрный гардероб (20 �
 ssylki: "/catalog/man/ · /catalog/man/jackets/ · /catalog/man/hoodie/ · /catalog/man/joggers/ · /catalog/menshoes/ · /blog/opium-style/ · /blog/leather-joggers-how-to-wear/"
 date: 2026-12-16
 cover: total-black-mens-style.webp
+coverAlt: "Чёрный образ ALEX KROWN с джоггерами «Geometry Skin»"
 ---
 
 # Чёрная мужская одежда: как собрать образ total black

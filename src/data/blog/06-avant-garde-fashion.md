@@ -11,6 +11,7 @@ tema_semantica: "Российские авангардные бренды и д�
 ssylki: "/about/ · /catalog/man/ · /catalog/woman/ · /catalog/man/robes/ · /catalog/man/costumes/ · /blog/russian-streetwear-brands/ · /blog/cyberpunk-style/"
 date: 2026-12-16
 cover: avant-garde-fashion.webp
+coverAlt: "Чёрное платье «Italian Temptation» ALEX KROWN с асимметричным подолом"
 ---
 
 # Авангардная одежда российских дизайнеров: признаки, показы и где купить

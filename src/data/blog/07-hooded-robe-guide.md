@@ -11,6 +11,7 @@ tema_semantica: "Мантии, плащи и накидки с капюшоно�
 ssylki: "/catalog/man/robes/ · /catalog/woman/robes/ · /catalog/woman/capes/ · /blog/opium-style/ · /blog/total-black-mens-style/"
 date: 2026-12-16
 cover: hooded-robe-guide.webp
+coverAlt: "Мантия с капюшоном «Geometric gray» ALEX KROWN"
 ---
 
 # Мантия с капюшоном: как называется, с чем носить и где купить

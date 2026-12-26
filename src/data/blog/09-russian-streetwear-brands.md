@@ -11,6 +11,7 @@ tema_semantica: "Российский стритвир и андеграунд-�
 ssylki: "/catalog/man/hoodie/ · /catalog/man/joggers/ · /catalog/woman/ · /about/ · /blog/underground-style/ · /blog/avant-garde-fashion/"
 date: 2026-12-16
 cover: russian-streetwear-brands.webp
+coverAlt: "Белая удлинённая джинсовая куртка ALEX KROWN с шортами и высокими кедами"
 ---
 
 # Российский стритвир: как выбрать бренд уличной одежды в 2026

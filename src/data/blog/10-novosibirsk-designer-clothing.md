@@ -11,6 +11,7 @@ tema_semantica: "Новосибирск: дизайнерская одежда (
 ssylki: "/about/ · /contacts/ · /catalog/man/ · /catalog/woman/ · /blog/russian-streetwear-brands/ · /blog/avant-garde-fashion/"
 date: 2026-12-16
 cover: novosibirsk-designer-clothing.webp
+coverAlt: "Чёрная зимняя куртка с капюшоном ALEX KROWN и чёрные джоггеры"
 ---
 
 # Дизайнерская одежда в Новосибирске: бренд ALEX KROWN
