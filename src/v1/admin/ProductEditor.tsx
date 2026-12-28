@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import Progress, { useLeaveGuard } from './Progress';
+import { TABLE_OPTIONS, buildTable, tableLabel, tableOf } from '../size-tables';
 import { VIDEO, VIDEO_RULE, VIDEO_ACCEPT, prepareVideo, firstFrame, preparePoster, uploadsOf, type Video, type Upload } from './media';
 
 /* Редактор товара магазина «Вариант 1» – вкладки как у эталона Elite Rose (src/islands/admin/ProductEditor.tsx):
@@ -16,6 +17,8 @@ export interface AdmProduct {
   preorder: boolean; weight: string; dims: string;
   /** видео товара (как в TEYES): на сайте – после обложки, само и без звука */
   videos: Video[];
+  /** размерная сетка: '' – сайт подставит сам (size-tables.ts); sizeChart и optLabel – из данных товара, здесь не меняются */
+  sizeTable: string; sizeChart?: { name: string } | null; optLabel?: string;
 }
 export interface SectionOpt { path: string; label: string; depth: number }
 /** видео в ленте редактора: уже на сайте (src – адрес) или новое (base64 – загрузится при сохранении) */
@@ -95,6 +98,10 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, si
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, []);
+  /* сетка, которую увидит покупатель, – тем же расчётом, что и на сайте, по тому, что сейчас в окне */
+  const autoTable = tableOf({ ...p, sizeTable: '' }, p.sections);
+  const table = tableOf(p, p.sections);
+  const tableView = table ? buildTable(table, p.sizes.map((s) => s.size)) : null;
   const set = (k: keyof AdmProduct) => (e: Event) => setP({ ...p, [k]: (e.target as HTMLInputElement).value });
   const setSize = (i: number, k: keyof Size, v: string) =>
     setP({ ...p, sizes: p.sizes.map((s, n) => (n !== i ? s : { ...s, [k]: k === 'size' ? v : k === 'priceOld' ? (digits(v) ? +digits(v) : null) : +digits(v) || 0 })) });
@@ -156,6 +163,23 @@ export default function ProductEditor({ product, sections, imgBase, siteBase, si
                 </tbody>
               </table>
               <button class="btn" style="margin-top:10px" onClick={() => setP({ ...p, sizes: [...p.sizes, { size: '', price: p.price, priceOld: null }] })}>+ Добавить размер</button>
+              <h3 style="margin:26px 0 6px;font-size:15px">Размерная сетка</h3>
+              <p class="muted" style="margin:0 0 10px">Покупатель открывает её ссылкой рядом с выбором размера. Сайт сам ставит сетку по виду товара и разделу; нужна другая – выберите. При копировании товара сетка переходит в копию.</p>
+              <label class="f" style="max-width:420px"><span>Какую показать</span>
+                <select value={p.sizeTable} onChange={(e) => setP({ ...p, sizeTable: (e.target as HTMLSelectElement).value })}>
+                  <option value="">Сама: {tableLabel(autoTable)}</option>
+                  {TABLE_OPTIONS.map(([id, name]) => <option value={id}>{name}</option>)}
+                </select>
+              </label>
+              {tableView ? (
+                <>
+                  <table class="vt" style="margin-top:12px;max-width:520px">
+                    <thead><tr>{tableView.head.map((h) => <th>{h}</th>)}</tr></thead>
+                    <tbody>{tableView.rows.map((r) => <tr>{r.map((v) => <td>{v}</td>)}</tr>)}</tbody>
+                  </table>
+                  {tableView.missing.length > 0 && <p class="muted" style="margin:10px 0 0">В этой сетке нет размеров {tableView.missing.join(', ')} – покупатель увидит «замеры подскажет менеджер».</p>}
+                </>
+              ) : <p class="muted" style="margin:10px 0 0">На странице товара сетки не будет.</p>}
             </div>
           )}
 

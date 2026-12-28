@@ -172,6 +172,7 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
     uid: p.uid, path: p.path, title: p.title, price: p.price, priceOld: p.priceOld, sizes: p.sizes ?? [], kind: p.kind ?? '', color: p.color ?? '',
     descr: p.descr ?? '', composition: p.composition ?? '', photos: p.photos ?? [], hidden: !!p.hidden, seoTitle: p.seoTitle ?? '', seoDescr: p.seoDescr ?? '', sections: secOf(p.uid),
     preorder: !!p.preorder, weight: p.weight ?? '', dims: p.dims ?? '', videos: p.videos ?? [],
+    sizeTable: p.sizeTable ?? '', sizeChart: p.sizeChart ?? null, optLabel: p.optLabel,
   });
 
   const save = async (a: AdmProduct, files: File[], extra: Upload[] = []) => {
@@ -209,7 +210,7 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
       descr: a.descr.trim(), composition: a.composition.trim(), photos, hidden: a.hidden,
       ...(a.seoTitle.trim() ? { seoTitle: a.seoTitle.trim() } : { seoTitle: undefined }), ...(a.seoDescr.trim() ? { seoDescr: a.seoDescr.trim() } : { seoDescr: undefined }),
       preorder: a.preorder || undefined, stock: undefined, weight: a.weight.trim() || undefined, dims: a.dims.trim() || undefined,
-      videos: a.videos.length ? a.videos : undefined,
+      videos: a.videos.length ? a.videos : undefined, sizeTable: a.sizeTable || undefined,
     };
     const nextRaw = isNew ? [next, ...raw] : raw.map((x) => (x.uid === uid ? next : x));
     const keep = uploads.length > 0; // с файлами окно закрывается только после ответа сервера
@@ -274,7 +275,7 @@ export default function ProductsAdmin({ items, secs, labels, imgBase, siteBase }
     s.has(uid) ? s.delete(uid) : s.add(uid);
     setSel(s);
   };
-  const blank = (): AdmProduct => ({ uid: '', path: '', title: '', price: 0, priceOld: null, sizes: ['S', 'M', 'L', 'XL'].map((size) => ({ size, price: 0, priceOld: null })), kind: '', color: '', descr: '', composition: '', photos: [], hidden: false, seoTitle: '', seoDescr: '', sections: cur !== 'all' && cur !== 'hidden' ? [cur] : [], preorder: false, weight: '', dims: '', videos: [] });
+  const blank = (): AdmProduct => ({ uid: '', path: '', title: '', price: 0, priceOld: null, sizes: ['S', 'M', 'L', 'XL'].map((size) => ({ size, price: 0, priceOld: null })), kind: '', color: '', descr: '', composition: '', photos: [], hidden: false, seoTitle: '', seoDescr: '', sections: cur !== 'all' && cur !== 'hidden' ? [cur] : [], preorder: false, weight: '', dims: '', videos: [], sizeTable: '' });
   const count = (path: string) => sections.find((s) => s.path === path)?.uids.length ?? 0;
   const isSection = cur !== 'all' && cur !== 'hidden';
 
