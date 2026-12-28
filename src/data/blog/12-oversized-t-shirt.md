@@ -71,6 +71,8 @@ coverAlt: "Белая футболка оверсайз «House White» ALEX KRO
 - **С широкими джинсами:** [футболка с ручным орнаментом](/catalog/woman/t-shirts/futbolka-uniseks-oversaiz-2/) 4 300 ₽ заправлена спереди в [джинсы «KRWN»](/catalog/woman/trousers/bryuki-dzhinsi-krwn/) 12 500 ₽.
 - **С открытым плечом:** [футболка «Geometry Sun»](/catalog/man/t-shirts/futbolka-geometry-sun/) 4 900 ₽ с большим вырезом, который спускают на одно плечо, и [лосины с крестами](/catalog/woman/leggings/losini-s-krestami/) 3 900 ₽.
 
+Футболка с широкими джинсами – основа [стритвира](/blog/streetwear-style/). Модель с разрезами или нашивкой крупным стежком уводит образ в [гранж](/blog/grunge-style/) и [андеграунд](/blog/underground-style/).
+
 ## Комплект с обложки
 
 На фото – [футболка «House White»](/catalog/man/t-shirts/futbolka-house-white/) навыпуск и чёрные джоггеры с узким низом. Контраст собирает силуэт без пояса и заправки: широкий светлый верх, тёмные ноги, заметная обувь. Это самый безопасный способ начать носить оверсайз. С широким низом формула меняется, про неё есть [статья о широких брюках](/blog/wide-leg-pants-men/).

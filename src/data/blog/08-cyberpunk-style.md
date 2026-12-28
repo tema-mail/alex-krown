@@ -79,6 +79,8 @@ coverAlt: "Чёрные джоггеры «IAYI» ALEX KROWN с лонгслив
 - [Платье W & B](/catalog/woman/dresses/plate-w-amp-b/) – спортивный трикотаж в киберфутуристическом стиле, 5 900 ₽
 - [Лосины «Black dragon»](/catalog/woman/leggings/losini-black-dragon/) – матовая и лаковая кожа, молнии по бёдрам, 6 400 ₽
 
+Чем лонгслив отличается от водолазки и как носить их первым слоем, рассказали в статье [про лонгслив и водолазку](/blog/how-to-wear-turtleneck-longsleeve/). Комплекты для клуба собраны в статье [про образ на вечеринку](/blog/party-outfit-women/).
+
 ## Киберпанк-образ до 20 000 ₽
 
 **Мужской – 14 950 ₽:** [майка «Geometry black»](/catalog/man/tank_top/maika-geometry-black/) с функциональными кнопками 3 500 ₽ + [джоггеры IAYI](/catalog/man/joggers/dzhoggeri-iayi/) с регулировкой ширины 10 500 ₽ + [гетры унисекс](/catalog/socks/) 950 ₽. Обувь – ваши чёрные кроссовки.
