@@ -9,12 +9,16 @@ const products = read('products'), sections = read('sections');
 const secsOf = (uid) => sections.filter((s) => s.path !== 'catalog' && s.uids.includes(uid)).map((s) => s.path);
 const S = (...a) => a.map((size) => ({ size, price: 1, priceOld: null }));
 
-test('у каждого товара с размерами одежды или обуви есть сетка', () => {
-  const no = products.filter((p) => p.sizes?.length && !p.optLabel && p.sizeTable !== 'none' && !tableOf(p, secsOf(p.uid)));
-  const bad = no.filter((p) => !/шапк|бейсболк|гетр|носк|духи|сертификат/i.test(`${p.kind} ${p.title}`));
-  assert.deepEqual(bad.map((p) => p.title), []);
-  // где на Тильде была картинка размеров – сетка не потерялась
-  assert.deepEqual(products.filter((p) => p.sizeChart && p.sizeTable !== 'none' && !tableOf(p, secsOf(p.uid))).map((p) => p.title), []);
+/* По живому каталогу – только подсказка в журнал, не отказ: эти тесты идут и при выкладке правок владельца из админки,
+   товар без сетки (перчатки, новый раздел) не должен останавливать обновление сайта. */
+test('товары без сетки – подсказка', (t) => {
+  const no = products.filter((p) => p.sizes?.length && !p.optLabel && p.sizeTable !== 'none' && !tableOf(p, secsOf(p.uid)))
+    .filter((p) => !/шапк|бейсболк|гетр|носк|духи|сертификат/i.test(`${p.kind} ${p.title}`));
+  if (no.length) t.diagnostic(`без размерной сетки: ${no.map((p) => p.title).join(', ')}`);
+});
+
+test('товар с картинкой размеров из Тильды не теряет сетку, даже если его размеров в ней нет', () => {
+  assert.equal(tableOf({ title: 'Футболка унисекс (оверсайз)', kind: 'Футболка', sizes: S('L', 'XL'), sizeChart: { name: 'size-stor6335-x' } }, ['catalog/woman/t-shirts']), 'unisex-top');
 });
 
 test('обувь, верх и низ – разные сетки', () => {
@@ -52,8 +56,7 @@ test('копия товара несёт ту же сетку', () => {
 });
 
 test('у топов “abstract” и “TRAPEZE” – своя шкала бренда, без строки с опечаткой', () => {
-  const tops = products.filter((p) => p.sizeChart?.name.startsWith('size-stor6436'));
-  for (const p of tops) assert.equal(p.sizeTable || tableOf(p, secsOf(p.uid)), p.sizeTable || 'woman2-top', p.title);
+  assert.equal(tableOf({ title: 'Топ “abstract”', kind: 'Топ', sizes: S('S', 'M'), sizeChart: { name: 'size-stor6436-x' } }, ['catalog/woman/tops']), 'woman2-top');
   assert.deepEqual(buildTable('woman2-top', ['S', 'M']), { ...buildTable('woman2-top'), missing: ['S'] });
   assert.deepEqual(buildTable('woman2-top').rows[1], ['M', '46', '90-94', '68-74']);
 });
