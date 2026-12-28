@@ -12,6 +12,8 @@ export interface Size { size: string; price: number; priceOld: number | null }
 export interface Product {
   uid: string; path: string; title: string; price: number; priceOld: number | null; sizes: Size[]; optLabel?: string;
   kind: string; color: string; descr: string; composition: string; sizeChart: Photo | null;
+  /** размерная сетка, выбранная в админке (size-tables.ts); нет – подставится сама */
+  sizeTable?: string;
   parts: string[]; sort: number; photos: Photo[];
   /** видео товара (админка, как в TEYES): файл в public/v1/video/p, превью – фото в public/v1/img */
   /** pos – место видео в общем ряду с фото (владелец 11.12.2026): 0 – обложка (на странице первым и само, в каталоге – при наведении),
