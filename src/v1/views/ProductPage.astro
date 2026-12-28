@@ -8,6 +8,8 @@ import ProductBuy from '../islands/ProductBuy';
 import { BASE_RATE, HIDE_LK, PROGRAM } from '../loyalty';
 import { FREE_DELIVERY_RULE } from '../delivery';
 import PhotoViewer from './PhotoViewer.astro';
+import SizeTable from './SizeTable.astro';
+import { buildTable, tableOf } from '../size-tables';
 import { v1, img, ogImg, asset, srcset, rub, byUid, homeSection, sectionName, sections, infoPages, metaDescription, minPrice, priceVaries, BRAND, galleryOf, type Product } from '../site';
 
 interface Props { p: Product }
@@ -51,6 +53,9 @@ const first = p.photos[0];
 /* видео товара – после обложки, само и без звука; звук – только по кнопке (браузеры не дают запускать со звуком) */
 /* галерея в порядке из админки (владелец 11.12.2026): видео на любом месте среди фото, на первом – обложка, играет само */
 const gallery = galleryOf(p);
+/* размерная сетка: выбранная в админке, иначе по виду товара (обувь, верх, низ) – size-tables.ts */
+const tableId = tableOf(p, sections.filter((s) => s.path !== 'catalog' && s.uids.includes(p.uid)).map((s) => s.path));
+const table = tableId ? buildTable(tableId, p.sizes.map((s) => s.size)) : null;
 ---
 
 <V1
@@ -98,8 +103,9 @@ const gallery = galleryOf(p);
         <script type="application/json" id="ec-detail" set:html={JSON.stringify({ uid: p.uid, title: p.title, price: p.price, category: home ? sectionName(home) : '' }).replace(/</g, '\\u003c')} />
         <ProductBuy
           client:visible
-          p={{ uid: p.uid, title: p.title, price: p.price, priceOld: p.priceOld, img: first ? img(first.name + '-s') : '', path: v1(p.path), sizes: p.sizes, orderHref: v1('checkout'), optLabel: p.optLabel }}
+          p={{ uid: p.uid, title: p.title, price: p.price, priceOld: p.priceOld, img: first ? img(first.name + '-s') : '', path: v1(p.path), sizes: p.sizes, orderHref: v1('checkout'), optLabel: p.optLabel, table: !!table }}
         />
+        {table && <SizeTable t={table} popup />}
         <div class="acc">
           {p.descr && <details open><summary>Описание</summary><div class="acc__body">{p.descr}</div></details>}
           {(p.composition || p.color || p.kind) && (
@@ -108,12 +114,7 @@ const gallery = galleryOf(p);
               <div class="acc__body">{[p.kind && `Вид товара: ${p.kind}`, p.composition && `Состав: ${p.composition}`, p.color && `Цвет: ${p.color}`, p.sizes.length && `Размеры: ${p.sizes.map((s) => s.size).join(', ')}`].filter(Boolean).join('\n')}</div>
             </details>
           )}
-          {p.sizeChart && (
-            <details>
-              <summary>Таблица размеров</summary>
-              <div class="acc__body"><img data-src={img(p.sizeChart.name)} width={p.sizeChart.w} height={p.sizeChart.h} alt={`Таблица размеров: ${p.title}`} loading="lazy" /></div>
-            </details>
-          )}
+          {table && <details><summary>Размерная сетка</summary><div class="acc__body acc__body--st"><SizeTable t={table} /></div></details>}
           {delivery && <details><summary>Доставка и оплата</summary><div class="acc__body">{delivery}{'\n'}<a href={v1('payment-and-delivery')}>Подробнее о доставке</a></div></details>}
           {!HIDE_LK && <details><summary>Баллы за покупку</summary><div class="acc__body">{`${BASE_RATE}% от покупки возвращаем баллами, в статусах выше – до ${PROGRAM.levels.at(-1)!.percent}%. За регистрацию в кабинете – ${PROGRAM.signupBonus} баллов. 1 балл = 1 ₽, баллами можно оплатить до ${PROGRAM.maxRedeemPercent}% следующего заказа.`}{'\n'}<a href={v1('bonus-program')}>Правила бонусной программы</a></div></details>}
           {care && <details><summary>Уход</summary><div class="acc__body">{care}{'\n'}<a href={v1('care')}>Все рекомендации</a></div></details>}
