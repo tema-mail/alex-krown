@@ -72,6 +72,8 @@ coverAlt: "Чёрные джоггеры «IAYI» ALEX KROWN с лонгслив
 
 [Куртка «Backstreet» трансформер](/catalog/man/jackets/kurtka-backstreet-transformer/) из неопрена превращается в три разных вида – 22 500 ₽. [Куртка «Black smoke»](/catalog/man/jackets/kurtka-black-smoke/) – укороченная асимметричная, на очень тонком утеплителе, 25 000 ₽. Женщинам – [куртка «BLACK SMOKE WOMAN»](/catalog/woman/coats/kurtka-black-smoke-woman/) из непромокаемой стёганой плащевой ткани, 15 000 ₽. Все модели – в разделе [мужские куртки](/catalog/man/jackets/).
 
+Готовые пары верха и низа – [в статье про куртку и штаны в стиле киберпанк](/blog/cyberpunk-jacket-and-pants/). Близкий по духу, но более рваный вариант – [постапокалипсис](/blog/post-apocalyptic-fashion/).
+
 ## Киберпанк стиль одежды для девушек
 
 - [Комбинезон Black Krown](/catalog/woman/overalls/kombinezon-black-krown/) – молния по торсу и на голени, функциональные карманы, элементы кожи, 11 500 ₽

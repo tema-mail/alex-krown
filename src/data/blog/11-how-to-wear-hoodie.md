@@ -55,6 +55,8 @@ coverAlt: "Белое худи и джоггеры «Cardiogram White» ALEX KRO
 
 **Под куртку.** Капюшон остаётся снаружи, куртка либо короче худи сантиметров на пять, либо длиннее на ладонь. Одинаковая длина выглядит случайной. С короткой посадкой хорошо работает [куртка «Black smoke»](/catalog/man/jackets/kurtka-black-smoke/) 25 000 ₽, с длинной – [мантия Black men](/catalog/man/robes/mantiya-black-men/) 9 900 ₽.
 
+Худи и низ одной серии – это уже спортивный костюм, о нём [отдельная статья](/blog/how-to-wear-tracksuit/).
+
 ## С чем носить худи девушке
 
 - **Объём сверху, узкий низ.** [Худи «White Lightning woman»](/catalog/woman/hoodie/hudi-white-lightning-woman/) 9 900 ₽ с длинными молниями и [лосины с крестами](/catalog/woman/leggings/losini-s-krestami/) 3 900 ₽.

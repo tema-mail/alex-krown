@@ -70,6 +70,8 @@ coverAlt: "Белое платье «W & B» с чёрными полосами 
 2. **Лето:** [майка «White Edition»](/catalog/man/tank_top/maika-white-edition/) и [шорты «Black Edition»](/catalog/man/shorts/shorti-black-edition/) – 10 400 ₽.
 3. **Прохлада:** [худи «Black Cross»](/catalog/man/hoodie/hudi-black-cross/) и [джоггеры «White Lightning Black»](/catalog/man/joggers/dzhoggeri-white-lightning-black/) – 17 500 ₽.
 
+Белая джинсовая куртка делает половину работы: [с чем её носить](/blog/white-denim-jacket/).
+
 ## Чёрно-белый образ для девушки
 
 - **Платье и грубая обувь.** Белое платье-майка с чёрной графикой и чёрные ботинки или кеды.
