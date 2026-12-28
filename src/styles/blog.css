@@ -235,7 +235,8 @@
 }
 @media (max-width: 1100px) {
   .blog-post {
-    grid-template-columns: 1fr;
+    /* не 1fr: иначе широкая таблица распирает колонку, и текст режется справа */
+    grid-template-columns: minmax(0, 1fr);
   }
   .blog-side {
     position: static;

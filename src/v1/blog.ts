@@ -33,6 +33,7 @@ const href = (u: string) => (u.startsWith('/') ? v1(u.replace(/^\/+|\/+$/g, ''))
 const plain = (s: string) => s.replace(/\*\*/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
 const inline = (s: string) =>
   esc(s)
+    .replace(/(\d) (?=\d{3}(?!\d)|₽)/g, '$1\u00a0') // цена «6 900 ₽» не рвётся по строкам
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => `<a href="${href(u)}">${t}</a>`)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
