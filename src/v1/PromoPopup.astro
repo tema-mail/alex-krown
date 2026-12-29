@@ -1,15 +1,15 @@
 ---
 /** Всплывающий баннер акции «−20 % на все джоггеры» (Артём 29.12.2026: «ставь попапом через 5 сек на сайте, которая
     с фото», крестик вдвое крупнее макета, кнопки – в мужские и женские джоггеры).
-    Выключатель и срок – src/data/v1/promo-popup.json: on ставить только вместе со скидкой в ценах джоггеров, иначе баннер
-    обещает то, чего нет в корзине. После until баннер молчит сам, без выкладки. Посмотреть выключенный: ?promo=1.
+    Выключатель и срок – src/data/v1/promo-popup.json: скидку даёт промокод code (Артём 29.12.2026), он заведён
+    в админке, вкладка «Бонусы» → промокоды: срок и разделы кода должны совпадать с баннером. После until баннер молчит сам, без выкладки. Посмотреть выключенный: ?promo=1.
     Показ – через 5 секунд от начала визита, раз в сутки, не поверх меню, корзины и набора текста; фото грузится перед
     самым показом и первый экран не тормозит. */
 import conf from '../data/v1/promo-popup.json';
 import { asset, v1 } from './site';
 ---
 
-<dialog class="akp" data-pp data-on={conf.on ? '1' : '0'} data-until={conf.until} aria-label="Скидка 20 % на все джоггеры до 31 января">
+<dialog class="akp" data-pp data-on={conf.on ? '1' : '0'} data-until={conf.until} aria-label={`Скидка 20 % на все джоггеры по промокоду ${conf.code} до 31 января`}>
   <div class="akp__c" tabindex="-1" autofocus>
     <img
       data-pp-src={asset('v1/img/promo/dzhoggery-para.webp')}
@@ -23,6 +23,7 @@ import { asset, v1 } from './site';
     <div class="akp__m">
       <p class="akp__n">−20%</p>
       <p class="akp__h">На все джоггеры</p>
+      <button class="akp__k" type="button" data-pp-code={conf.code} aria-label={`Скопировать промокод ${conf.code}`}><span data-pp-word aria-live="polite">Промокод</span> <b>{conf.code}</b></button>
     </div>
     <div class="akp__a">
       <a href={v1('catalog/man/joggers')}>Мужские</a>
@@ -89,6 +90,14 @@ import { asset, v1 } from './site';
     pp.addEventListener('click', (e) => {
       if (e.target === pp || (e.target as Element).closest('[data-pp-close], a')) pp.close(); // ссылка закрывает тоже: «Назад» вернёт на страницу без баннера
     });
+    /* нажали на промокод – он в буфере обмена, остаётся вставить в корзине */
+    const code = pp.querySelector<HTMLButtonElement>('[data-pp-code]')!;
+    code.addEventListener('click', () => {
+      navigator.clipboard?.writeText(code.dataset.ppCode!).then(
+        () => (code.querySelector('[data-pp-word]')!.textContent = 'Скопирован'),
+        () => undefined, // буфер закрыт – код и так виден
+      );
+    });
     /* вторая страница визита: 5 секунд уже прошли – даём странице секунду открыться */
     setTimeout(show, preview ? DELAY : Math.max(1000, left));
   }
@@ -154,7 +163,7 @@ import { asset, v1 } from './site';
   .akp__m {
     position: absolute;
     z-index: 2;
-    inset: 32% 0 auto;
+    inset: 30% 0 auto;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -176,6 +185,20 @@ import { asset, v1 } from './site';
     line-height: 1.05;
     letter-spacing: -0.02em;
     text-transform: uppercase;
+  }
+  .akp__k {
+    margin-top: 1.6cqw;
+    padding: 2.4cqw 3.6cqw;
+    min-height: 44px;
+    border: 0;
+    background: #f4f4f2;
+    color: #0d0d0d;
+    font: 500 max(16px, 4.6cqw)/1 var(--sans);
+    cursor: pointer;
+  }
+  .akp__k b {
+    font-weight: 800;
+    letter-spacing: 0.02em;
   }
   .akp__a {
     position: absolute;
@@ -218,6 +241,7 @@ import { asset, v1 } from './site';
     outline: 2px solid #f4f4f2;
     outline-offset: -6px;
   }
+  .akp__k:focus-visible,
   .akp__a a:first-child:focus-visible {
     outline-color: #0d0d0d;
   }
