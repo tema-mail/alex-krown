@@ -10,6 +10,7 @@ import '../styles/home.css';
 import '../styles/home-blocks.css';
 import '../styles/v1.css';
 import Sheets from '../v1/islands/Sheets';
+import { CATALOG_ICONS } from '../v1/catalog-icons';
 import { API_MODE, HIDE_LK } from '../v1/loyalty';
 import CookieBanner from '../v1/islands/CookieBanner';
 import Preloader from '../v1/Preloader.astro';
@@ -137,10 +138,10 @@ const org = {
       </nav>
     </header>
 
-    {/* меню: крупный список разделов, справа фото раздела при наведении (CSS :has, home.css), быстрые ссылки и информация */}
+    {/* меню: крупный список разделов с иконками без круга (выбор владельца 29.12.2026, те же иконки, что на /catalog/), справа фото раздела при наведении (CSS :has, home.css), быстрые ссылки и информация */}
     <div class="menu" id="menu" data-menu aria-hidden="true">
       <button type="button" class="menu__close" data-menu-close>Закрыть</button>
-      <nav class="menu__main" aria-label="Разделы магазина">{MENU.map(([t, p]) => <a href={v1(p)} class={`mi mi--${p.replace('/', '-')}`}>{t}</a>)}</nav>
+      <nav class="menu__main" aria-label="Разделы магазина">{MENU.map(([t, p]) => <a href={v1(p)} class={`mi mi--${p.replace('/', '-')}`}><svg class="mi__i" viewBox={`0 0 ${CATALOG_ICONS[p]!.box} ${CATALOG_ICONS[p]!.box}`} aria-hidden="true" set:html={CATALOG_ICONS[p]!.body} />{t}</a>)}</nav>
       <div class="menu__side">
         <div class="menu__photo" aria-hidden="true">
           <img class="hp hp--none" src={img('883110873202-1-s')} srcset={`${img('883110873202-1-s')} 480w, ${img('883110873202-1')} 960w`} sizes="40vw" alt="" loading="lazy" />

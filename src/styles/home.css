@@ -264,6 +264,40 @@ section {
 .menu__main a:hover {
   padding-left: 16px;
 }
+/* иконки разделов (владелец 29.12.2026: «без кругов, без обводки»): линии разных наборов – одной толщины,
+   парфюм и носки в своих рамках мельче – подравниваем */
+.menu__main .mi {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.mi__i {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  margin-left: 2px;
+  overflow: visible;
+}
+.mi__i [stroke-width] {
+  stroke-width: 1.5;
+}
+.mi--perfume .mi__i,
+.mi--socks .mi__i {
+  scale: 1.22;
+}
+@media (max-width: 767px) {
+  .menu__main {
+    display: grid;
+    gap: 6px;
+  }
+  .menu__main .mi {
+    gap: 16px;
+  }
+  .mi__i {
+    width: 29px;
+    height: 29px;
+  }
+}
 .menu__side {
   display: flex;
   flex-direction: column;
