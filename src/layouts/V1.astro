@@ -14,6 +14,8 @@ import { API_MODE, HIDE_LK } from '../v1/loyalty';
 import CookieBanner from '../v1/islands/CookieBanner';
 import Preloader from '../v1/Preloader.astro';
 import TabBar from '../v1/TabBar.astro';
+import PromoStrip from '../v1/PromoStrip.astro';
+import PromoPopup from '../v1/PromoPopup.astro';
 import { v1, asset, img, MENU, MENU_PHOTO, MENU_INFO, FOOTER, SOCIAL, PHONE, EMAIL, ADDRESS } from '../v1/site';
 
 interface Props {
@@ -52,6 +54,10 @@ const ogImage = new URL(ogPath, Astro.site).href;
 /* обложка бренда и превью товаров (scripts/og-products.mjs) – оба 1200x630 JPEG */
 const ogCover = ogPath === OG_COVER || ogPath.includes('/v1/og/');
 const ogMime = /\.jpe?g$/.test(ogPath) ? 'image/jpeg' : /\.png$/.test(ogPath) ? 'image/png' : 'image/webp';
+/* бегущая строка про баллы – где есть что предложить гостю; в кабинете и на оформлении не отвлекаем */
+const strip = !HIDE_LK && !/^(account(\/|$)|checkout)/.test(path);
+/* баннер акции – на витрине: не в самих джоггерах, не на служебных и юридических страницах */
+const popup = !/^(account(\/|$)|checkout|favorites$|404$|catalog\/(man|woman)\/joggers$|(privacy-policy|personal-data-consent|offer)$)/.test(path);
 const org = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
@@ -109,6 +115,7 @@ const org = {
   <body style={`--logo:url(${asset('concepts/img/logo.svg')})`}>
     {/* заставка-глитч – только на главной: варианты по ?intro=1…5 (см. v1/Preloader.astro) */}
     {hero && <Preloader />}
+    {strip && <PromoStrip />}
     <header class:list={['hd', { 'is-solid': !hero }]} data-hd data-hero-page={hero ? '' : undefined}>
       <nav>
         <a href={v1('catalog')} class="hd__hide">Каталог</a>
@@ -210,6 +217,7 @@ const org = {
       })();
     </script>
 
+    {popup && <PromoPopup />}
     <Sheets client:idle catalogHref={v1('catalog')} orderHref={v1('checkout')} favHref={v1('favorites')} />
     {metrika > 0 && <CookieBanner client:idle policyHref={v1('privacy-policy')} />}
     <script>

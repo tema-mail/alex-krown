@@ -1,0 +1,195 @@
+---
+/** Бегущая строка над шапкой (Артём 29.12.2026: «за регистрацию в личном кабинете человек получает 500 баллов и может
+    тратить баллами до 50 % от суммы покупки»). Числа – из правил программы (loyalty.json), вкладка «Бонусы» админки.
+    Вошедшему не нужна: он уже зарегистрирован. Закрыли крестиком – нет до конца визита. Класс has-tk ставит скрипт до
+    отрисовки строки, поэтому страница не прыгает; высота строки – переменная --tk, отступ шапки – --tkt. */
+import { PROGRAM } from './loyalty';
+import { v1 } from './site';
+const items = [
+  [`${PROGRAM.signupBonus} баллов`, ' за регистрацию в личном кабинете'],
+  ['', 'Оплачивайте баллами ', `до ${PROGRAM.maxRedeemPercent} %`, ' суммы покупки'],
+  ['1 балл = 1 ₽', ''],
+];
+const label = `${PROGRAM.signupBonus} баллов за регистрацию в личном кабинете, оплата баллами до ${PROGRAM.maxRedeemPercent} % суммы покупки, 1 балл – 1 рубль`;
+/* лента – две одинаковые половины: сдвиг на 50 % незаметен */
+const run = Array.from({ length: 8 }, () => items).flat();
+---
+
+<script is:inline>
+  (function () {
+    var on = true;
+    try {
+      if (sessionStorage.getItem('ak_tk') === '0') on = false;
+      var s = JSON.parse(localStorage.getItem('aklk-ui:snap') || 'null');
+      if (s && s.email) on = false;
+    } catch (e) {}
+    if (on) document.documentElement.classList.add('has-tk');
+  })();
+</script>
+<div class="tk" data-tk role="region" aria-label="Баллы за регистрацию">
+  <a class="tk__l" href={v1('bonus-program')}><i></i>Бонусы</a>
+  <a class="tk__run" href={v1('account')} aria-label={label}>
+    <span class="tk__trk" aria-hidden="true">{run.map(([b, t, b2, t2]) => <span class="tk__i">{b && <b>{b}</b>}{t}{b2 && <b>{b2}</b>}{t2}</span>)}</span>
+  </a>
+  <a class="tk__b" href={v1('account')}>Получить {PROGRAM.signupBonus} баллов</a>
+  <button class="tk__x" type="button" data-tk-close aria-label="Скрыть строку">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1 1l12 12M13 1 1 13" /></svg>
+  </button>
+</div>
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var tk = document.querySelector('[data-tk]');
+    if (!root.classList.contains('has-tk')) return;
+    // шапка закреплена: стоит под строкой и поднимается вместе с ней при прокрутке
+    function place() {
+      var h = root.classList.contains('has-tk') ? tk.offsetHeight : 0;
+      root.style.setProperty('--tkt', Math.min(h, Math.max(0, h - scrollY)) + 'px');
+    }
+    addEventListener('scroll', place, { passive: true });
+    addEventListener('resize', place);
+    place();
+    document.querySelector('[data-tk-close]').addEventListener('click', function () {
+      root.classList.remove('has-tk');
+      try {
+        sessionStorage.setItem('ak_tk', '0');
+      } catch (e) {}
+      place();
+    });
+  })();
+</script>
+
+<style is:global>
+  :root {
+    --tk: 0px;
+  }
+  :root.has-tk {
+    --tk: 44px;
+  }
+  .hd {
+    top: var(--tkt, 0px);
+  }
+  /* первый экран вместе со строкой – ровно экран: кнопки остаются на своём месте */
+  .has-tk .hero {
+    height: calc(100dvh - var(--tk));
+  }
+  .tk {
+    display: none;
+  }
+  .has-tk .tk {
+    display: flex;
+    align-items: center;
+    height: var(--tk);
+    overflow: hidden;
+    background: #f4f4f2;
+    color: #0d0d0d;
+    font: 500 14px/1 var(--sans);
+    white-space: nowrap;
+  }
+  .tk a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .tk a.tk__l {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 var(--gut);
+    background: #0d0d0d;
+    color: #f4f4f2;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .tk__l i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f4f4f2;
+    animation: tk-dot 1.4s ease-in-out infinite;
+  }
+  .tk__run {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+  .tk__trk {
+    display: flex;
+    width: max-content;
+    animation: tk-run 80s linear infinite;
+  }
+  .tk__i {
+    white-space: pre;
+  }
+  .tk__i::after {
+    content: '◆';
+    margin: 0 22px;
+    font-size: 8px;
+    vertical-align: 2px;
+    opacity: 0.45;
+  }
+  .tk__i b {
+    font-weight: 700;
+  }
+  .tk a.tk__b {
+    margin: 0 4px 0 14px;
+    padding: 9px 16px;
+    background: #0d0d0d;
+    color: #f4f4f2;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .tk__x {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: #0d0d0d;
+    cursor: pointer;
+  }
+  @keyframes tk-dot {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  @keyframes tk-run {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @media (hover: hover) {
+    .tk:hover .tk__trk {
+      animation-play-state: paused;
+    }
+  }
+  @media (max-width: 767px) {
+    :root.has-tk {
+      --tk: 40px;
+    }
+    /* над таб-баром – как в TabBar.astro, минус строка */
+    .has-tk .hero {
+      height: calc(100dvh - var(--tk) - 84px - env(safe-area-inset-bottom));
+      min-height: 520px;
+    }
+    .has-tk .tk {
+      font-size: 13px;
+    }
+    .tk a.tk__l,
+    .tk a.tk__b {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tk__trk,
+    .tk__l i {
+      animation: none;
+    }
+  }
+</style>

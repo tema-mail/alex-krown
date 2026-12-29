@@ -1,0 +1,234 @@
+---
+/** Всплывающий баннер акции «−20 % на все джоггеры» (Артём 29.12.2026: «ставь попапом через 5 сек на сайте, которая
+    с фото», крестик вдвое крупнее макета, кнопки – в мужские и женские джоггеры).
+    Выключатель и срок – src/data/v1/promo-popup.json: on ставить только вместе со скидкой в ценах джоггеров, иначе баннер
+    обещает то, чего нет в корзине. После until баннер молчит сам, без выкладки. Посмотреть выключенный: ?promo=1.
+    Показ – через 5 секунд от начала визита, раз в сутки, не поверх меню, корзины и набора текста; фото грузится перед
+    самым показом и первый экран не тормозит. */
+import conf from '../data/v1/promo-popup.json';
+import { asset, v1 } from './site';
+---
+
+<dialog class="akp" data-pp data-on={conf.on ? '1' : '0'} data-until={conf.until} aria-label="Скидка 20 % на все джоггеры до 31 января">
+  <div class="akp__c" tabindex="-1" autofocus>
+    <img
+      data-pp-src={asset('v1/promo/dzhoggery-para.webp')}
+      data-pp-srcset={`${asset('v1/promo/dzhoggery-para-s.webp')} 640w, ${asset('v1/promo/dzhoggery-para.webp')} 1024w`}
+      sizes="(max-width: 632px) 92vw, 600px"
+      width="1024"
+      height="1536"
+      alt="Мужчина в чёрном и женщина в белом костюме Cardiogram под снегом"
+    />
+    <p class="akp__top">До 31 января</p>
+    <div class="akp__m">
+      <p class="akp__n">−20%</p>
+      <p class="akp__h">На все джоггеры</p>
+    </div>
+    <div class="akp__a">
+      <a href={v1('catalog/man/joggers')}>Мужские</a>
+      <a href={v1('catalog/woman/joggers')}>Женские</a>
+    </div>
+    <button class="akp__x" type="button" data-pp-close aria-label="Закрыть">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 2l22 22M24 2 2 24" /></svg>
+    </button>
+  </div>
+</dialog>
+
+<script>
+  const DELAY = 5000;
+  const DAY = 86_400_000;
+  const SEEN = 'ak_pp_dzhoggery';
+  const START = 'ak_visit';
+  const pp = document.querySelector<HTMLDialogElement>('[data-pp]');
+  const preview = new URLSearchParams(location.search).get('promo') === '1';
+
+  const read = (s: () => Storage, k: string) => {
+    try {
+      return Number(s().getItem(k)) || 0;
+    } catch {
+      return 0;
+    }
+  };
+  const write = (s: () => Storage, k: string) => {
+    try {
+      s().setItem(k, String(Date.now()));
+    } catch {
+      /* приватный режим – живём без памяти */
+    }
+  };
+  const session = () => sessionStorage;
+  const local = () => localStorage;
+
+  const busy = () =>
+    document.hidden ||
+    !!document.querySelector('.menu.is-open, .tbs.is-open, .dr.is-open, .pl-on, .pv-open, dialog[open]') ||
+    !!document.activeElement?.matches('input, textarea, select');
+
+  /* проверяется и перед самым показом: пока вкладка ждала, баннер мог показаться в соседней */
+  const due = () => preview || (pp!.dataset.on === '1' && Date.now() < Date.parse(pp!.dataset.until!) && Date.now() - read(local, SEEN) > DAY);
+
+  if (pp && due()) {
+    if (!read(session, START)) write(session, START);
+    const left = DELAY - (Date.now() - (read(session, START) || Date.now()));
+    const img = pp.querySelector('img')!;
+    const show = async () => {
+      if (!due()) return;
+      if (busy()) return void setTimeout(show, 2000);
+      if (!img.src) {
+        img.srcset = img.dataset.ppSrcset!;
+        img.src = img.dataset.ppSrc!;
+        await img.decode().catch(() => undefined); // фото не пришло – баннер читается и на чёрном
+        if (busy()) return void setTimeout(show, 2000);
+        if (!due()) return;
+      }
+      pp.showModal();
+      document.documentElement.style.overflow = 'hidden';
+      if (!preview) write(local, SEEN);
+    };
+    pp.addEventListener('close', () => (document.documentElement.style.overflow = ''));
+    pp.addEventListener('click', (e) => {
+      if (e.target === pp || (e.target as Element).closest('[data-pp-close], a')) pp.close(); // ссылка закрывает тоже: «Назад» вернёт на страницу без баннера
+    });
+    /* вторая страница визита: 5 секунд уже прошли – даём странице секунду открыться */
+    setTimeout(show, preview ? DELAY : Math.max(1000, left));
+  }
+</script>
+
+<style>
+  .akp {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 16px;
+    border: 0;
+    background: none;
+    color: #f4f4f2;
+  }
+  .akp[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    animation: akp-in 0.35s ease-out;
+  }
+  .akp::backdrop {
+    background: rgb(0 0 0 / 72%);
+  }
+  .akp__c {
+    position: relative;
+    container-type: inline-size;
+    aspect-ratio: 2 / 3;
+    width: min(100%, calc(min(90dvh, 900px) * 2 / 3));
+    overflow: hidden;
+    background: #0d0d0d;
+    text-align: center;
+    font-family: var(--sans);
+  }
+  .akp__c:focus {
+    outline: 0; /* фокус при открытии – на карточке, рамка вокруг кнопки не нужна */
+  }
+  .akp__c > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .akp__c::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgb(0 0 0 / 35%), transparent 12%, transparent 78%, rgb(0 0 0 / 60%));
+    pointer-events: none;
+  }
+  .akp__top {
+    position: absolute;
+    z-index: 2;
+    left: 5.5cqw;
+    top: 22px;
+    font-weight: 700;
+    font-size: max(16px, 4.2cqw);
+    line-height: 1.3;
+  }
+  .akp__m {
+    position: absolute;
+    z-index: 2;
+    inset: 32% 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .akp__n {
+    font-weight: 800;
+    font-size: 31cqw;
+    line-height: 0.86;
+    letter-spacing: -0.055em;
+    color: #d32626;
+  }
+  .akp__h {
+    margin-top: 1.5cqw;
+    padding: 1.6cqw 3.4cqw 1.8cqw;
+    background: #0d0d0d;
+    font-weight: 700;
+    font-size: 7.4cqw;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+  .akp__a {
+    position: absolute;
+    z-index: 2;
+    inset: auto 5cqw 6cqw;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .akp__a a {
+    padding: 17px 6px;
+    background: #0d0d0d;
+    color: #f4f4f2;
+    font-weight: 600;
+    font-size: 13px;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .akp__a a:first-child {
+    background: #f4f4f2;
+    color: #0d0d0d;
+  }
+  .akp__x {
+    position: absolute;
+    z-index: 3;
+    top: 2px;
+    right: 2px;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .akp :focus-visible {
+    outline: 2px solid #f4f4f2;
+    outline-offset: -6px;
+  }
+  .akp__a a:first-child:focus-visible {
+    outline-color: #0d0d0d;
+  }
+  @keyframes akp-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .akp[open] {
+      animation: none;
+    }
+  }
+</style>
