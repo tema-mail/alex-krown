@@ -12,7 +12,7 @@ const full = (p: string) => new URL(v1(p), Astro.site).href;
 const top = allSections.filter((s) => s.path.split('/').length <= 2 && s.path !== 'catalog');
 const subs = (path: string) => allSections.filter((s) => s.path.startsWith(path + '/'));
 /* юридические – отдельной группой (владелец 19.12.2026) */
-const LEGAL = ['payment-and-delivery', 'returns', 'privacy-policy', 'personal-data-consent', 'offer'];
+const LEGAL = ['payment-and-delivery', 'returns', 'privacy-policy', 'personal-data-consent', 'offer', 'bonus-rules', 'status-rules', 'promo-rules'];
 const legal = LEGAL.map((p) => infoPages.find((pg) => pg.path === p)).filter(Boolean) as typeof infoPages;
 const texts = infoPages.filter((pg) => !LEGAL.includes(pg.path));
 const tech = [['Оформление заказа', 'checkout'], ['Избранное', 'favorites']];

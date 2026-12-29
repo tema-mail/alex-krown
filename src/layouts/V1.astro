@@ -57,7 +57,7 @@ const ogMime = /\.jpe?g$/.test(ogPath) ? 'image/jpeg' : /\.png$/.test(ogPath) ? 
 /* бегущая строка про баллы – где есть что предложить гостю; в кабинете и на оформлении не отвлекаем */
 const strip = !HIDE_LK && !/^(account(\/|$)|checkout)/.test(path);
 /* баннер акции – на витрине: не в самих джоггерах, не на служебных и юридических страницах */
-const popup = !/^(account(\/|$)|checkout|favorites$|404$|catalog\/(man|woman)\/joggers$|(privacy-policy|personal-data-consent|offer)$)/.test(path);
+const popup = !/^(account(\/|$)|checkout|favorites$|404$|catalog\/(man|woman)\/joggers$|(privacy-policy|personal-data-consent|offer|bonus-rules|status-rules|promo-rules)$)/.test(path);
 const org = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
