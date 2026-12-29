@@ -169,6 +169,9 @@ function Login({ shop }: { shop: ShopApi }) {
         {mode === 'register' && passwordInput('Придумайте пароль', 'new-password')}
         {mode !== 'reset' && consentLine}
         <button type="submit" class="btn btn--solid" disabled={busy}>Получить код</button>
+        {mode !== 'reset' && (
+          <p class="lk-muted">Регистрируясь, вы принимаете <a href={v1('bonus-rules')} target="_blank" rel="noopener" class="consent-link">правила бонусной</a> и <a href={v1('status-rules')} target="_blank" rel="noopener" class="consent-link">статусной программ</a>.</p>
+        )}
       </form>
     );
   } else {

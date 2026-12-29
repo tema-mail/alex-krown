@@ -28,6 +28,7 @@ import { asset, v1 } from './site';
     <div class="akp__a">
       <a href={v1('catalog/man/joggers')}>Мужские</a>
       <a href={v1('catalog/woman/joggers')}>Женские</a>
+      <a class="akp__r" href={v1('promo-rules')}>Условия акции</a>
     </div>
     <button class="akp__x" type="button" data-pp-close aria-label="Закрыть">
       <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 2l22 22M24 2 2 24" /></svg>
@@ -203,7 +204,7 @@ import { asset, v1 } from './site';
   .akp__a {
     position: absolute;
     z-index: 2;
-    inset: auto 5cqw 6cqw;
+    inset: auto 5cqw 1.5cqw;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
@@ -218,6 +219,19 @@ import { asset, v1 } from './site';
     letter-spacing: 0.08em;
     text-transform: uppercase;
     text-decoration: none;
+  }
+  /* срок, лимит и исключения – в правилах: без них реклама скидки неполная (38-ФЗ, ч. 7 ст. 5) */
+  .akp__a .akp__r {
+    grid-column: 1 / -1;
+    justify-self: center;
+    padding: 10px 14px;
+    background: none;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
   }
   .akp__a a:first-child {
     background: #f4f4f2;
