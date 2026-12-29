@@ -5,7 +5,8 @@ import productsJson from '../data/v1/products.json';
 import sectionsJson from '../data/v1/sections.json';
 import pagesJson from '../data/v1/pages.json';
 import { homeSectionOf, productUrlMap, sectionUrl, trimPath } from './urls';
-import { LEGAL, PRIVACY_EXTRA } from './legal';
+import { LEGAL, PARAS } from './legal';
+import { RULES } from './program-rules';
 
 export interface Photo { name: string; w: number; h: number }
 export interface Size { size: string; price: number; priceOld: number | null }
@@ -43,11 +44,10 @@ export const sections = (sectionsJson as Section[]).map((s) => ({ ...s, uids: s.
 /** разделы как в данных, со скрытыми товарами – для админки */
 export const allSections = sectionsJson as Section[];
 /* юридические страницы: наш текст поверх текста Тильды (src/v1/legal.ts – там же причины правок) */
-export const infoPages = (pagesJson as InfoPage[]).map((pg) => {
+export const infoPages: InfoPage[] = [...(pagesJson as InfoPage[]).map((pg) => {
   if (LEGAL[pg.path]) return { ...pg, ...LEGAL[pg.path] };
-  if (pg.path === 'privacy-policy') return { ...pg, paras: [...pg.paras, ...PRIVACY_EXTRA] };
-  return pg;
-});
+  return PARAS[pg.path] ? { ...pg, paras: PARAS[pg.path]!(pg.paras) } : pg;
+}), ...(RULES as InfoPage[])];
 export const byUid = new Map(products.map((p) => [p.uid, p]));
 
 export const BRAND = 'ALEX KROWN';
@@ -169,6 +169,6 @@ export const FOOTER = [
   /* колонка разделов каталога (владелец 17.11.2026: «добавить разделы каталога в подвал») */
   ['Каталог', [['Мужская одежда', 'catalog/man'], ['Женская одежда', 'catalog/woman'], ['Мужская обувь', 'menshoes'], ['Женская обувь', 'womenshoes'], ['Аксессуары', 'accessories'], ['Парфюм', 'perfume'], ['Наборы со скидкой', 'sale'], ['Бонусная программа', 'bonus-program']]],
   ['Подробнее', [['О бренде', 'about'], ['Блог', 'blog'], ['Доставка и оплата', 'payment-and-delivery'], ['Контакты', 'contacts']]],
-  ['Данные', [['Согласие на обработку персональных данных', 'personal-data-consent'], ['Политика конфиденциальности', 'privacy-policy'], ['Договор оферты', 'offer']]],
+  ['Данные', [['Согласие на обработку персональных данных', 'personal-data-consent'], ['Политика конфиденциальности', 'privacy-policy'], ['Договор оферты', 'offer'], ...RULES.map((r) => [r.h1, r.path] as const)]],
   ['Помощь', [['Связаться с нами', 'contacts'], ['Рекомендации по уходу', 'care'], ['Размерная сетка', 'size-chart'], ['Обмен и возврат', 'returns']]],
 ] as const;
